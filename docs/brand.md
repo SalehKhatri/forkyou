@@ -78,7 +78,8 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
 
 - **The scoreboard.** Rankings and live figures sit on a dark LED panel (`led-matrix`) with pixel
   numbers; cyan glows for you (`glow-accent`), amber for wins (`glow-win`). It's dark in light mode
-  too: a scoreboard is lit, not printed.
+  too: a scoreboard is lit, not printed. A hairline `border` gives it an edge on the dark page,
+  where the panel and the page are almost the same black.
 - **Stickers.** Anything you _earn_ or that represents ForkYou is a die-cut sticker: a white edge,
   ink outlines, flat fills (`sticker` adds the shadow). Badges, the streak flame and Ember are
   stickers. Ordinary UI isn't.
