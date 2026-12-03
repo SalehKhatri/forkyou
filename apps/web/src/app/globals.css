@@ -240,3 +240,37 @@ body {
     animation: none;
   }
 }
+
+/*
+ * The hero's stickers drift slowly (docs/brand.md → Motion: slow ambient loops are allowed and
+ * stop under reduced motion). Three timings, so they never move in step.
+ */
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+@utility float-slow {
+  animation: float 6s ease-in-out infinite;
+}
+
+@utility float-mid {
+  animation: float 7.5s ease-in-out infinite -2s;
+}
+
+@utility float-fast {
+  animation: float 5s ease-in-out infinite -1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-slow,
+  .float-mid,
+  .float-fast {
+    animation: none;
+  }
+}

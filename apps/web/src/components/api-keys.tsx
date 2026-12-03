@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api } from "@/lib/api.client";
 import { editorTips } from "@/lib/editor-tips";
 import { formatAgo, formatDate } from "@/lib/format";
+import { INSTALL_COMMAND } from "@/lib/install";
 import { Ember } from "./ember";
 import { Button, Card, Chip, Notice, Pill, TextField } from "./ui";
 
@@ -15,9 +16,7 @@ const STEPS = [
       <>
         Install the extension
         <br />
-        <code className="font-mono text-[12.5px] text-muted">
-          code --install-extension ForkYou.forkyou
-        </code>
+        <code className="font-mono text-[12.5px] text-muted">{INSTALL_COMMAND}</code>
       </>
     ),
   },
