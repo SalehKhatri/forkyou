@@ -1,5 +1,6 @@
 import type { LeaderboardEntry } from "@forkyou/shared";
-import { formatDuration, languageName } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
+import { languageName } from "@/lib/languages";
 import { Avatar, OnlineDot } from "./ui";
 
 export function LeaderboardTable({ entries }: { entries: LeaderboardEntry[] }) {

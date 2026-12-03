@@ -70,16 +70,26 @@ curl -H "Authorization: Bearer fy_…" http://localhost:4000/v1/me
 
 ## Everyday commands
 
-| Command                                         | Notes                                                         |
-| ----------------------------------------------- | ------------------------------------------------------------- |
-| `pnpm dev`                                      | Turbo builds `packages/shared` first, then watches everything |
-| `pnpm check`                                    | What CI runs. Run it before pushing.                          |
-| `pnpm test`                                     | All packages. API tests need `TEST_DATABASE_URL`.             |
-| `pnpm --filter @forkyou/api test:watch`         | API tests in watch mode                                       |
-| `pnpm --filter @forkyou/api db:studio`          | Drizzle Studio (browse the DB)                                |
-| `pnpm --filter @forkyou/api db:rebuild-rollups` | Recompute `daily_stats` from `coding_sessions`                |
-| `pnpm --filter @forkyou/api leaderboard list`   | Accounts hidden from the leaderboard (`hide`, `show` too)     |
-| `pnpm lint:fix`                                 | Format and autofix                                            |
+| Command                                           | Notes                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------- |
+| `pnpm dev`                                        | Turbo builds `packages/shared` first, then watches everything |
+| `pnpm check`                                      | What CI runs. Run it before pushing.                          |
+| `pnpm test`                                       | All packages. API tests need `TEST_DATABASE_URL`.             |
+| `pnpm --filter @forkyou/api test:watch`           | API tests in watch mode                                       |
+| `pnpm --filter @forkyou/api db:studio`            | Drizzle Studio (browse the DB)                                |
+| `pnpm --filter @forkyou/api db:rebuild-rollups`   | Recompute `daily_stats` from `coding_sessions`                |
+| `pnpm --filter @forkyou/api leaderboard list`     | Accounts hidden from the leaderboard (`hide`, `show` too)     |
+| `pnpm lint:fix`                                   | Format and autofix                                            |
+| `node apps/web/scripts/update-language-logos.mjs` | Recopy the language logos from Devicon (see below)            |
+
+### Language logos
+
+`apps/web/public/languages/` holds the few Devicon logos ForkYou shows, plus Devicon's MIT
+`LICENSE`. They're copied in, not installed, because the `devicon` package is 61 MB for 2,000+
+icons. To add a language, add its logo to `LOGOS` in `apps/web/scripts/update-language-logos.mjs`,
+point the language at it in `apps/web/src/lib/languages.ts`, and run the script; a test fails if a
+logo the table names is missing. The files are kept exactly as Devicon publishes them, so Biome
+skips that folder (`biome.json` → `files.includes`).
 
 ## Tests
 
