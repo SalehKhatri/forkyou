@@ -1,14 +1,11 @@
 "use client";
 
-import { type PointerEvent, useEffect, useState } from "react";
+import { type PointerEvent, useState } from "react";
 import { cx } from "@/lib/cx";
-import { arrangeStickers, tiltToward } from "@/lib/hero-stickers";
+import { PLACEMENTS, type StickerId, tiltToward } from "@/lib/hero-stickers";
 
 type Sticker = {
-  id: string;
-  kind: "badge" | "chip";
-  /** Too wide for the spot beside Ember. */
-  wide?: boolean;
+  id: StickerId;
   float: "float-slow" | "float-mid" | "float-fast";
   content: React.ReactNode;
 };
@@ -20,7 +17,6 @@ const chip =
 const STICKERS: Sticker[] = [
   {
     id: "kindling",
-    kind: "badge",
     float: "float-slow",
     content: (
       // biome-ignore lint/performance/noImgElement: a small SVG sticker
@@ -29,7 +25,6 @@ const STICKERS: Sticker[] = [
   },
   {
     id: "owl",
-    kind: "badge",
     float: "float-mid",
     content: (
       // biome-ignore lint/performance/noImgElement: a small SVG sticker
@@ -38,7 +33,6 @@ const STICKERS: Sticker[] = [
   },
   {
     id: "passed",
-    kind: "chip",
     float: "float-mid",
     content: (
       <span className={cx(chip, "bg-led-accent text-win-fg")}>
@@ -51,7 +45,6 @@ const STICKERS: Sticker[] = [
   },
   {
     id: "streak",
-    kind: "chip",
     float: "float-fast",
     content: (
       <span className={cx(chip, "bg-sticker-edge text-win-fg ring-1 ring-border")}>
@@ -63,7 +56,6 @@ const STICKERS: Sticker[] = [
   },
   {
     id: "best",
-    kind: "chip",
     float: "float-slow",
     content: (
       <span className={cx(chip, "bg-win font-display text-win-fg")}>
@@ -73,8 +65,6 @@ const STICKERS: Sticker[] = [
   },
   {
     id: "idle",
-    kind: "chip",
-    wide: true,
     float: "float-fast",
     content: (
       <span className={cx(chip, "bg-led font-mono text-sm font-medium text-led-fg")}>
@@ -128,38 +118,30 @@ function StickerItem({ sticker, rotate }: { sticker: Sticker; rotate: number }) 
 }
 
 /**
- * The hero's stickers, spread over its free space. They render in a fixed arrangement on the
- * server, then move to a random one in the browser and pop in, so no two visits look the same.
- * They never cover the headline, the buttons or the board's rows, are hidden from screen readers
- * and only appear on wide screens. Place it inside the hero, which must be `relative`.
+ * The hero's stickers, spread over its free space in the same arrangement for everyone
+ * (`PLACEMENTS`). They never cover the headline, the buttons or the board's numbers, are hidden
+ * from screen readers and only appear on wide screens. Place it inside the hero, which must be
+ * `relative`.
  */
 export function HeroStickers() {
-  const [placed, setPlaced] = useState(() => arrangeStickers(STICKERS));
-  const [shown, setShown] = useState(false);
-
-  useEffect(() => {
-    setPlaced(arrangeStickers(STICKERS, Math.random));
-    setShown(true);
-  }, []);
-
   return (
     <div aria-hidden className="hidden xl:block">
-      {placed.map((p) => (
-        <span
-          key={p.id}
-          className={cx(
-            "absolute z-20 w-max transition-[opacity,scale] duration-300 ease-out motion-reduce:transition-none",
-            shown ? "scale-100 opacity-100" : "scale-75 opacity-0",
-          )}
-          style={{
-            left: `${p.left}%`,
-            top: `${p.top}%`,
-            transform: `rotate(${p.rotate}deg) scale(${p.scale})`,
-          }}
-        >
-          <StickerItem sticker={p} rotate={p.rotate} />
-        </span>
-      ))}
+      {STICKERS.map((sticker) => {
+        const p = PLACEMENTS[sticker.id];
+        return (
+          <span
+            key={sticker.id}
+            className="absolute z-20 w-max"
+            style={{
+              left: `${p.left}%`,
+              top: `${p.top}%`,
+              transform: `rotate(${p.rotate}deg) scale(${p.scale})`,
+            }}
+          >
+            <StickerItem sticker={sticker} rotate={p.rotate} />
+          </span>
+        );
+      })}
     </div>
   );
 }
