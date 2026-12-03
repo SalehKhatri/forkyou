@@ -43,8 +43,9 @@ Students and working developers are both the audience: approachable, never child
 | `danger`               | `#dc2626`            | `#f87171`            | Destructive actions and errors only                                               |
 | `medal-silver`         | `#cbd5dc`            | `#cbd5dc`            | Rank 2 on the board (rank 1 is `win`)                                             |
 | `medal-bronze`         | `#d08a55`            | `#d08a55`            | Rank 3 on the board                                                               |
+| `win-deep`             | `#f59e0b`            | `#f59e0b`            | The deep end of the Ember share-card gradient (with `win`)                        |
 
-`medal-silver` and `medal-bronze` join `globals.css` with the leaderboard page that first uses them.
+`medal-silver`, `medal-bronze` and `win-deep` join `globals.css` with the page that first uses them.
 Every text colour meets 4.5:1 against the surfaces it's used on. Light-mode cyan text is the darker
 `#0e7490` for that reason; the bright `#22d3ee` is for dark mode, the mark and glows. Don't add
 colours: if a design needs one, it needs a token and a line in this table first.
@@ -129,6 +130,39 @@ shown greyed out with your progress ("12 of 30").
 Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
 Gold. Each one carries a title (like "Streak keeper") and up to three pinned badges. Row styles are
 the only place the Night indigo appears, and they never affect rank.
+
+## Share cards
+
+Images people post to show their numbers ([ADR 0010](adr/0010-share-cards.md)). They're presets, not
+a designer: you pick a card, a size and a style, and that's it.
+
+| Card        | The big figure             | Underneath                                                       |
+| ----------- | -------------------------- | ---------------------------------------------------------------- |
+| This week   | Time in the last 7 days    | Your rank, a row of lights per day, your streak, top 3 languages |
+| Rank        | Your rank this week        | Your row lit on a board whose other rows are blank bars          |
+| Streak      | Days in a row              | Flames up to today, then a faded run to your record              |
+| Longest day | Your longest day this year | That day's lights against a row for your daily average           |
+
+| Size   | Pixels      | For                                  |
+| ------ | ----------- | ------------------------------------ |
+| Square | 1080 × 1080 | Instagram and LinkedIn posts         |
+| Story  | 1080 × 1920 | Instagram and TikTok stories         |
+| Wide   | 1200 × 630  | X, Bluesky and Discord, side by side |
+
+- **Every card has the same four parts**, top to bottom: the mark and wordmark, with your avatar
+  and `@username` unless you turn them off; a label, the big figure and one line; the card's
+  detail; and the footer, "Track yours at **forkyou.dev**" with Ember at the end. The footer is
+  never cropped or covered: if a card is too full, its detail gives way first.
+- **Three styles.** _Scoreboard_ is the LED panel (`led`), with pixel figures glowing cyan, or amber
+  for streaks and longest days. _Daylight_ is `bg` with `accent` figures. _Ember_ is a `win` to
+  `win-deep` gradient with `fg` text. Daylight and Ember aren't LED panels, so their figures are
+  Bricolage with `tabular-nums`, like every other light surface.
+- **Lights mean what they mean on the profile:** one light is 30 minutes, 16 lights fill 8 hours,
+  and the best day is amber.
+- **Ember sits in the footer**, never over a number, in the mood of the card: shades for a week or
+  a rank, party for a streak or a longest day.
+- **Only your numbers.** No project names, and no one else's name or time. That's why the _Rank_
+  card blanks the rows around yours, and why there's no "share the leaderboard" card.
 
 ## Ember, the mascot
 

@@ -116,4 +116,5 @@ sessions can't both pass the overlap check.
 Colleges, devlogs, work experience, "Wrapped", configurable roles/RBAC and non-GitHub logins were
 cut from 2.0 to keep the core small and reliable. Add them back only with an ADR. Staff are the one
 exception: three fixed roles, a super admin, admins and moderators
-([ADR 0009](adr/0009-staff-roles.md)).
+([ADR 0009](adr/0009-staff-roles.md)). Shareable stat cards aren't Wrapped: they're single images
+of a user's own numbers, with no public link ([ADR 0010](adr/0010-share-cards.md)).
