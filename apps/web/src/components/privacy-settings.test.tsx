@@ -54,7 +54,10 @@ describe("PrivacySettings", () => {
 
     expect(language().getAttribute("aria-checked")).toBe("false");
     expect(language().hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText("nothing. You're not listed.")).toBeDefined();
+    expect(
+      screen.getByText("Nothing: you're left out of that list. You're still on the leaderboard."),
+    ).toBeDefined();
+    expect(screen.queryByText("ada")).toBeNull();
   });
 
   it("previews what others see", () => {

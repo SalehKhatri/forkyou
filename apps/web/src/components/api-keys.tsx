@@ -86,8 +86,8 @@ export function ApiKeys({ initial, now }: { initial: ApiKey[]; now: string }) {
 
   return (
     <Card id="editor" aria-labelledby="editor-title" className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex max-w-xl flex-col gap-1.5">
+      <div className="flex flex-wrap items-start justify-between gap-4 md:flex-nowrap">
+        <div className="flex min-w-0 flex-col gap-1.5 md:max-w-md">
           <h2 id="editor-title" className="font-display text-2xl font-extrabold tracking-[-0.02em]">
             Your editor
           </h2>
@@ -96,7 +96,12 @@ export function ApiKeys({ initial, now }: { initial: ApiKey[]; now: string }) {
             the others.
           </p>
         </div>
-        <Ember size={64} label="Ask Ember for a tip" lines={editorTips(keys, clock)} />
+        <Ember
+          size={64}
+          label="Ask Ember for a tip"
+          lines={editorTips(keys, clock)}
+          className="md:max-w-sm md:shrink-0"
+        />
       </div>
 
       <ol className="m-0 grid list-none gap-2.5 p-0">

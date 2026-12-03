@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ApiKeys } from "@/components/api-keys";
 import { PrivacySettings } from "@/components/privacy-settings";
+import { SectionNav } from "@/components/section-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar, ButtonLink, Card, Notice } from "@/components/ui";
 import { YourData } from "@/components/your-data";
@@ -11,10 +12,10 @@ import { formatMonthYear } from "@/lib/format";
 export const metadata: Metadata = { title: "Settings" };
 
 const SECTIONS = [
-  { href: "#account", label: "Account" },
-  { href: "#editor", label: "Your editor" },
-  { href: "#privacy", label: "Privacy" },
-  { href: "#data", label: "Your data" },
+  { id: "account", label: "Account" },
+  { id: "editor", label: "Your editor" },
+  { id: "privacy", label: "Privacy" },
+  { id: "data", label: "Your data" },
 ];
 
 export default async function SettingsPage() {
@@ -26,17 +27,7 @@ export default async function SettingsPage() {
 
   return (
     <div className="flex flex-wrap items-start gap-x-10 gap-y-8">
-      <nav aria-label="Settings sections" className="flex max-w-56 flex-1 basis-48 flex-col gap-1">
-        {SECTIONS.map((s) => (
-          <a
-            key={s.href}
-            href={s.href}
-            className="flex min-h-10 items-center rounded-[10px] px-3 text-[15px] font-medium text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {s.label}
-          </a>
-        ))}
-      </nav>
+      <SectionNav label="Settings sections" sections={SECTIONS} />
 
       <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
         <h1 className="font-display text-5xl leading-none font-extrabold tracking-[-0.04em]">

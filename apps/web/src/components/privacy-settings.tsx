@@ -26,11 +26,7 @@ export function PrivacySettings({ me }: { me: MeResponse }) {
   }
 
   const { showPresence, showLanguage } = settings;
-  const preview = !showPresence
-    ? "nothing. You're not listed."
-    : showLanguage
-      ? "the language you're coding in"
-      : "that you're coding";
+  const preview = showLanguage ? "the language you're coding in" : "that you're coding";
 
   return (
     <Card id="privacy" aria-labelledby="privacy-title" className="flex flex-col gap-1.5">
@@ -63,14 +59,19 @@ export function PrivacySettings({ me }: { me: MeResponse }) {
         <span className="text-[13px] font-semibold text-muted">
           On "Coding right now", others see
         </span>
-        <span
-          aria-live="polite"
-          className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 text-[15px]"
-        >
-          <Avatar src={me.avatarUrl} name={me.username} size={26} />
-          <span className="font-semibold">{me.username}</span>
-          {showPresence && <OnlineDot />}
-          <span className="text-sm text-muted">{preview}</span>
+        <span aria-live="polite">
+          {showPresence ? (
+            <span className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 text-[15px]">
+              <Avatar src={me.avatarUrl} name={me.username} size={26} />
+              <span className="font-semibold">{me.username}</span>
+              <OnlineDot />
+              <span className="text-sm text-muted">{preview}</span>
+            </span>
+          ) : (
+            <span className="text-[15px]">
+              Nothing: you're left out of that list. You're still on the leaderboard.
+            </span>
+          )}
         </span>
       </div>
 
