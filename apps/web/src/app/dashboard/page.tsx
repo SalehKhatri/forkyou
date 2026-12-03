@@ -41,7 +41,7 @@ export default async function DashboardPage() {
               Create an API key, then paste it into the ForkYou extension to start tracking.
             </p>
           </div>
-          <ButtonLink href="/settings#keys" variant="primary">
+          <ButtonLink href="/settings#editor" variant="primary">
             Create API key
           </ButtonLink>
         </Card>

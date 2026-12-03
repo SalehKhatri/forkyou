@@ -23,7 +23,8 @@ const sizes: Record<ButtonSize, string> = {
 const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition hover:-translate-y-px active:translate-y-px motion-reduce:transform-none motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md") {
+/** The button look, for an element that has to be something else (a plain `<a>` download). */
+export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md") {
   return cx(base, variants[variant], sizes[size]);
 }
 
