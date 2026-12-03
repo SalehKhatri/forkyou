@@ -5,16 +5,17 @@ making changes. `CLAUDE.md` imports this file.
 
 ## Project
 
-ForkYou tracks coding time from editor extensions. Three parts:
+ForkYou tracks coding time from editor extensions. Four parts:
 
-| Path                | What                                      | Stack                                         |
-| ------------------- | ----------------------------------------- | --------------------------------------------- |
-| `apps/api`          | Ingestion, auth, stats, presence          | Hono on Node, Drizzle ORM, PostgreSQL, Zod    |
-| `apps/web`          | Landing, leaderboard, dashboard, settings | Next.js 16 (App Router), React 19, Tailwind 4 |
-| `packages/shared`   | Wire contract used by every client        | Zod 4 schemas, types, constants               |
-| `extensions/vscode` | VS Code extension (`ForkYou.forkyou`)     | VS Code API, esbuild bundle of `shared`       |
+| Path                | What                                               | Stack                                         |
+| ------------------- | -------------------------------------------------- | --------------------------------------------- |
+| `apps/api`          | Ingestion, auth, stats, presence, staff moderation | Hono on Node, Drizzle ORM, PostgreSQL, Zod    |
+| `apps/web`          | Landing, leaderboard, dashboard, settings          | Next.js 16 (App Router), React 19, Tailwind 4 |
+| `packages/shared`   | Wire contract used by every client                 | Zod 4 schemas, types, constants               |
+| `extensions/vscode` | VS Code extension (`ForkYou.forkyou`)              | VS Code API, esbuild bundle of `shared`       |
 
-Architecture and reasoning: `docs/architecture.md` and `docs/adr/`.
+Architecture and reasoning: `docs/architecture.md` and `docs/adr/`. What counts as coding time:
+`docs/tracking.md`. How ForkYou looks and sounds: `docs/brand.md`.
 
 ### Extensions (`extensions/*`)
 
@@ -36,6 +37,9 @@ pnpm test             # needs Postgres; uses TEST_DATABASE_URL (default forkyou_
 pnpm lint:fix         # Biome: format + safe lint fixes
 pnpm db:generate      # migration from schema.ts changes (never hand-write migrations)
 pnpm db:migrate       # apply migrations to DATABASE_URL
+pnpm --filter @forkyou/api db:seed             # demo users; prints an API key and a session cookie
+pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from coding_sessions
+pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
 ```
 
 Run a single package: `pnpm --filter @forkyou/api test`, `pnpm --filter @forkyou/web typecheck`.
@@ -63,6 +67,10 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Time: use `c.var.deps.now()` in handlers, never `new Date()` directly, so tests can control the clock.
 - Auth: `requireAuth("apiKey")` for editor endpoints, `requireAuth("session")` for web-only
   endpoints, both when either is fine. API keys must never be able to create API keys.
+- Staff: staff endpoints use `requireStaff(capability)` (`src/middleware/staff.ts`). Roles and
+  capabilities are fixed in `src/lib/staff.ts` (ADR 0009). Every staff action writes an
+  `admin_actions` row in the same transaction, and an action on another user locks them first
+  (`lockTarget`) so the rank check can't race.
 - Secrets: store only SHA-256 hashes of tokens and keys (`src/lib/crypto.ts`). Plaintext API keys
   are returned once, at creation.
 - No CORS. Browsers reach the API only via the web app's `/api` rewrite. Don't add CORS
@@ -87,7 +95,8 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Next 16: `cookies()`, `headers()`, `params` and `searchParams` are async, so `await` them.
 - Styling: Tailwind using the design tokens in `src/app/globals.css` (`bg-surface`, `text-muted`,
   `bg-accent`, `text-win`, `font-display`, `font-pixel`, `led-matrix`, …). Don't hardcode colours;
-  both light and dark must work. How and when to use each is in `docs/brand.md`.
+  both light and dark must work. How and when to use each is in `docs/brand.md`: for example,
+  `font-pixel` only on dark LED panels, and Ember's lines come from the user's real numbers.
 - Components: build the visual ones ourselves with those tokens. For behaviour that's hard to get
   accessible (dialogs, menus, tabs, tooltips), use the matching unstyled Radix primitive, added in
   the PR that first needs it. Don't add styled component libraries.
@@ -116,6 +125,8 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 3. Docs updated if you changed behaviour, the API contract, setup, env vars or deployment:
    `docs/api.md`, `docs/data-model.md`, `docs/development.md`, `docs/deployment.md`, `.env.example`.
 4. Significant design decisions get a short ADR in `docs/adr/` (copy the format of an existing one).
+5. `AGENTS.md`, `CLAUDE.md` and everything in `docs/` still describe the project as it is after your
+   change. If your change made a sentence in them false, fix it in the same change.
 
 ## Don'ts
 

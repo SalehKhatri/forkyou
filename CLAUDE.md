@@ -45,7 +45,9 @@ messages, git history) can be read, forked and archived by anyone.
 4. **Small, focused changes.** One concern per change. No drive-by refactors, reformatting or
    renames mixed into a feature or fix. Suggest them separately.
 5. **Verify.** Run `pnpm check` (lint, typecheck, test, build). For UI changes, also run the app
-   (`pnpm dev`, seeded with `pnpm --filter @forkyou/api db:seed`) and look at the page.
+   (`pnpm dev`, seeded with `pnpm --filter @forkyou/api db:seed`) and look at the page. Its
+   `next build` and a running `pnpm dev` both write `apps/web/.next`, so stop the dev server first.
+   Before pushing, run `pnpm lint:ci` too: it also checks formatting, Markdown included.
 6. **Report honestly.** Say what you ran and what happened. If something failed, was skipped or
    couldn't be verified (e.g. Postgres or Docker not running), say so plainly. Never claim "tests
    pass" without running them.
@@ -85,7 +87,17 @@ Docs are part of the change, not a follow-up. Update them in the same change:
 | Setup, scripts or env vars                              | `docs/development.md`, the relevant `.env.example`, `README.md` if it's in quick start |
 | Deployment, CI, secrets, infrastructure                 | `docs/deployment.md`                                                                   |
 | Architecture or a significant trade-off                 | `docs/architecture.md` and a new ADR in `docs/adr/`                                    |
+| What counts as coding time, or anti-inflation rules     | `docs/tracking.md`                                                                     |
+| Anything visual: colours, type, Ember, badges, charts   | `docs/brand.md` (+ tokens in `apps/web/src/app/globals.css`)                           |
+| Something measured for performance                      | `docs/performance.md`                                                                  |
 | Rules for contributors or agents                        | `AGENTS.md` (code rules) or this file (workflow)                                       |
+
+**Keep the docs true.** `AGENTS.md`, `CLAUDE.md`, `README.md` and everything in `docs/` describe the
+project as it is now, not as it was. Before you finish a change, look for sentences it made false
+(a moved file, a renamed command, a new page, a rule that changed) and fix them in the same change.
+If you notice stale docs unrelated to your change, say so and fix them in a separate `docs:` change,
+not as a drive-by. Contributors and agents both trust these files, so a stale line costs more than a
+missing one.
 
 Writing style:
 
@@ -101,7 +113,8 @@ Writing style:
 ## CI/CD
 
 - **CI must stay green.** `.github/workflows/ci.yml` runs `lint:ci`, build, typecheck and tests
-  against Postgres, plus a Docker build of the API. Anything that passes locally but fails in CI is
+  against Postgres, packages the VS Code extension and checks the `.vsix`, and builds the API's
+  Docker image. Anything that passes locally but fails in CI is
   a bug to fix, not to bypass.
 - **Never bypass checks:** no `--no-verify`, no disabling a job or test to get a merge through, no
   `continue-on-error` on required steps.
