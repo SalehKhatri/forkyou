@@ -9,7 +9,7 @@ export function SignOutButton() {
   return (
     <Button
       type="button"
-      variant="ghost"
+      variant="quiet"
       onClick={async () => {
         await api("/auth/logout", { method: "POST" });
         router.push("/");

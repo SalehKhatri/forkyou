@@ -100,8 +100,9 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Components: build the visual ones ourselves with those tokens. For behaviour that's hard to get
   accessible (dialogs, menus, tabs, tooltips), use the matching unstyled Radix primitive, added in
   the PR that first needs it. Don't add styled component libraries.
-- Reuse primitives from `src/components/ui.tsx` before creating new ones. Keep components accessible:
-  labels on inputs, ARIA roles where Biome asks, keyboard reachable.
+- Reuse primitives from `src/components/ui/` (import them from `@/components/ui`) before creating
+  new ones. Keep components accessible: labels on inputs, ARIA roles where Biome asks, keyboard
+  reachable.
 
 ### Tests
 
@@ -109,7 +110,9 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
   Use helpers in `apps/api/test/helpers.ts` (`setupTestDb`, `makeApp`, `createUserWithKey`,
   `session`, fixed `NOW`).
 - Tests truncate all tables between cases; the setup refuses database names without "test".
-- Pure logic (formatting, schema rules) gets unit tests next to the file (`*.test.ts`).
+- Pure logic (formatting, schema rules) gets unit tests next to the file (`*.test.ts`). Web
+  components get tests next to them too (`*.test.tsx`, starting with `// @vitest-environment
+  jsdom`), using Testing Library to query by role and label.
 
 ### Style
 
