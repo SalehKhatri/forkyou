@@ -99,7 +99,7 @@ export function ApiKeys({ initial, now }: { initial: ApiKey[]; now: string }) {
         <Ember size={64} label="Ask Ember for a tip" lines={editorTips(keys, clock)} />
       </div>
 
-      <ol className="m-0 grid list-none gap-3 p-0 sm:grid-cols-3">
+      <ol className="m-0 grid list-none gap-2.5 p-0">
         {STEPS.map((step, i) => (
           <li
             key={step.id}
