@@ -3,7 +3,7 @@
 import type { MeResponse, SettingsUpdate } from "@forkyou/shared";
 import { useState } from "react";
 import { api } from "@/lib/api.client";
-import { Avatar, Card, Notice, OnlineDot, Switch } from "./ui";
+import { Avatar, Card, LanguageLogo, Notice, OnlineDot, Switch } from "./ui";
 
 /** What others see of you while you code. Each switch saves at once and undoes itself on error. */
 export function PrivacySettings({ me }: { me: MeResponse }) {
@@ -26,7 +26,6 @@ export function PrivacySettings({ me }: { me: MeResponse }) {
   }
 
   const { showPresence, showLanguage } = settings;
-  const preview = showLanguage ? "the language you're coding in" : "that you're coding";
 
   return (
     <Card id="privacy" aria-labelledby="privacy-title" className="flex flex-col gap-1.5">
@@ -55,21 +54,17 @@ export function PrivacySettings({ me }: { me: MeResponse }) {
         />
       </div>
 
+      {/* Shows rather than tells: the chip changes as the switches do. */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl bg-bg px-4 py-4">
-        <span className="text-[13px] font-semibold text-muted">
-          On "Coding right now", others see
-        </span>
-        <span aria-live="polite">
-          {showPresence ? (
-            <span className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 text-[15px]">
-              <Avatar src={me.avatarUrl} name={me.username} size={26} />
-              <span className="font-semibold">{me.username}</span>
-              <OnlineDot />
-              <span className="text-sm text-muted">{preview}</span>
-            </span>
-          ) : (
-            <span className="text-[15px]">
-              Nothing: you're left out of that list. You're still on the leaderboard.
+        <span className="text-[13px] font-semibold text-muted">Preview</span>
+        <span className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 text-[15px]">
+          <Avatar src={me.avatarUrl} name={me.username} size={26} />
+          <span className="font-semibold">{me.username}</span>
+          {showPresence && <OnlineDot />}
+          {showPresence && showLanguage && (
+            <span className="flex items-center gap-1.5 text-sm text-muted">
+              <LanguageLogo language="typescript" size={18} />
+              TypeScript
             </span>
           )}
         </span>

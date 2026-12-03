@@ -54,16 +54,23 @@ describe("PrivacySettings", () => {
 
     expect(language().getAttribute("aria-checked")).toBe("false");
     expect(language().hasAttribute("disabled")).toBe(true);
-    expect(
-      screen.getByText("Nothing: you're left out of that list. You're still on the leaderboard."),
-    ).toBeDefined();
-    expect(screen.queryByText("ada")).toBeNull();
+    expect(screen.queryByRole("img", { name: "Coding now" })).toBeNull();
+    expect(screen.queryByText("TypeScript")).toBeNull();
   });
 
-  it("previews what others see", () => {
+  it("previews your name, the online dot and a language when both switches are on", () => {
+    render(<PrivacySettings me={ME} />);
+
+    expect(screen.getByText("ada")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Coding now" })).toBeDefined();
+    expect(screen.getByText("TypeScript")).toBeDefined();
+  });
+
+  it("previews the online dot without a language when only that switch is on", () => {
     render(<PrivacySettings me={{ ...ME, showLanguage: false }} />);
 
-    expect(screen.getByText("that you're coding")).toBeDefined();
+    expect(screen.getByRole("img", { name: "Coding now" })).toBeDefined();
+    expect(screen.queryByText("TypeScript")).toBeNull();
   });
 
   it("puts the switch back and says why when saving fails", async () => {
