@@ -47,7 +47,7 @@ export function PrivacySettings({ me }: { me: MeResponse }) {
       <div className="border-t border-border py-4">
         <Switch
           label="Show what I'm coding in"
-          description={`"TypeScript" next to your online dot. Needs the setting above.`}
+          description="Your language's logo next to your online dot. Needs the setting above."
           checked={showPresence && showLanguage}
           disabled={!showPresence}
           onCheckedChange={(v) => update({ showLanguage: v })}
@@ -55,17 +55,16 @@ export function PrivacySettings({ me }: { me: MeResponse }) {
       </div>
 
       {/* Shows rather than tells: the chip changes as the switches do. */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl bg-bg px-4 py-4">
-        <span className="text-[13px] font-semibold text-muted">Preview</span>
-        <span className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 text-[15px]">
+      <div className="flex flex-col items-start gap-2 rounded-2xl bg-bg px-4 py-3.5">
+        <span className="text-xs font-semibold tracking-[0.04em] text-muted uppercase">
+          Preview
+        </span>
+        <span className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-surface pr-3.5 pl-2 text-[15px]">
           <Avatar src={me.avatarUrl} name={me.username} size={26} />
           <span className="font-semibold">{me.username}</span>
           {showPresence && <OnlineDot />}
           {showPresence && showLanguage && (
-            <span className="flex items-center gap-1.5 text-sm text-muted">
-              <LanguageLogo language="typescript" size={18} />
-              TypeScript
-            </span>
+            <LanguageLogo language="typescript" size={18} labelled />
           )}
         </span>
       </div>
