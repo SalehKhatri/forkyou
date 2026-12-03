@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Ember } from "@/components/ember";
 import {
   Avatar,
   Button,
@@ -156,6 +157,18 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
         </Card>
         <Notice title="You're hidden from the leaderboard.">Your own stats keep updating.</Notice>
         <Notice tone="danger">This API key was revoked. Create a new one in Settings.</Notice>
+      </Section>
+
+      <Section title="Ember (click her)">
+        <Ember
+          label="Ask Ember for her next line"
+          lines={[
+            { mood: "focus", text: "1h 18m to pass tove. That's one long afternoon." },
+            { mood: "happy", text: "You're 38m ahead of ken. Keep the gap." },
+            { mood: "shades", text: "New best: 6h 12m on Tuesday." },
+          ]}
+        />
+        <Ember size={64} label="Ember" lines={[{ mood: "sleep", text: "Nothing tracked yet." }]} />
       </Section>
     </div>
   );

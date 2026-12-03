@@ -174,3 +174,59 @@ body {
     opacity: 0.35;
   }
 }
+
+/*
+ * Ember's motion (docs/brand.md → Ember): a slow breath at rest and a hop when she speaks. Two
+ * identical hop animations alternate, so the same class change replays it on every new line.
+ * Under reduced motion she stays still and only her words change.
+ */
+@keyframes ember-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.04, 0.96);
+  }
+}
+
+@keyframes ember-hop-a {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 -12px;
+  }
+}
+
+@keyframes ember-hop-b {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 -12px;
+  }
+}
+
+@utility ember-breathe {
+  animation: ember-breathe 2.8s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+@utility ember-hop-a {
+  animation: ember-hop-a 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@utility ember-hop-b {
+  animation: ember-hop-b 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ember-breathe,
+  .ember-hop-a,
+  .ember-hop-b {
+    animation: none;
+  }
+}
