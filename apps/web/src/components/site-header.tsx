@@ -1,39 +1,43 @@
 import Link from "next/link";
 import { getMe } from "@/lib/api.server";
 import type { Theme } from "@/lib/theme";
+import { AccountMenu } from "./account-menu";
+import { type NavLink, NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
-import { Avatar, ButtonLink } from "./ui";
+import { ButtonLink } from "./ui";
 
 export async function SiteHeader({ theme }: { theme: Theme }) {
   const me = await getMe();
+  const links: NavLink[] = [{ href: "/leaderboard", label: "Leaderboard" }];
+  if (me) links.push({ href: "/dashboard", label: "Profile" });
+
   return (
     <header className="border-b border-border">
-      <nav className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
-        <Link href="/" className="font-mono text-sm font-semibold tracking-tight">
-          fork<span className="text-accent">you</span>
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-300 flex-wrap items-center gap-x-7 gap-y-3 px-6 py-3.5"
+      >
+        <Link
+          href="/"
+          aria-label="ForkYou home"
+          className="inline-flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+        >
+          {/* biome-ignore lint/performance/noImgElement: the logo is a small SVG */}
+          <img src="/brand/logo.svg" alt="" width={34} height={34} />
+          <span className="font-display text-[26px] font-extrabold tracking-[-0.04em]">
+            fork
+            <span className="font-serif text-[28px] font-normal tracking-[-0.01em] text-accent italic">
+              you
+            </span>
+          </span>
         </Link>
-        <div className="flex items-center gap-4 text-sm text-muted">
-          <Link href="/leaderboard" className="hover:text-fg">
-            Leaderboard
-          </Link>
-          {me && (
-            <Link href="/dashboard" className="hover:text-fg">
-              Dashboard
-            </Link>
-          )}
-        </div>
-        <div className="ml-auto flex items-center gap-3">
+        <NavLinks links={links} />
+        <div className="ml-auto flex items-center gap-2.5">
           <ThemeToggle initial={theme} />
           {me ? (
-            <Link
-              href="/settings"
-              className="flex items-center gap-2 text-sm text-muted hover:text-fg"
-            >
-              <Avatar src={me.avatarUrl} name={me.username} size={24} />
-              <span className="hidden sm:inline">{me.username}</span>
-            </Link>
+            <AccountMenu username={me.username} name={me.name} avatarUrl={me.avatarUrl} />
           ) : (
-            <ButtonLink href="/login" variant="primary">
+            <ButtonLink href="/login" variant="primary" size="sm">
               Sign in
             </ButtonLink>
           )}
