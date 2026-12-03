@@ -46,7 +46,7 @@ messages, git history) can be read, forked and archived by anyone.
    renames mixed into a feature or fix. Suggest them separately.
 5. **Verify.** Run `pnpm check` (lint, typecheck, test, build). For UI changes, also run the app
    (`pnpm dev`, seeded with `pnpm --filter @forkyou/api db:seed`) and look at the page, in both
-   themes. Its
+   themes; shared components are all on `/dev/ui`. Its
    `next build` and a running `pnpm dev` both write `apps/web/.next`, so stop the dev server first.
    Before pushing, run `pnpm lint:ci` too: it also checks formatting, Markdown included.
 6. **Report honestly.** Say what you ran and what happened. If something failed, was skipped or

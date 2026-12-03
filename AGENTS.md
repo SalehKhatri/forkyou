@@ -101,8 +101,8 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
   accessible (dialogs, menus, tabs, tooltips), use the matching unstyled Radix primitive, added in
   the PR that first needs it. Don't add styled component libraries.
 - Reuse primitives from `src/components/ui/` (import them from `@/components/ui`) before creating
-  new ones. Keep components accessible: labels on inputs, ARIA roles where Biome asks, keyboard
-  reachable.
+  new ones; `/dev/ui` shows them all in both themes while `pnpm dev` runs. Keep components
+  accessible: labels on inputs, ARIA roles where Biome asks, keyboard reachable.
 
 ### Tests
 

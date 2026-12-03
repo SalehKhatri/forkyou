@@ -54,7 +54,8 @@ Students and working developers are both the audience: approachable, never child
 Every text colour meets 4.5:1 against the surfaces it's used on. Light-mode cyan text is the darker
 `#0e7490` for that reason; the bright `#22d3ee` is for dark mode, the mark and glows. In the same
 way, `danger-text` and `win-text` are the shades of red and amber that pass as text. Don't add
-colours: if a design needs one, it needs a token and a line in this table first.
+colours: if a design needs one, it needs a token and a line in this table first. The development
+only page `/dev/ui` shows every component in both themes.
 
 ## Type
 
