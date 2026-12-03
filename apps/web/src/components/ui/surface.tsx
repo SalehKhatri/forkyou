@@ -22,9 +22,16 @@ export function CardTitle({ children, action }: { children: ReactNode; action?: 
 /**
  * The scoreboard: a dark dot-matrix panel in both themes, because a scoreboard is lit, not
  * printed. The pixel font (`font-pixel`) belongs here and nowhere else (docs/brand.md → Type).
+ * The hairline border is what separates it from the page in dark mode, where the panel and the
+ * page are almost the same black.
  */
 export function LedPanel({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cx("led-matrix rounded-panel p-5 shadow-panel", className)} {...props} />;
+  return (
+    <div
+      className={cx("led-matrix rounded-panel border border-border p-5 shadow-panel", className)}
+      {...props}
+    />
+  );
 }
 
 type NoticeTone = "info" | "danger";
