@@ -139,6 +139,11 @@ Writing style:
   `test(api): …`, `chore(deps): …`. Scopes: `api`, `web`, `shared`, `ci`, `docs`. Mark breaking
   contract changes with `!` and a `BREAKING CHANGE:` footer.
 - Commit messages explain _why_, not just what. No secrets, no internal links, no private details.
+- **Every commit checks `AGENTS.md` and `CLAUDE.md`.** Before you commit, ask whether the change
+  adds or changes a command, path, rule, pattern, env var or workflow that either file describes
+  or should describe. If so, update them in that same commit, not a follow-up. Most commits won't
+  need it; the check is what matters, because both files are what the next contributor or agent
+  reads first.
 - Fill in `.github/pull_request_template.md`. Keep PRs reviewable (roughly under 400 changed lines
   excluding generated files); split larger work.
 - Only commit, push, open PRs or create releases when the user asks. Never force-push shared
