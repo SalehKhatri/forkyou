@@ -47,7 +47,9 @@ const STICKERS: Sticker[] = [
     id: "streak",
     float: "float-fast",
     content: (
-      <span className={cx(chip, "bg-sticker-edge text-win-fg ring-1 ring-border")}>
+      <span
+        className={cx(chip, "bg-sticker-edge text-win-fg shadow-[inset_0_0_0_2.5px_var(--win-fg)]")}
+      >
         {/* biome-ignore lint/performance/noImgElement: a small SVG sticker */}
         <img src="/brand/streak-flame.svg" alt="" width={20} height={20} />
         12-day streak
