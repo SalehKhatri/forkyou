@@ -43,7 +43,7 @@
 /*
  * Dark is a choice (the toggle), not the OS setting: light is ForkYou's default. The theme toggle
  * sets data-theme on <html>; any other element can carry it too, so one page can show both themes
- * side by side. This block comes after the light one, so it wins on <html>.
+ * (the /dev/ui components page). This block comes after the light one, so it wins on <html>.
  */
 [data-theme="dark"] {
   color-scheme: dark;

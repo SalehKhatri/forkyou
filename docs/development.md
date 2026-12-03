@@ -88,7 +88,9 @@ curl -H "Authorization: Bearer fy_…" http://localhost:4000/v1/me
   against a database whose name doesn't contain `test`.
 - **Shared** (`packages/shared/src/*.test.ts`): schema rules.
 - **Web** (`apps/web/src/**/*.test.ts` and `*.test.tsx`): pure helpers (formatting), and the shared
-  components in `src/components/ui/`, rendered in jsdom with Testing Library.
+  components in `src/components/ui/`, rendered in jsdom with Testing Library. While `pnpm dev`
+  runs, <http://localhost:3000/dev/ui> shows every component in both themes (it's a 404 in
+  production).
 
 ## Making changes
 
