@@ -17,7 +17,7 @@ export default async function Home() {
     <div className="flex flex-col gap-24">
       <section
         aria-labelledby="hero"
-        className="grid items-center gap-x-14 gap-y-16 pt-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
+        className="relative grid items-center gap-x-14 gap-y-16 pt-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]"
       >
         <div className="flex flex-col items-start gap-6">
           {codingNow && (
@@ -60,8 +60,8 @@ export default async function Home() {
           <section aria-labelledby="board-preview">
             <BoardPreview entries={board.entries} />
           </section>
-          <HeroStickers />
         </div>
+        <HeroStickers />
       </section>
 
       <LedPanel id="install" className="flex flex-col gap-8 rounded-panel p-8 sm:p-10">

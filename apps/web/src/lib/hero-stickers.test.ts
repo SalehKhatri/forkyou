@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangeStickers, SPOTS, tiltToward } from "./hero-stickers";
+import { arrangeStickers, tiltToward, ZONES } from "./hero-stickers";
 
 const STICKERS = [
   { id: "kindling", kind: "badge" as const },
@@ -19,61 +19,83 @@ function seeded(seed: number) {
   };
 }
 
-describe("arrangeStickers", () => {
-  it("places the stickers untilted for the first render, the wide one where it fits", () => {
-    const placed = arrangeStickers(STICKERS);
+const SEEDS = [1, 2, 3, 7, 42, 99, 1234, 99999];
+const zoneOf = (id: string) => ZONES.find((z) => z.id === id);
 
-    expect(placed.map((p) => [p.id, p.spot])).toEqual([
-      ["kindling", SPOTS.badge[0]],
-      ["owl", SPOTS.badge[1]],
-      ["passed", SPOTS.chip[0]],
-      ["streak", SPOTS.chip[1]],
-      ["best", SPOTS.chip[3]],
-      ["idle", SPOTS.chip[2]],
-    ]);
-    expect(placed.every((p) => p.rotate === 0 && p.dx === 0 && p.dy === 0)).toBe(true);
+describe("arrangeStickers", () => {
+  it("uses every zone once, and only zones of each sticker's kind", () => {
+    for (const seed of SEEDS) {
+      const placed = arrangeStickers(STICKERS, seeded(seed));
+
+      expect(new Set(placed.map((p) => p.zone)).size).toBe(6);
+      expect(placed.every((p) => zoneOf(p.zone)?.kind === p.kind)).toBe(true);
+    }
   });
 
-  it("always puts the wide chip below the board, where there's room", () => {
-    for (const seed of [1, 7, 42, 1234, 99999, 5, 11, 300]) {
+  it("puts the wide chip only where it fits", () => {
+    for (const seed of SEEDS) {
       const idle = arrangeStickers(STICKERS, seeded(seed)).find((p) => p.id === "idle");
 
-      expect(idle?.spot.wide).toBe(true);
+      expect(zoneOf(idle?.zone ?? "")?.wide).toBe(true);
     }
   });
 
-  it("only ever puts a sticker in a spot of its own kind, and never two in one spot", () => {
-    for (const seed of [1, 7, 42, 1234, 99999]) {
+  it("keeps each sticker inside its zone", () => {
+    for (const seed of SEEDS) {
+      for (const p of arrangeStickers(STICKERS, seeded(seed))) {
+        const zone = zoneOf(p.zone);
+        expect(p.left).toBeGreaterThanOrEqual(zone?.left[0] ?? Number.NaN);
+        expect(p.left).toBeLessThanOrEqual(zone?.left[1] ?? Number.NaN);
+        expect(p.top).toBeGreaterThanOrEqual(zone?.top[0] ?? Number.NaN);
+        expect(p.top).toBeLessThanOrEqual(zone?.top[1] ?? Number.NaN);
+      }
+    }
+  });
+
+  it("never leaves a sticker straight, and tilts it 4° to 12°", () => {
+    for (const seed of SEEDS) {
+      for (const p of arrangeStickers(STICKERS, seeded(seed))) {
+        expect(Math.abs(p.rotate)).toBeGreaterThanOrEqual(4);
+        expect(Math.abs(p.rotate)).toBeLessThanOrEqual(12);
+      }
+    }
+  });
+
+  it("leans neighbouring stickers in opposite directions", () => {
+    for (const seed of SEEDS) {
       const placed = arrangeStickers(STICKERS, seeded(seed));
-      const chips = placed.filter((p) => p.kind === "chip").map((p) => p.spot);
-      const badges = placed.filter((p) => p.kind === "badge").map((p) => p.spot);
+      const byZone = ZONES.map((z) => placed.find((p) => p.zone === z.id));
 
-      expect(chips.every((s) => SPOTS.chip.includes(s))).toBe(true);
-      expect(badges.every((s) => SPOTS.badge.includes(s))).toBe(true);
-      expect(new Set(chips).size).toBe(4);
-      expect(new Set(badges).size).toBe(2);
+      byZone.forEach((p, i) => {
+        const next = byZone[(i + 1) % byZone.length];
+        expect(Math.sign(p?.rotate ?? 0)).toBe(-Math.sign(next?.rotate ?? 0));
+      });
     }
   });
 
-  it("keeps the tilt within 10°, and nudges chips at most 8px and badges at most 12px", () => {
-    const placed = arrangeStickers(STICKERS, seeded(3));
-
-    for (const p of placed) {
-      const nudge = p.kind === "chip" ? 8 : 12;
-      expect(Math.abs(p.rotate)).toBeLessThanOrEqual(10);
-      expect(Math.abs(p.dx)).toBeLessThanOrEqual(nudge);
-      expect(Math.abs(p.dy)).toBeLessThanOrEqual(nudge);
+  it("varies sizes: badges 0.85× to 1.25×, chips 0.9× to 1.12×", () => {
+    for (const seed of SEEDS) {
+      for (const p of arrangeStickers(STICKERS, seeded(seed))) {
+        const [lo, hi] = p.kind === "badge" ? [0.85, 1.25] : [0.9, 1.12];
+        expect(p.scale).toBeGreaterThanOrEqual(lo);
+        expect(p.scale).toBeLessThanOrEqual(hi);
+      }
     }
   });
 
   it("arranges them differently on different visits", () => {
-    const a = arrangeStickers(STICKERS, seeded(1)).map((p) => p.spot);
-    const b = arrangeStickers(STICKERS, seeded(2)).map((p) => p.spot);
+    const a = arrangeStickers(STICKERS, seeded(1)).map((p) => [p.zone, p.left, p.top]);
+    const b = arrangeStickers(STICKERS, seeded(2)).map((p) => [p.zone, p.left, p.top]);
 
     expect(a).not.toEqual(b);
   });
 
-  it("leaves out stickers there's no spot for", () => {
+  it("gives a stable arrangement for the first render", () => {
+    expect(arrangeStickers(STICKERS)).toEqual(arrangeStickers(STICKERS));
+    expect(arrangeStickers(STICKERS).find((p) => p.id === "kindling")?.zone).toBe("above-headline");
+  });
+
+  it("leaves out stickers there's no zone for", () => {
     const extra = [...STICKERS, { id: "spare", kind: "chip" as const }];
 
     expect(arrangeStickers(extra)).toHaveLength(6);

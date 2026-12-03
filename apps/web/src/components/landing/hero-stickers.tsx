@@ -128,9 +128,10 @@ function StickerItem({ sticker, rotate }: { sticker: Sticker; rotate: number }) 
 }
 
 /**
- * The stickers around the board preview. They render in a fixed arrangement on the server, then
- * move to a random one in the browser and pop in, so no two visits look the same. They sit
- * outside the board's rows, are hidden from screen readers and only appear on wide screens.
+ * The hero's stickers, spread over its free space. They render in a fixed arrangement on the
+ * server, then move to a random one in the browser and pop in, so no two visits look the same.
+ * They never cover the headline, the buttons or the board's rows, are hidden from screen readers
+ * and only appear on wide screens. Place it inside the hero, which must be `relative`.
  */
 export function HeroStickers() {
   const [placed, setPlaced] = useState(() => arrangeStickers(STICKERS));
@@ -147,12 +148,13 @@ export function HeroStickers() {
         <span
           key={p.id}
           className={cx(
-            "absolute z-20 transition-[opacity,scale] duration-300 ease-out motion-reduce:transition-none",
+            "absolute z-20 w-max transition-[opacity,scale] duration-300 ease-out motion-reduce:transition-none",
             shown ? "scale-100 opacity-100" : "scale-75 opacity-0",
           )}
           style={{
-            ...p.spot,
-            transform: `translate(${p.dx}px, ${p.dy}px) rotate(${p.rotate}deg)`,
+            left: `${p.left}%`,
+            top: `${p.top}%`,
+            transform: `rotate(${p.rotate}deg) scale(${p.scale})`,
           }}
         >
           <StickerItem sticker={p} rotate={p.rotate} />

@@ -1,28 +1,42 @@
-/** Where a sticker sits, relative to the board preview. CSS lengths. */
-export type Spot = { top?: string; right?: string; bottom?: string; left?: string; wide?: boolean };
+/**
+ * An area of the hero a sticker can sit in, as percentages of the hero's width and height. The
+ * sticker's top-left corner lands somewhere in the ranges, which are sized so the sticker stays
+ * clear of the headline, the buttons and the board's rows.
+ */
+export type Zone = {
+  id: string;
+  kind: "badge" | "chip";
+  left: [number, number];
+  top: [number, number];
+  /** Room for the widest chip. */
+  wide?: boolean;
+};
 
-export type Placed<T> = T & { spot: Spot; rotate: number; dx: number; dy: number };
+export type Placed<T> = T & {
+  zone: string;
+  left: number;
+  top: number;
+  rotate: number;
+  scale: number;
+};
 
 /**
- * Spots around the board preview that never cover a number, even with the nudge. Chips sit in
- * the bands above and below the board. Ember has the top-left corner, so the band above fits
- * only two short chips (`wide: false`); a wide one always goes below. Badges sit off the right edge, overlapping only the
- * board's padding; the left side is too close to the headline. There are as many chip spots as
- * chips, and more badge spots than badges, so badges move too.
+ * The hero's free space, going round it clockwise from the top left: above the headline's short
+ * first line, above the board (Ember has its left end), off the board's right edge, below the
+ * board in two places, and beside the buttons. Neighbours in this order are neighbours on the
+ * page, which is how tilts alternate.
  */
-export const SPOTS: Record<"chip" | "badge", Spot[]> = {
-  chip: [
-    { top: "-60px", left: "140px", wide: false },
-    { top: "-54px", right: "8px", wide: false },
-    { bottom: "-58px", left: "8px", wide: true },
-    { bottom: "-62px", right: "12px", wide: true },
-  ],
-  badge: [
-    { top: "2%", right: "-84px" },
-    { top: "38%", right: "-76px" },
-    { bottom: "0%", right: "-80px" },
-  ],
-};
+export const ZONES: Zone[] = [
+  { id: "above-headline", kind: "badge", left: [26, 34], top: [-4, -1] },
+  { id: "above-board", kind: "chip", left: [70, 76], top: [-1, 3], wide: true },
+  { id: "board-edge", kind: "badge", left: [99, 101], top: [30, 48] },
+  { id: "below-board-right", kind: "chip", left: [80, 83], top: [90, 95] },
+  { id: "below-board-left", kind: "chip", left: [53, 56], top: [91, 97], wide: true },
+  { id: "beside-buttons", kind: "chip", left: [35, 36], top: [76, 84] },
+];
+
+const between = ([lo, hi]: [number, number], r: number) =>
+  Math.round((lo + (hi - lo) * r) * 10) / 10;
 
 /** Fisher-Yates with an injected random source, so tests can make it predictable. */
 function shuffle<T>(items: T[], random: () => number): T[] {
@@ -35,33 +49,40 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 }
 
 /**
- * Gives each sticker a spot of its kind (wide chips only where there's room), a tilt of up to
- * 10° either way and a nudge (up to 8px for chips, which have neighbours, and 12px for badges),
- * so the hero looks hand-placed and different on every visit. With no `random`, stickers get the spots in order with no tilt or nudge: the stable
- * first render.
+ * Spreads the stickers over the hero's free zones, each in a zone of its kind (wide chips only
+ * where they fit), at a random spot within it, a random size, and a tilt of 4° to 12°: never
+ * straight, and leaning the other way from its neighbours. With no `random`, every sticker sits
+ * mid-zone at its usual size with a fixed alternating tilt: the stable first render.
  */
-export function arrangeStickers<T extends { kind: keyof typeof SPOTS; wide?: boolean }>(
+export function arrangeStickers<T extends { kind: Zone["kind"]; wide?: boolean }>(
   stickers: T[],
   random?: () => number,
 ): Placed<T>[] {
-  const free = {
-    chip: random ? shuffle(SPOTS.chip, random) : [...SPOTS.chip],
-    badge: random ? shuffle(SPOTS.badge, random) : [...SPOTS.badge],
+  const r = random ?? (() => 0.5);
+  const free = random ? shuffle(ZONES, random) : [...ZONES];
+  const take = (sticker: T): Zone | undefined => {
+    const i = free.findIndex((z) => z.kind === sticker.kind && (!sticker.wide || z.wide));
+    return i === -1 ? undefined : free.splice(i, 1)[0];
   };
-  const spread = (max: number) => (random ? Math.round((random() * 2 - 1) * max) : 0);
-  const take = (sticker: T): Spot | undefined => {
-    const pool = free[sticker.kind];
-    const i = pool.findIndex((spot) => !sticker.wide || spot.wide !== false);
-    return i === -1 ? undefined : pool.splice(i, 1)[0];
-  };
-  // Wide stickers choose first, so they're never left with only a spot too small for them.
+  // Wide stickers choose first, so they're never left with only a zone too small for them.
   const order = [...stickers].sort((a, b) => Number(Boolean(b.wide)) - Number(Boolean(a.wide)));
-  const spots = new Map(order.map((sticker) => [sticker, take(sticker)]));
+  const zones = new Map(order.map((sticker) => [sticker, take(sticker)]));
+
   return stickers.flatMap((sticker) => {
-    const spot = spots.get(sticker);
-    if (!spot) return [];
-    const nudge = sticker.kind === "chip" ? 8 : 12;
-    return [{ ...sticker, spot, rotate: spread(10), dx: spread(nudge), dy: spread(nudge) }];
+    const zone = zones.get(sticker);
+    if (!zone) return [];
+    const direction = ZONES.indexOf(zone) % 2 === 0 ? -1 : 1;
+    const [minScale, maxScale] = sticker.kind === "badge" ? [0.85, 1.25] : [0.9, 1.12];
+    return [
+      {
+        ...sticker,
+        zone: zone.id,
+        left: between(zone.left, r()),
+        top: between(zone.top, r()),
+        rotate: direction * Math.round(4 + r() * 8),
+        scale: Math.round((minScale + (maxScale - minScale) * r()) * 100) / 100,
+      },
+    ];
   });
 }
 

@@ -230,9 +230,11 @@ grow a little under the pointer. Keep it under a second, never fade content in o
 all off under `prefers-reduced-motion`. The exceptions are slow ambient loops (Ember breathing, the
 live ticker, floating hero stickers); they stop under reduced motion too.
 
-The landing hero's stickers sit in random spots around the board on each visit, never over a
-number, and under the pointer they pop up, straighten and tilt towards the cursor in 3D. Under
-reduced motion they keep their place and only grow a little.
+The landing hero's stickers are spread over its free space, on both sides, and land somewhere
+different on each visit, at different sizes, never straight and leaning the other way from their
+neighbours. They never cover the headline, the buttons or a number on the board. Under the pointer
+they pop up, straighten and tilt towards the cursor in 3D; under reduced motion they keep their
+place and only grow a little.
 
 ## Regenerating the PNGs
 
