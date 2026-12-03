@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={fontVariables} data-theme={theme}>
       <body className="min-h-dvh font-sans">
         <SiteHeader theme={theme} />
-        <main className="mx-auto max-w-5xl px-4 py-10">{children}</main>
+        <main className="mx-auto max-w-300 px-6 py-10">{children}</main>
       </body>
     </html>
   );

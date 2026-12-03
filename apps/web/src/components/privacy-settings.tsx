@@ -3,8 +3,9 @@
 import type { MeResponse, SettingsUpdate } from "@forkyou/shared";
 import { useState } from "react";
 import { api } from "@/lib/api.client";
-import { Card, CardTitle } from "./ui";
+import { Avatar, Card, LanguageLogo, Notice, OnlineDot, Switch } from "./ui";
 
+/** What others see of you while you code. Each switch saves at once and undoes itself on error. */
 export function PrivacySettings({ me }: { me: MeResponse }) {
   const [settings, setSettings] = useState({
     showPresence: me.showPresence,
@@ -24,61 +25,61 @@ export function PrivacySettings({ me }: { me: MeResponse }) {
     }
   }
 
+  const { showPresence, showLanguage } = settings;
+
   return (
-    <Card>
-      <CardTitle>Privacy</CardTitle>
-      <div className="space-y-4">
-        <Toggle
+    <Card id="privacy" aria-labelledby="privacy-title" className="flex flex-col gap-1.5">
+      <h2 id="privacy-title" className="font-display text-2xl font-extrabold tracking-[-0.02em]">
+        Privacy
+      </h2>
+      <p className="mb-2.5 text-[15px] text-muted">
+        Your time and rank are public on the board. Everything else here is up to you.
+      </p>
+
+      <div className="border-t border-border py-4">
+        <Switch
           label="Show when I'm online"
           description="A green dot next to your name while you're coding."
-          checked={settings.showPresence}
-          onChange={(v) => update({ showPresence: v })}
-        />
-        <Toggle
-          label="Show what I'm coding in"
-          description={`"Coding in Rust" next to your online status.`}
-          checked={settings.showLanguage}
-          disabled={!settings.showPresence}
-          onChange={(v) => update({ showLanguage: v })}
+          checked={showPresence}
+          onCheckedChange={(v) => update({ showPresence: v })}
         />
       </div>
+      <div className="border-t border-border py-4">
+        <Switch
+          label="Show what I'm coding in"
+          description="Your language's logo next to your online dot. Needs the setting above."
+          checked={showPresence && showLanguage}
+          disabled={!showPresence}
+          onCheckedChange={(v) => update({ showLanguage: v })}
+        />
+      </div>
+
+      {/* Shows rather than tells: the chip changes as the switches do. */}
+      <div className="flex flex-col items-start gap-2 rounded-2xl bg-bg px-4 py-3.5">
+        <span className="text-xs font-semibold tracking-[0.04em] text-muted uppercase">
+          Preview
+        </span>
+        <span className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-surface pr-3.5 pl-2 text-[15px]">
+          <Avatar src={me.avatarUrl} name={me.username} size={26} />
+          <span className="font-semibold">{me.username}</span>
+          {showPresence && <OnlineDot />}
+          {showPresence && showLanguage && (
+            <LanguageLogo language="typescript" size={18} labelled />
+          )}
+        </span>
+      </div>
+
+      <p className="mt-2.5 text-sm text-muted">
+        Project names are set in your editor (
+        <code className="font-mono text-[13px]">forkyou.sendProjectName</code>) and only ever shown
+        to you. File names and code never leave it.
+      </p>
+
       {error && (
-        <p role="alert" className="mt-3 text-sm text-danger">
+        <Notice tone="danger" role="alert" className="mt-3">
           {error}
-        </p>
+        </Notice>
       )}
     </Card>
-  );
-}
-
-function Toggle({
-  label,
-  description,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  description: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <label className={`flex items-start justify-between gap-4 ${disabled ? "opacity-50" : ""}`}>
-      <span>
-        <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-sm text-muted">{description}</span>
-      </span>
-      <input
-        type="checkbox"
-        role="switch"
-        aria-checked={checked}
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-1 size-4 accent-[var(--accent)]"
-      />
-    </label>
   );
 }

@@ -1,19 +1,18 @@
 "use client";
 
 import type { AccountDelete } from "@forkyou/shared";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { api } from "@/lib/api.client";
-import { Button, Card, CardTitle } from "./ui";
+import { Button, buttonClass, Card, Notice, TextField } from "./ui";
 
-/** Download everything ForkYou stores about you, or delete your account. */
+/** Download everything ForkYou stores about you, or delete your account after typing your name. */
 export function YourData({ username }: { username: string }) {
-  const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const inputId = useId();
 
-  async function deleteAccount() {
+  async function deleteAccount(e: React.FormEvent) {
+    e.preventDefault();
     setDeleting(true);
     setError(null);
     try {
@@ -27,78 +26,65 @@ export function YourData({ username }: { username: string }) {
   }
 
   return (
-    <Card>
-      <CardTitle>Your data</CardTitle>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            Download your profile, settings, API key names and every coding session as JSON.
-          </p>
-          {/* A plain link: the API sends it as a file download. */}
-          <a
-            href="/api/v1/me/export"
-            className="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-3.5 py-2 text-sm font-medium transition hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            Download my data
-          </a>
-        </div>
-
-        <div className="border-t border-border pt-5">
-          {!confirming ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-muted">
-                Delete your account and all your coding time. This can't be undone.
-              </p>
-              <Button variant="danger-soft" onClick={() => setConfirming(true)}>
-                Delete account
-              </Button>
-            </div>
-          ) : (
-            <form
-              className="space-y-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void deleteAccount();
-              }}
-            >
-              <label htmlFor={inputId} className="block text-sm">
-                This permanently deletes your account, your coding sessions and your API keys. Type{" "}
-                <strong>{username}</strong> to confirm.
-              </label>
-              <input
-                id={inputId}
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-accent"
-              />
-              <div className="flex gap-2">
-                <Button type="submit" variant="danger" disabled={typed !== username || deleting}>
-                  {deleting ? "Deleting…" : "Delete my account"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="quiet"
-                  onClick={() => {
-                    setConfirming(false);
-                    setTyped("");
-                    setError(null);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          )}
-          {error && (
-            <p role="alert" className="mt-3 text-sm text-danger">
-              {error}
-            </p>
-          )}
-        </div>
+    <Card id="data" aria-labelledby="data-title" className="flex flex-col gap-1.5">
+      <h2 id="data-title" className="font-display text-2xl font-extrabold tracking-[-0.02em]">
+        Your data
+      </h2>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3.5 py-4">
+        <p className="min-w-0 flex-1 basis-80 text-[15px] text-muted">
+          Download your profile, settings, API key names and every coding session as JSON.
+        </p>
+        {/* A plain link: the API sends the export as a file download. */}
+        <a href="/api/v1/me/export" className={buttonClass()}>
+          <svg aria-hidden width="18" height="18" viewBox="0 0 24 24">
+            <path
+              d="M12 4v11M7 10.5l5 5 5-5M5 20h14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          Download my data
+        </a>
       </div>
+
+      <form
+        onSubmit={deleteAccount}
+        className="flex flex-col gap-3.5 rounded-2xl border border-danger-text/40 bg-danger-soft p-5"
+      >
+        <div className="flex flex-col gap-1">
+          <h3 className="font-bold text-danger-text">Delete account</h3>
+          <p className="text-[15px]">
+            Deletes your account, your keys and all your coding time. This can't be undone.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-2.5">
+          <div className="min-w-0 flex-1 basis-64">
+            <TextField
+              label={
+                <>
+                  Type <span className="font-mono">{username}</span> to confirm
+                </>
+              }
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+            />
+          </div>
+          <Button type="submit" variant="danger" busy={deleting} disabled={typed !== username}>
+            Delete my account
+          </Button>
+        </div>
+        {error && (
+          <Notice tone="danger" role="alert">
+            {error}
+          </Notice>
+        )}
+      </form>
     </Card>
   );
 }
