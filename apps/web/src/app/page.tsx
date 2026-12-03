@@ -1,7 +1,7 @@
 import { LeaderboardTable } from "@/components/leaderboard-table";
 import { ButtonLink, Card, CardTitle, OnlineDot } from "@/components/ui";
 import { getLeaderboard, getOnline } from "@/lib/api.server";
-import { languageName } from "@/lib/format";
+import { languageName } from "@/lib/languages";
 
 const steps = [
   ["Sign in with GitHub", "One click. No passwords, no email."],

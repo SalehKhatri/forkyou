@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/drizzle/meta", "!**/.next", "!**/dist"]
+    "includes": ["**", "!**/drizzle/meta", "!**/.next", "!**/dist", "!apps/web/public/languages"]
   },
   "formatter": {
     "enabled": true,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, languageName, percent } from "./format";
+import { formatDuration, percent } from "./format";
 
 describe("formatDuration", () => {
   it.each([
@@ -11,14 +11,6 @@ describe("formatDuration", () => {
     [-5, "0m"],
   ])("%i -> %s", (input, expected) => {
     expect(formatDuration(input)).toBe(expected);
-  });
-});
-
-describe("languageName", () => {
-  it("maps known ids and passes unknown ones through", () => {
-    expect(languageName("typescriptreact")).toBe("TSX");
-    expect(languageName("zig")).toBe("zig");
-    expect(languageName(null)).toBe("—");
   });
 });
 

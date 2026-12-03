@@ -3,7 +3,8 @@
 import { STATS_RANGES, type StatsRange, type StatsResponse } from "@forkyou/shared";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api.client";
-import { formatDuration, languageName, percent } from "@/lib/format";
+import { formatDuration, percent } from "@/lib/format";
+import { languageName } from "@/lib/languages";
 import { Card, CardTitle } from "./ui";
 
 const labels: Record<StatsRange, string> = { "7d": "7 days", "30d": "30 days", "365d": "Year" };
