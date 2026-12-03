@@ -14,6 +14,9 @@ updates:
       # Types must match the Node version we run (.nvmrc), not the newest Node release.
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # Must match the oldest VS Code the extension supports (engines.vscode), or the extension could
+      # use APIs older editors lack, and vsce refuses to package it. Raise both together, on purpose.
+      - dependency-name: "@types/vscode"
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
