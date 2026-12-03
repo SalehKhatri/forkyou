@@ -1,10 +1,11 @@
 # Brand
 
-**Version 1.** How ForkYou looks and sounds, for anyone building the web app, the extensions or
+**Version 2.** How ForkYou looks and sounds, for anyone building the web app, the extensions or
 anything else with the name on it. The tokens live in
 [`apps/web/src/app/globals.css`](../apps/web/src/app/globals.css) and the artwork in
-[`apps/web/public/brand/`](../apps/web/public/brand/). The page designs will refine this; when they
-change a rule, they change it here too.
+[`apps/web/public/brand/`](../apps/web/public/brand/). Version 2 adds what the landing, leaderboard
+and profile page designs settled: where the pixel font goes, how Ember behaves, and the patterns for
+charts, badges and the board. When a design changes a rule, it changes it here too.
 
 ## The idea
 
@@ -40,7 +41,10 @@ Students and working developers are both the audience: approachable, never child
 | `win-text`             | `#b45309`            | `#fbbf24`            | Amber as text, where it has to be                                                 |
 | `led`                  | `#070a0d`            | `#070a0d`            | Scoreboard panels (`led-matrix`), dark in both themes                             |
 | `danger`               | `#dc2626`            | `#f87171`            | Destructive actions and errors only                                               |
+| `medal-silver`         | `#cbd5dc`            | `#cbd5dc`            | Rank 2 on the board (rank 1 is `win`)                                             |
+| `medal-bronze`         | `#d08a55`            | `#d08a55`            | Rank 3 on the board                                                               |
 
+`medal-silver` and `medal-bronze` join `globals.css` with the leaderboard page that first uses them.
 Every text colour meets 4.5:1 against the surfaces it's used on. Light-mode cyan text is the darker
 `#0e7490` for that reason; the bright `#22d3ee` is for dark mode, the mark and glows. Don't add
 colours: if a design needs one, it needs a token and a line in this table first.
@@ -53,9 +57,14 @@ colours: if a design needs one, it needs a token and a line in this table first.
 | Code, commands  | Geist Mono              | `font-mono`         | Install commands, keys, technical values                                                   |
 | Headlines       | Bricolage Grotesque 800 | `font-display`      | Page and section headings, tight tracking (`-0.04em`)                                      |
 | One accent word | Instrument Serif italic | `font-serif italic` | At most one word per heading, in the accent colour: "Every minute in the editor _counts._" |
-| Scores          | Geist Pixel             | `font-pixel`        | Times, ranks, streak counts, and nothing else. 14 px or larger                             |
+| Scoreboard      | Geist Pixel             | `font-pixel`        | Ranks, times and labels on a dark LED panel, and nothing else. 14 px or larger             |
+| Big figures     | Bricolage Grotesque 700 | `font-display`      | Numbers on light surfaces (your rank, today's time, a streak count), with `tabular-nums`   |
 
 All five are loaded with `next/font`, so they're self-hosted and the browser never calls Google.
+
+The pixel face only belongs on the scoreboard. Set large on a white card it looks like a gimmick, so
+figures there use Bricolage with tabular numerals. Columns of times (the board, day-by-day rows) use
+`tabular-nums` too, so digits line up.
 
 ## Motifs
 
@@ -70,11 +79,71 @@ All five are loaded with `next/font`, so they're self-hosted and the browser nev
 - **The streak flame** ([`streak-flame.svg`](../apps/web/public/brand/streak-flame.svg)) is the
   logo's flame in warm colours: amber outside, cyan inside. It marks streaks and nothing else, so
   a streak never looks like the brand mark.
+- **Language logos.** Languages are shown by their official logos (Devicon, MIT), never redrawn: the
+  top four, then "+3" for the rest. Logos that are black (Rust, Markdown) are inverted on dark
+  panels so they stay visible.
+
+## The board
+
+- **One list, no podium.** Every rank is a row, so the top three still show their row style and
+  badges. Ranks 1 to 3 get a medal with the number on it: `win` (gold), `medal-silver`,
+  `medal-bronze`.
+- **Your row is unmistakable**, whatever style it wears: a cyan ring with a glow, a "YOU" tag on its
+  top edge and Ember peeking over the corner. Every other row style must stay distinguishable from it.
+- **Columns have headers** (rank, developer, badges, top language, time). "Everyone / Friends" are
+  tabs inside the board; the time window is one dropdown.
+- **Your spot is a separate light card**, not a slice of the board: your rank and time, then goals
+  from your neighbours as progress bars ("Pass tove for #11, 1h 18m to go", "Reach the top 10"), then
+  Ember.
+
+## Charts
+
+Each chart reads without a legend: you can tell what a mark means by looking at it, or by clicking
+it.
+
+- **Day by day**: one row per day, each LED light is 30 minutes, the time at the end. Today is cyan,
+  the best day amber. Clicking a day makes Ember comment on it against your daily average.
+- **When you code**: 7 rows by 24 hours of rounded squares under Night, Morning, Afternoon and
+  Evening bands, with hour labels every three hours. Clicking a square shows the day, the hour and
+  the minutes.
+- **Streak**: a track from day 1 to the next big badge. Growing flames up to today, the badges you've
+  passed sitting on it, and your record as a striped "ghost run" ahead of you, ending in a "Record:
+  19 days" pill on the line.
+
+## Badges and row styles
+
+Planned, not built yet (issues #39 and #40). Designs show them marked "soon".
+
+| Badge         | For                          | Shape                                        |
+| ------------- | ---------------------------- | -------------------------------------------- |
+| Spark         | 3-day streak                 | Circle                                       |
+| Kindling      | 7-day streak                 | Hexagon with a log                           |
+| Bonfire       | 30-day streak                | Shield with crossed logs                     |
+| Centurion     | 100-day streak               | Gold scalloped seal with a crowned Ember     |
+| Branching out | Hours coded (10 to start)    | A git-branch tree that grows with your hours |
+| Night owl     | A moment: coding after 11 pm | Pin                                          |
+
+Streak badges grow in shape and size, so the ladder reads at a glance. Badges you haven't earned are
+shown greyed out with your progress ("12 of 30").
+
+Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
+Gold. Each one carries a title (like "Streak keeper") and up to three pinned badges. Row styles are
+the only place the Night indigo appears, and they never affect rank.
 
 ## Ember, the mascot
 
-A chubby warm flame with a face (working name). Ember only appears when something happens to you,
-never as decoration.
+A chubby warm flame with a face (working name). Ember lives on the website, never inside the editor:
+the extension's only UI is a clock and today's time in the status bar. She reacts to you and to what
+you're looking at; she isn't decoration.
+
+- **She talks** in a speech bubble, with a brief "…" before each line. What she says comes from your
+  real numbers ("1h 18m to pass tove"), never invented ones.
+- **She answers.** Click her for her next line. Where a page has a chart, she comments on what you
+  click.
+- **She's alive.** A slow breathing loop at rest, a hop when she speaks. Under reduced motion she
+  stays still and the text simply changes.
+- **She shows up where you are**: the dashboard header, your row on the board, next to your spot, on
+  the streak track at today.
 
 | File                                                            | When                                       |
 | --------------------------------------------------------------- | ------------------------------------------ |
@@ -93,6 +162,7 @@ Plain and calm, with a wink when you win. Short sentences, real numbers, no hype
 - Rank: "You passed linus. You're #11 this week."
 - Empty: "Nothing on the board yet. Open a file and start working."
 - Error: "This API key was revoked. Create a new one in Settings."
+- Ember, after a break: "Quiet for two minutes, so I closed the session at your last keystroke."
 - Never guilt people for a broken streak or a slow week, and never compare anyone to a named person
   except on the leaderboard itself.
 
@@ -108,7 +178,10 @@ style one theme only.
 ## Motion
 
 Motion is feedback, not decoration: a number that ticks up, a ring that fills, a sticker that pops
-when you earn it. Keep it under a second, and turn it all off under `prefers-reduced-motion`.
+when you earn it. Buttons lift a pixel on hover and press on click; linked cards lift 2 px; stickers
+grow a little under the pointer. Keep it under a second, never fade content in on scroll, and turn it
+all off under `prefers-reduced-motion`. The exceptions are slow ambient loops (Ember breathing, the
+live ticker, floating hero stickers); they stop under reduced motion too.
 
 ## Regenerating the PNGs
 
