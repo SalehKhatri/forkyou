@@ -24,7 +24,7 @@
     "@hono/zod-validator": "^0.9",
     "drizzle-orm": "^0.45",
     "hono": "^4.13",
-    "postgres": "^4.1",
+    "postgres": "^4.2",
     "zod": "^4.6"
   },
   "devDependencies": {
