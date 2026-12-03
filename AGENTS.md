@@ -100,6 +100,8 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Components: build the visual ones ourselves with those tokens. For behaviour that's hard to get
   accessible (dialogs, menus, tabs, tooltips), use the matching unstyled Radix primitive, added in
   the PR that first needs it. Don't add styled component libraries.
+- Ember is `<Ember>` (`src/components/ember.tsx`). Pass her lines built from the user's real numbers;
+  she never makes one up, and she stays still under reduced motion.
 - Reuse primitives from `src/components/ui/` (import them from `@/components/ui`) before creating
   new ones; `/dev/ui` shows them all in both themes while `pnpm dev` runs. Keep components
   accessible: labels on inputs, ARIA roles where Biome asks, keyboard reachable.
