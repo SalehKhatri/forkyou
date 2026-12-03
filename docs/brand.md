@@ -50,6 +50,7 @@ Students and working developers are both the audience: approachable, never child
 | `medal-silver`         | `#cbd5dc`            | `#cbd5dc`            | Rank 2 on the board (rank 1 is `win`)                                             |
 | `medal-bronze`         | `#d08a55`            | `#d08a55`            | Rank 3 on the board                                                               |
 | `win-deep`             | `#f59e0b`            | `#f59e0b`            | The deep end of the Ember share-card gradient (with `win`)                        |
+| `sticker-edge`         | `#ffffff`            | `#ffffff`            | The white die-cut edge of stickers, white in both themes                          |
 
 Every text colour meets 4.5:1 against the surfaces it's used on. Light-mode cyan text is the darker
 `#0e7490` for that reason; the bright `#22d3ee` is for dark mode, the mark and glows. In the same
@@ -124,7 +125,8 @@ it.
 
 ## Badges and row styles
 
-Planned, not built yet (issues #39 and #40). Designs show them marked "soon".
+Planned, not built yet (issues #39 and #40). Designs show them marked "soon". The landing hero
+already uses two as stickers: `public/brand/badge-kindling.svg` and `badge-night-owl.svg`.
 
 | Badge         | For                          | Shape                                        |
 | ------------- | ---------------------------- | -------------------------------------------- |
@@ -227,6 +229,10 @@ when you earn it. Buttons lift a pixel on hover and press on click; linked cards
 grow a little under the pointer. Keep it under a second, never fade content in on scroll, and turn it
 all off under `prefers-reduced-motion`. The exceptions are slow ambient loops (Ember breathing, the
 live ticker, floating hero stickers); they stop under reduced motion too.
+
+The landing hero's stickers sit in random spots around the board on each visit, never over a
+number, and under the pointer they pop up, straighten and tilt towards the cursor in 3D. Under
+reduced motion they keep their place and only grow a little.
 
 ## Regenerating the PNGs
 

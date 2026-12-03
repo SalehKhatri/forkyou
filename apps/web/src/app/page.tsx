@@ -1,19 +1,10 @@
 import { BoardPreview, codingNowLabel } from "@/components/landing/board-preview";
+import { HeroStickers } from "@/components/landing/hero-stickers";
 import { InstallCommand } from "@/components/landing/install-command";
 import { ButtonLink, LedPanel, OnlineDot } from "@/components/ui";
 import { getLeaderboard, getOnline } from "@/lib/api.server";
 
 const REPO = "https://github.com/SalehKhatri/forkyou";
-
-/**
- * Decorative chips around the board: the moments ForkYou is about. They sit outside the board,
- * never over a number, and are hidden from screen readers.
- */
-const STICKERS = [
-  { text: "You passed linus", className: "-top-14 right-6 float-slow", arrow: true },
-  { text: "12-day streak", className: "-bottom-12 left-6 float-mid", flame: true },
-  { text: "NEW BEST 6h 12m", className: "-bottom-16 right-10 float-fast", pixel: true },
-];
 
 export default async function Home() {
   const [online, board] = await Promise.all([
@@ -57,7 +48,7 @@ export default async function Home() {
           <p className="font-mono text-sm text-muted">Free and MIT licensed. More editors later.</p>
         </div>
 
-        <div className="relative xl:my-12">
+        <div className="relative xl:my-20">
           {/* biome-ignore lint/performance/noImgElement: a small SVG sticker */}
           <img
             src="/brand/ember-happy.svg"
@@ -69,25 +60,7 @@ export default async function Home() {
           <section aria-labelledby="board-preview">
             <BoardPreview entries={board.entries} />
           </section>
-          <div aria-hidden className="hidden xl:block">
-            {STICKERS.map((s) => (
-              <span
-                key={s.text}
-                className={`sticker absolute z-20 inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2.5 text-sm font-semibold text-fg ${s.className}`}
-              >
-                {s.arrow && (
-                  <svg aria-hidden width="14" height="14" viewBox="0 0 24 24">
-                    <path d="M12 4l8 10h-5v6H9v-6H4z" fill="currentColor" />
-                  </svg>
-                )}
-                {s.flame && (
-                  // biome-ignore lint/performance/noImgElement: a small SVG sticker
-                  <img src="/brand/streak-flame.svg" alt="" width={20} height={20} />
-                )}
-                <span className={s.pixel ? "font-pixel" : undefined}>{s.text}</span>
-              </span>
-            ))}
-          </div>
+          <HeroStickers />
         </div>
       </section>
 

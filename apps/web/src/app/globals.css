@@ -35,6 +35,7 @@
   --online: #16a34a;
   --medal-silver: #cbd5dc;
   --medal-bronze: #d08a55;
+  --sticker-edge: #ffffff;
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
@@ -73,6 +74,7 @@
   --online: #4ade80;
   --medal-silver: #cbd5dc;
   --medal-bronze: #d08a55;
+  --sticker-edge: #ffffff;
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
@@ -105,6 +107,7 @@
   --color-online: var(--online);
   --color-medal-silver: var(--medal-silver);
   --color-medal-bronze: var(--medal-bronze);
+  --color-sticker-edge: var(--sticker-edge);
   --color-led: var(--led);
   --color-led-fg: var(--led-fg);
   --color-led-accent: var(--led-accent);
