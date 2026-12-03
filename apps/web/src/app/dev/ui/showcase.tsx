@@ -10,6 +10,8 @@ import {
   CardTitle,
   Checkbox,
   Chip,
+  LanguageLogo,
+  LanguageLogos,
   LedPanel,
   Medal,
   Notice,
@@ -129,6 +131,30 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
           <ProgressBar value={88} label="Progress to passing tove" />
           <ProgressBar value={87} tone="win" label="Progress to the top 10" />
         </div>
+      </Section>
+
+      <Section title="Language logos">
+        <div className="flex flex-wrap items-center gap-4 text-[15px]">
+          <span className="flex items-center gap-2">
+            <LanguageLogo language="typescript" /> TypeScript
+          </span>
+          <span className="flex items-center gap-2">
+            <LanguageLogo language="rust" /> Rust
+          </span>
+          <span className="flex items-center gap-2">
+            <LanguageLogo language="sql" /> SQL (no logo)
+          </span>
+          <LanguageLogos languages={["typescript", "python", "go", "rust", "c", "zig", "lua"]} />
+        </div>
+        <LedPanel className="flex flex-wrap items-center gap-4 p-4 text-[15px]">
+          <span className="flex items-center gap-2">
+            <LanguageLogo language="rust" /> Rust, inverted on the panel
+          </span>
+          <LanguageLogos
+            onDark
+            languages={["markdown", "typescript", "sql", "elixir", "kotlin", "ruby"]}
+          />
+        </LedPanel>
       </Section>
 
       <Section title="Cards, panels and notices">

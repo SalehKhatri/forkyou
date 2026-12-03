@@ -88,9 +88,12 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
 - **The streak flame** ([`streak-flame.svg`](../apps/web/public/brand/streak-flame.svg)) is the
   logo's flame in warm colours: amber outside, cyan inside. It marks streaks and nothing else, so
   a streak never looks like the brand mark.
-- **Language logos.** Languages are shown by their official logos (Devicon, MIT), never redrawn: the
-  top four, then "+3" for the rest. Logos that are black (Rust, Markdown) are inverted on dark
-  panels so they stay visible.
+- **Language logos.** Languages are shown by their official logos (Devicon, MIT), never redrawn or
+  recoloured: the top four, then "+3" for the rest. Logos that are mostly black (Rust, Markdown)
+  are inverted wherever the surface is dark, in dark mode and on LED panels, so they stay visible.
+  A language without a fitting logo (SQL has none that isn't a database vendor's) gets a neutral
+  `<>` icon. Use `LanguageLogo` and `LanguageLogos` from `@/components/ui`; the names and logos
+  live in `apps/web/src/lib/languages.ts`.
 
 ## The board
 
