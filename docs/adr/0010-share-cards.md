@@ -59,8 +59,7 @@ link, and how the image is made.
   ADR of its own.
 - Each download costs a render on the web server. Measure it before adding a cache. If it's needed,
   cache per user, card, size, style and day, and record the numbers in `docs/performance.md`.
-- The card layouts and the three styles become part of the brand and are documented in
-  `docs/brand.md` with the first card that ships. Scoreboard is a dark LED panel, so it's the only
-  style that uses the pixel font.
+- The card layouts and the three styles are part of the brand, documented in `docs/brand.md` →
+  _Share cards_. Scoreboard is a dark LED panel, so it's the only style that uses the pixel font.
 - The on-page preview and the PNG are two renderings of one design. Tests check that every card
   renders at every size, and that a card never includes project names.
