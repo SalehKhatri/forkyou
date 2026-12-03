@@ -38,6 +38,8 @@
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
+  /* Mostly black language logos (Rust, Markdown…) are shown as they are on light surfaces… */
+  --logo-dark-filter: none;
 }
 
 /*
@@ -74,6 +76,8 @@
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
+  /* …and inverted on dark ones, so they stay visible. LED panels set it too. */
+  --logo-dark-filter: invert(1) brightness(1.1);
 }
 
 @theme inline {
@@ -143,10 +147,16 @@ body {
 
 /* The scoreboard's dot-matrix background, for LED panels. */
 @utility led-matrix {
+  --logo-dark-filter: invert(1) brightness(1.1);
   background-color: var(--led);
   background-image: radial-gradient(rgb(148 163 184 / 0.1) 1px, transparent 1.4px);
   background-size: 7px 7px;
   color: var(--led-fg);
+}
+
+/* For a mostly black logo: inverted wherever the surface is dark (dark mode, LED panels). */
+@utility logo-dark {
+  filter: var(--logo-dark-filter);
 }
 
 /* Glowing figures on LED panels: cyan for you and time, amber for wins. */
