@@ -6,8 +6,11 @@
  * names, through the Tailwind theme below, never raw colours.
  *
  * accent = you and your time (cyan); win = streaks, bests, medals (amber); led = scoreboard panels.
+ * `field` is the border of form controls: 3:1 against the surface, as WCAG asks of input edges.
+ * `danger-text` and `win-text` are the shades of those colours that pass 4.5:1 as text.
  */
-:root {
+:root,
+[data-theme="light"] {
   --bg: #f6f8f9;
   --surface: #ffffff;
   --surface-2: #eef3f5;
@@ -15,20 +18,34 @@
   --fg: #0c1116;
   --muted: #56616b;
   --accent: #0e7490;
+  --field: #7a8590;
   --accent-fg: #ffffff;
+  --accent-hover: #155e75;
   --accent-soft: #e6f7fa;
   --win: #fbbf24;
+  --win-deep: #f59e0b;
   --win-fg: #0c1116;
   --win-text: #b45309;
   --win-soft: #fef3c7;
   --danger: #dc2626;
+  --danger-fg: #ffffff;
+  --danger-hover: #b91c1c;
+  --danger-text: #b91c1c;
+  --danger-soft: #fef2f2;
+  --online: #16a34a;
+  --medal-silver: #cbd5dc;
+  --medal-bronze: #d08a55;
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
 }
 
-/* Dark is a choice (the toggle), not the OS setting: light is ForkYou's default. */
-:root[data-theme="dark"] {
+/*
+ * Dark is a choice (the toggle), not the OS setting: light is ForkYou's default. The theme toggle
+ * sets data-theme on <html>; any other element can carry it too, so one page can show both themes
+ * side by side. This block comes after the light one, so it wins on <html>.
+ */
+[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0a0e12;
   --surface: #11171d;
@@ -37,13 +54,23 @@
   --fg: #e8eef2;
   --muted: #92a1ad;
   --accent: #22d3ee;
+  --field: #5b6b78;
   --accent-fg: #0c1116;
+  --accent-hover: #67e8f9;
   --accent-soft: #0f2a33;
   --win: #fbbf24;
+  --win-deep: #f59e0b;
   --win-fg: #0c1116;
   --win-text: #fbbf24;
   --win-soft: #2a1a06;
   --danger: #f87171;
+  --danger-fg: #0c1116;
+  --danger-hover: #fca5a5;
+  --danger-text: #f87171;
+  --danger-soft: #2b1517;
+  --online: #4ade80;
+  --medal-silver: #cbd5dc;
+  --medal-bronze: #d08a55;
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
@@ -57,13 +84,23 @@
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-field: var(--field);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-win: var(--win);
+  --color-win-deep: var(--win-deep);
   --color-win-fg: var(--win-fg);
   --color-win-text: var(--win-text);
   --color-win-soft: var(--win-soft);
   --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-online: var(--online);
+  --color-medal-silver: var(--medal-silver);
+  --color-medal-bronze: var(--medal-bronze);
   --color-led: var(--led);
   --color-led-fg: var(--led-fg);
   --color-led-accent: var(--led-accent);

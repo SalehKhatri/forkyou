@@ -87,7 +87,8 @@ curl -H "Authorization: Bearer fy_…" http://localhost:4000/v1/me
   tables, the clock is fixed (`NOW` in `helpers.ts`), and GitHub is faked. The setup refuses to run
   against a database whose name doesn't contain `test`.
 - **Shared** (`packages/shared/src/*.test.ts`): schema rules.
-- **Web** (`apps/web/src/**/*.test.ts`): pure helpers (formatting).
+- **Web** (`apps/web/src/**/*.test.ts` and `*.test.tsx`): pure helpers (formatting), and the shared
+  components in `src/components/ui/`, rendered in jsdom with Testing Library.
 
 ## Making changes
 

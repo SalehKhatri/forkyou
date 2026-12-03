@@ -49,7 +49,7 @@ export function YourData({ username }: { username: string }) {
               <p className="text-sm text-muted">
                 Delete your account and all your coding time. This can't be undone.
               </p>
-              <Button variant="danger" onClick={() => setConfirming(true)}>
+              <Button variant="danger-soft" onClick={() => setConfirming(true)}>
                 Delete account
               </Button>
             </div>
@@ -80,7 +80,7 @@ export function YourData({ username }: { username: string }) {
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="quiet"
                   onClick={() => {
                     setConfirming(false);
                     setTyped("");

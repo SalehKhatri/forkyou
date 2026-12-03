@@ -45,7 +45,8 @@ messages, git history) can be read, forked and archived by anyone.
 4. **Small, focused changes.** One concern per change. No drive-by refactors, reformatting or
    renames mixed into a feature or fix. Suggest them separately.
 5. **Verify.** Run `pnpm check` (lint, typecheck, test, build). For UI changes, also run the app
-   (`pnpm dev`, seeded with `pnpm --filter @forkyou/api db:seed`) and look at the page. Its
+   (`pnpm dev`, seeded with `pnpm --filter @forkyou/api db:seed`) and look at the page, in both
+   themes. Its
    `next build` and a running `pnpm dev` both write `apps/web/.next`, so stop the dev server first.
    Before pushing, run `pnpm lint:ci` too: it also checks formatting, Markdown included.
 6. **Report honestly.** Say what you ran and what happened. If something failed, was skipped or
@@ -63,7 +64,8 @@ The bar: a change without tests isn't done. Tests are documentation of behaviour
 - **What to test:** every service function's rules, every endpoint's success and failure paths
   (401, 400, 404, rejection reasons), every bug fix (regression test), and pure helpers.
 - **Where:** API integration tests in `apps/api/test/*.test.ts`; unit tests next to the source as
-  `*.test.ts` (`packages/shared`, `apps/web/src/lib`).
+  `*.test.ts` (`packages/shared`, `apps/web/src/lib`); web component tests as `*.test.tsx` next to
+  the component, in jsdom.
 - **Real Postgres, no DB mocks.** Use `apps/api/test/helpers.ts` (`setupTestDb`, `makeApp`,
   `createUserWithKey`, `createUserWithSession`, `session()`).
 - **Deterministic.** Use the fixed `NOW` and `deps.now`, never the real clock. No network: GitHub is

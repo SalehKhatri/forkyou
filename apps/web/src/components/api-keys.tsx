@@ -84,7 +84,7 @@ export function ApiKeys({ initial }: { initial: ApiKey[] }) {
                     : "never used"}
                 </p>
               </div>
-              <Button type="button" variant="danger" onClick={() => revoke(k.id)}>
+              <Button type="button" variant="danger-soft" onClick={() => revoke(k.id)}>
                 Revoke
               </Button>
             </li>

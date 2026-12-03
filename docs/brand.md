@@ -37,17 +37,23 @@ Students and working developers are both the audience: approachable, never child
 | `border`               | `#e1e6ea`            | `#22303a`            | Hairlines                                                                         |
 | `fg`, `muted`          | `#0c1116`, `#56616b` | `#e8eef2`, `#92a1ad` | Text                                                                              |
 | `accent`               | `#0e7490`            | `#22d3ee`            | **You and your time**: links, primary buttons, your row, the clock                |
+| `accent-hover`         | `#155e75`            | `#67e8f9`            | Primary buttons under the pointer                                                 |
+| `field`                | `#7a8590`            | `#5b6b78`            | Borders of inputs, selects and switches: 3:1 against the page, as inputs need     |
 | `win`                  | `#fbbf24`            | `#fbbf24`            | **Wins**: streaks, personal bests, medals. Always a fill with `win-fg` text on it |
 | `win-text`             | `#b45309`            | `#fbbf24`            | Amber as text, where it has to be                                                 |
 | `led`                  | `#070a0d`            | `#070a0d`            | Scoreboard panels (`led-matrix`), dark in both themes                             |
-| `danger`               | `#dc2626`            | `#f87171`            | Destructive actions and errors only                                               |
+| `danger`               | `#dc2626`            | `#f87171`            | Destructive actions and errors only. A fill with `danger-fg` text on it           |
+| `danger-hover`         | `#b91c1c`            | `#fca5a5`            | Danger buttons under the pointer                                                  |
+| `danger-text`          | `#b91c1c`            | `#f87171`            | Danger as text and outlines, including on `danger-soft`                           |
+| `danger-soft`          | `#fef2f2`            | `#2b1517`            | Behind error notices and the delete-account box                                   |
+| `online`               | `#16a34a`            | `#4ade80`            | The "coding now" dot, and nothing else                                            |
 | `medal-silver`         | `#cbd5dc`            | `#cbd5dc`            | Rank 2 on the board (rank 1 is `win`)                                             |
 | `medal-bronze`         | `#d08a55`            | `#d08a55`            | Rank 3 on the board                                                               |
 | `win-deep`             | `#f59e0b`            | `#f59e0b`            | The deep end of the Ember share-card gradient (with `win`)                        |
 
-`medal-silver`, `medal-bronze` and `win-deep` join `globals.css` with the page that first uses them.
 Every text colour meets 4.5:1 against the surfaces it's used on. Light-mode cyan text is the darker
-`#0e7490` for that reason; the bright `#22d3ee` is for dark mode, the mark and glows. Don't add
+`#0e7490` for that reason; the bright `#22d3ee` is for dark mode, the mark and glows. In the same
+way, `danger-text` and `win-text` are the shades of red and amber that pass as text. Don't add
 colours: if a design needs one, it needs a token and a line in this table first.
 
 ## Type

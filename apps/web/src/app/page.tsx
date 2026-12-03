@@ -68,7 +68,7 @@ export default async function Home() {
       <Card>
         <CardTitle
           action={
-            <ButtonLink href="/leaderboard" variant="ghost">
+            <ButtonLink href="/leaderboard" variant="quiet">
               Full leaderboard →
             </ButtonLink>
           }
