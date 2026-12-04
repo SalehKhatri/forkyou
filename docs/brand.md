@@ -127,7 +127,8 @@ it.
 
 ## Badges and row styles
 
-Planned, not built yet (issues #39 and #40). Designs show them marked "soon". The artwork is
+Built in issues #39 and #40, and part of the launch: nothing on the site is marked "soon", because
+ForkYou only goes live once every feature is built. The artwork is
 already in `apps/web/public/brand/` (`badge-spark.svg`, `badge-kindling.svg`, `badge-bonfire.svg`,
 `badge-centurion.svg`, `badge-branching-out.svg`, `badge-night-owl.svg`), used by the landing page.
 

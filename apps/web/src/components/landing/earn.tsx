@@ -76,8 +76,8 @@ const lift =
   "transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none";
 
 /**
- * The landing page's preview of what's coming: badges (#39), row styles (#40) and the friends
- * board (#41). Marked "soon" until they ship, as docs/brand.md asks.
+ * The landing page's section on badges (#39), row styles (#40) and the friends board (#41).
+ * ForkYou launches with all three, so it shows them as they'll be.
  */
 export function Earn() {
   return (
@@ -89,9 +89,6 @@ export function Earn() {
         >
           Show off what you <span className="font-serif font-normal text-accent italic">earn.</span>
         </h2>
-        <span className="inline-flex h-6 items-center rounded-full bg-win-soft px-2.5 font-mono text-[11px] font-semibold tracking-[0.04em] text-win-text">
-          ROLLING OUT SOON
-        </span>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">

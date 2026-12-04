@@ -8,10 +8,10 @@ import { Earn } from "./earn";
 afterEach(cleanup);
 
 describe("Earn", () => {
-  it("is marked as coming soon, because badges, row styles and friends aren't built yet", () => {
-    render(<Earn />);
+  it("never says these features are coming soon, because ForkYou launches with them", () => {
+    const { container } = render(<Earn />);
 
-    expect(screen.getByText("ROLLING OUT SOON")).toBeDefined();
+    expect(container.textContent).not.toMatch(/soon/i);
   });
 
   it("names every badge for screen readers", () => {
