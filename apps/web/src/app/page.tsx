@@ -3,6 +3,7 @@ import { Earn } from "@/components/landing/earn";
 import { HeroStickers } from "@/components/landing/hero-stickers";
 import { InstallCommand } from "@/components/landing/install-command";
 import { TypingDemo } from "@/components/landing/typing-demo";
+import { Week } from "@/components/landing/week";
 import { WhatWeCount } from "@/components/landing/what-we-count";
 import { ButtonLink, LedPanel, OnlineDot } from "@/components/ui";
 import { getLeaderboard, getOnline } from "@/lib/api.server";
@@ -70,6 +71,8 @@ export default async function Home() {
       <TypingDemo />
 
       <WhatWeCount />
+
+      <Week />
 
       <Earn />
 

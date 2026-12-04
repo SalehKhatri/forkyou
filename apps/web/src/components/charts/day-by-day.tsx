@@ -279,3 +279,70 @@ function PageButton({
     </button>
   );
 }
+
+/**
+ * The landing page's read-only Day by day: one week of rows, nothing to pick. Same rules and
+ * lights as the profile's, so the two always look alike.
+ */
+export function DayByDayPreview({
+  days,
+  today,
+}: {
+  days: Array<{ day: string; seconds: number }>;
+  today: string;
+}) {
+  const chart = buildDayChart(days, "7d", today);
+  const heading = useId();
+  return (
+    <LedPanel
+      aria-labelledby={heading}
+      role="region"
+      className="flex min-w-0 flex-col gap-1.5 rounded-3xl p-6"
+    >
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h3 id={heading} className="font-display text-[22px] font-extrabold tracking-[-0.02em]">
+          Day by day
+        </h3>
+        <span className="text-[13px] text-led-muted">Each light is 30 minutes</span>
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {chart.rows.map((r) => (
+          <li
+            key={r.key}
+            className="grid grid-cols-[64px_minmax(0,1fr)_64px] items-center gap-3 py-1 sm:grid-cols-[82px_minmax(0,1fr)_72px]"
+          >
+            <span
+              className={cx(
+                "text-sm font-semibold",
+                r.tone === "today" ? "text-led-accent" : "text-led-fg",
+              )}
+            >
+              {r.name}
+            </span>
+            <span
+              aria-hidden
+              className="grid gap-0.5 sm:gap-1"
+              style={{ gridTemplateColumns: `repeat(${chart.lights}, minmax(0, 1fr))` }}
+            >
+              {Array.from({ length: chart.lights }, (_, k) => (
+                <span
+                  // biome-ignore lint/suspicious/noArrayIndexKey: lights are positional
+                  key={k}
+                  className={cx("h-4 rounded-[5px]", k < r.lit ? LIGHT[r.tone] : "bg-led-off")}
+                />
+              ))}
+            </span>
+            <span
+              className={cx(
+                "text-right font-display text-base font-bold tracking-[-0.03em] tabular-nums",
+                TIME[r.tone],
+              )}
+            >
+              {formatDuration(r.seconds)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </LedPanel>
+  );
+}

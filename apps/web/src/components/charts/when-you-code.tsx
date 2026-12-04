@@ -203,3 +203,81 @@ export function WhenYouCode({ heatmap, range }: WhenYouCodeProps) {
     </section>
   );
 }
+
+/**
+ * The landing page's read-only "When you code": the same grid and bands, a sentence for the
+ * peak instead of a readout, and nothing to pick.
+ */
+export function WhenYouCodePreview({ heatmap }: { heatmap: number[][] }) {
+  const cells = buildHeatmap(heatmap, "7d");
+  const peak = peakComment(findPeak(heatmap)).text;
+  const heading = useId();
+  const busiest = busiestCell(cells);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  // On a narrow screen the hours scroll; open them on the busiest hour, as the profile does.
+  useEffect(() => {
+    const el = scroller.current;
+    const on = el?.querySelector<HTMLElement>("[data-busiest]");
+    if (el && on) el.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - el.clientWidth / 2;
+  }, []);
+
+  return (
+    <LedPanel
+      aria-labelledby={heading}
+      role="region"
+      className="flex min-w-0 flex-col gap-1.5 rounded-3xl p-6"
+    >
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h3 id={heading} className="font-display text-[22px] font-extrabold tracking-[-0.02em]">
+          When you code
+        </h3>
+        <span className="text-[13px] text-led-muted">In your time zone</span>
+      </div>
+      <div
+        role="img"
+        aria-label={`A week of hours, darkest where there's no coding. ${peak}`}
+        ref={scroller}
+        className="relative overflow-x-auto"
+      >
+        <div className="flex min-w-120 flex-col gap-1">
+          <div aria-hidden className={cx(GRID, "text-[11px] font-semibold text-led-fg/80")}>
+            <span />
+            {DAY_PARTS.map((p) => (
+              <span
+                key={p.name}
+                className={cx("col-span-6 rounded-md px-1.5 py-0.5", PART_STYLE[p.name].bg)}
+              >
+                {p.name}
+              </span>
+            ))}
+          </div>
+          <div aria-hidden className={cx(GRID, "font-mono text-[10px] text-led-muted")}>
+            <span />
+            {HOUR_LABELS.map((h, k) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: one label per hour column
+              <span key={k}>{h}</span>
+            ))}
+          </div>
+          {cells.map((row, d) => (
+            <div key={HEAT_DAYS[d]} aria-hidden className={GRID}>
+              <span className="sticky left-0 z-10 self-stretch bg-led font-mono text-[11px] leading-[2] text-led-fg/80">
+                {HEAT_DAYS[d]}
+              </span>
+              {row.map((c) => (
+                <span
+                  key={c.hour}
+                  title={c.label}
+                  data-busiest={c === busiest || undefined}
+                  style={cellStyle(c.level)}
+                  className={cx("aspect-square w-full rounded", c.level === 0 && "bg-led-off")}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="m-0 mt-2 text-sm text-led-muted">{peak}</p>
+    </LedPanel>
+  );
+}

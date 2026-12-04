@@ -6,6 +6,7 @@ import { DayByDay } from "@/components/charts/day-by-day";
 import { Streak } from "@/components/charts/streak-track";
 import { WhenYouCode } from "@/components/charts/when-you-code";
 import { cx } from "@/lib/cx";
+import { sampleHeatmap } from "@/lib/sample-week";
 
 const TODAY = "2026-11-20";
 const MIN = 60;
@@ -18,17 +19,6 @@ function sampleDays(n: number) {
     day: new Date(end - (n - 1 - k) * 86_400_000).toISOString().slice(0, 10),
     seconds: (pattern[(k + 14 - (n % 14)) % 14] ?? 0) * MIN,
   }));
-}
-
-/** Weekday afternoons, some evenings, a little at night: the profile design's sample week. */
-function sampleHeat(weeks: number) {
-  return Array.from({ length: 7 }, (_, d) =>
-    Array.from({ length: 24 }, (_, h) => {
-      const work = h >= 10 && h < 18 ? 1 : h >= 20 && h < 23 ? 0.5 : 0;
-      const day = d >= 1 && d <= 3 ? 1 : d >= 5 ? 0.3 : 0.7;
-      return Math.round(weeks * 60 * MIN * work * day * (0.6 + 0.4 * (((d * 7 + h * 3) % 5) / 4)));
-    }),
-  );
 }
 
 const RANGES: Array<{ range: StatsRange; label: string; days: number; weeks: number }> = [
@@ -77,7 +67,7 @@ export function ChartSamples({ theme }: { theme: "light" | "dark" }) {
         dailyAverageSeconds={active.length ? Math.round(total / active.length) : 0}
         bestDaySeconds={Math.max(...days.map((d) => d.seconds))}
       />
-      <WhenYouCode heatmap={sampleHeat(r.weeks)} range={r.range} />
+      <WhenYouCode heatmap={sampleHeatmap(r.weeks)} range={r.range} />
       <Streak streak={{ current: 12, longest: 19 }} codedToday today={TODAY} />
       <Streak streak={{ current: 23, longest: 23 }} codedToday={false} today={TODAY} />
       <Streak streak={{ current: 0, longest: 0 }} codedToday={false} today={TODAY} />
