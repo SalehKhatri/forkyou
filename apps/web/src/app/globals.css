@@ -39,6 +39,14 @@
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
+  /* On LED panels: unlit lights and cells, raised tiles, their borders, secondary text. */
+  --led-off: #151d24;
+  --led-raised: #0d1318;
+  --led-line: #1f2a33;
+  --led-muted: #92a1ad;
+  /* The heatmap's Night and Evening bands (Morning is win, Afternoon led-accent). */
+  --led-night: #6366f1;
+  --led-evening: #fb923c;
   /* Mostly black language logos (Rust, Markdown…) are shown as they are on light surfaces… */
   --logo-dark-filter: none;
 }
@@ -78,6 +86,12 @@
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
+  --led-off: #151d24;
+  --led-raised: #0d1318;
+  --led-line: #1f2a33;
+  --led-muted: #92a1ad;
+  --led-night: #6366f1;
+  --led-evening: #fb923c;
   /* …and inverted on dark ones, so they stay visible. LED panels set it too. */
   --logo-dark-filter: invert(1) brightness(1.1);
 }
@@ -111,6 +125,12 @@
   --color-led: var(--led);
   --color-led-fg: var(--led-fg);
   --color-led-accent: var(--led-accent);
+  --color-led-off: var(--led-off);
+  --color-led-raised: var(--led-raised);
+  --color-led-line: var(--led-line);
+  --color-led-muted: var(--led-muted);
+  --color-led-night: var(--led-night);
+  --color-led-evening: var(--led-evening);
 
   /* Geist for everything you read; display for headlines; serif for one accent word; pixel for scores. */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -223,6 +243,22 @@ body {
   }
 }
 
+/* Today's flame on the streak track flickers. It stays still under reduced motion. */
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.1) translateY(-1px);
+  }
+}
+
+@utility flame-flicker {
+  animation: flame-flicker 1.6s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
 @utility ember-breathe {
   animation: ember-breathe 2.8s ease-in-out infinite;
   transform-origin: 50% 100%;
@@ -239,7 +275,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ember-breathe,
   .ember-hop-a,
-  .ember-hop-b {
+  .ember-hop-b,
+  .flame-flicker {
     animation: none;
   }
 }

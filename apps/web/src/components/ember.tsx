@@ -22,6 +22,8 @@ type EmberProps = {
    * bubble follows the theme (dark on a light page, light on a dark one).
    */
   bubble?: "default" | "light";
+  /** Which side of her the bubble opens on: "left" where she stands near the right edge. */
+  side?: "right" | "left";
   className?: string;
 };
 
@@ -30,7 +32,14 @@ type EmberProps = {
  * hops and says it. Under reduced motion she stays still and the line simply changes. With one
  * line she's not a button, because there's nothing more to say.
  */
-export function Ember({ lines, label, size = 84, bubble = "default", className }: EmberProps) {
+export function Ember({
+  lines,
+  label,
+  size = 84,
+  bubble = "default",
+  side = "right",
+  className,
+}: EmberProps) {
   const [index, setIndex] = useState(0);
   const [thinking, setThinking] = useState(false);
   const [hops, setHops] = useState(0);
@@ -70,7 +79,13 @@ export function Ember({ lines, label, size = 84, bubble = "default", className }
   );
 
   return (
-    <div className={cx("flex min-w-0 items-center gap-3", className)}>
+    <div
+      className={cx(
+        "flex min-w-0 items-center gap-3",
+        side === "left" && "flex-row-reverse",
+        className,
+      )}
+    >
       {lines.length > 1 ? (
         <button
           type="button"
@@ -85,7 +100,8 @@ export function Ember({ lines, label, size = 84, bubble = "default", className }
       )}
       <p
         className={cx(
-          "relative m-0 min-w-0 max-w-88 rounded-[18px] px-4 py-3 text-[15px] leading-normal font-medium before:absolute before:top-[18px] before:-left-1.5 before:size-3 before:rotate-45 before:rounded-[2px]",
+          "relative m-0 min-w-0 max-w-88 rounded-[18px] px-4 py-3 text-[15px] leading-normal font-medium before:absolute before:top-[18px] before:size-3 before:rotate-45 before:rounded-[2px]",
+          side === "left" ? "before:-right-1.5" : "before:-left-1.5",
           bubble === "light" ? "bg-led-fg text-led before:bg-led-fg" : "bg-fg text-bg before:bg-fg",
         )}
       >

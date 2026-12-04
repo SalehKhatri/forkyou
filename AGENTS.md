@@ -105,6 +105,9 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Reuse primitives from `src/components/ui/` (import them from `@/components/ui`) before creating
   new ones; `/dev/ui` shows them all in both themes while `pnpm dev` runs. Keep components
   accessible: labels on inputs, ARIA roles where Biome asks, keyboard reachable.
+- Charts (`DayByDay`, `WhenYouCode`, `Streak`) live in `src/components/charts/`; their rules and
+  Ember's lines are pure functions in `src/lib/` (`day-rows.ts`, `heatmap.ts`, `streak-track.ts`).
+  Reuse them wherever stats are drawn (docs/brand.md → Charts).
 
 ### Tests
 
