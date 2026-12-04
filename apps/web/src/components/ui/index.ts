@@ -2,5 +2,7 @@
 export { Button, ButtonLink, buttonClass } from "./button";
 export { Checkbox, Select, Switch, TextArea, TextField } from "./form";
 export { LanguageLogo, LanguageLogos } from "./language";
+export { Skeleton } from "./skeleton";
 export { Card, CardTitle, LedPanel, Notice } from "./surface";
+export { Tab, TabList, TabPanel, Tabs } from "./tabs";
 export { Avatar, Chip, Medal, OnlineDot, Pill, ProgressBar } from "./tags";

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildDayChart, type DayChart, type DayRow, dayComment } from "./day-rows";
+import {
+  buildDayChart,
+  type DayChart,
+  type DayRow,
+  dayComment,
+  PAGE_SIZE,
+  pageCount,
+  pageLabel,
+  pageOf,
+} from "./day-rows";
 
 const H = 3600;
 const M = 60;
@@ -53,7 +62,7 @@ describe("buildDayChart by day", () => {
 
   it("averages the days with any time, like the API's daily average", () => {
     expect(chart.averageSeconds).toBe(Math.round((10 * H + 39 * M) / 6));
-    expect(chart.byMonth).toBe(false);
+    expect(chart.group).toBe("day");
   });
 
   it("keeps rows at least 13 lights long", () => {
@@ -130,7 +139,7 @@ describe("buildDayChart by month", () => {
 
   it("averages the months with any time", () => {
     expect(chart.averageSeconds).toBe(29 * H);
-    expect(chart.byMonth).toBe(true);
+    expect(chart.group).toBe("month");
   });
 
   it("marks this month and the best month", () => {
@@ -145,10 +154,10 @@ describe("dayComment", () => {
     unitSeconds: 30 * M,
     fullLabel: "6h 30m",
     range: "7d",
-    byMonth: false,
+    group: "day",
     averageSeconds: 2 * H,
   };
-  const year: DayChart = { ...week, range: "365d", byMonth: true, averageSeconds: 30 * H };
+  const year: DayChart = { ...week, range: "365d", group: "month", averageSeconds: 30 * H };
 
   it("rests on a day with nothing", () => {
     expect(dayComment(row({ label: "Tuesday, 10 November: 0m", seconds: 0 }), week)).toEqual({
@@ -230,5 +239,59 @@ describe("dayComment", () => {
       mood: "sleep",
       text: "March 2026: 0m. A quiet month is allowed.",
     });
+  });
+});
+
+describe("pages", () => {
+  // Thursday 22 October to Friday 20 November: 30 days.
+  const days = Array.from({ length: 30 }, (_, k) => ({
+    day: new Date(Date.UTC(2026, 9, 22 + k)).toISOString().slice(0, 10),
+    seconds: k === 0 ? 9 * H : H,
+  }));
+  const chart = buildDayChart(days, "30d", "2026-11-20");
+
+  it("has a row per day over 30 days, on one scale", () => {
+    expect(chart.rows).toHaveLength(30);
+    expect(chart.group).toBe("day");
+    expect(chart.lights).toBe(18);
+  });
+
+  it("pages 7 rows at a time, every page full, only the newest overlapping", () => {
+    expect(PAGE_SIZE).toBe(7);
+    expect(pageCount(chart.rows)).toBe(5);
+    const covers = (page: number) => pageLabel(pageOf(chart.rows, page), "day");
+    expect([4, 3, 2, 1, 0].map(covers)).toEqual([
+      "22 to 28 Oct",
+      "29 Oct to 4 Nov",
+      "5 to 11 Nov",
+      "12 to 18 Nov",
+      "14 to 20 Nov",
+    ]);
+    expect([0, 1, 2, 3, 4].map((k) => pageOf(chart.rows, k).length)).toEqual([7, 7, 7, 7, 7]);
+  });
+
+  it("labels what a page covers", () => {
+    expect(pageLabel(pageOf(chart.rows, 0), "day")).toBe("14 to 20 Nov");
+    expect(pageLabel(pageOf(chart.rows, 3), "day")).toBe("29 Oct to 4 Nov");
+    expect(pageLabel([], "day")).toBe("");
+  });
+
+  it("labels pages of months, with both years when they differ", () => {
+    const year = buildDayChart(
+      Array.from({ length: 365 }, (_, k) => ({
+        day: new Date(Date.UTC(2025, 11, 5 + k)).toISOString().slice(0, 10),
+        seconds: H,
+      })),
+      "365d",
+      "2026-12-04",
+    );
+    expect(year.rows).toHaveLength(13);
+    expect(pageCount(year.rows)).toBe(2);
+    expect(pageLabel(pageOf(year.rows, 0), "month")).toBe("Jun to Dec 2026");
+    expect(pageLabel(pageOf(year.rows, 1), "month")).toBe("Dec 2025 to Jun 2026");
+  });
+
+  it("is a single page for 7 days", () => {
+    expect(pageCount(buildDayChart(days.slice(-7), "7d", "2026-11-20").rows)).toBe(1);
   });
 });

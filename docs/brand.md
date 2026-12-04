@@ -122,8 +122,12 @@ Each chart reads without a legend: you can tell what a mark means by looking at 
 it.
 
 - **Day by day**: one row per day, each LED light is 30 minutes, the time at the end. Today is cyan
-  and called "Today", the best day amber. The year view has a row per month instead, each light 10
-  hours. Clicking a row makes Ember comment on it against your daily (or monthly) average.
+  and called "Today", the best day amber. Over a year there's a row per month instead, each light 10
+  hours. Every view shows seven rows at a time, newest first, with labelled Earlier and Later
+  buttons. Pages run on from the first row with no gaps, and every page is full: only the newest,
+  which always ends today, overlaps the page before it. So the panel never changes height. The
+  lights keep one scale across the whole range, so pages compare. Clicking a row makes Ember comment
+  on it against your daily (or monthly) average.
 - **When you code**: 7 rows by 24 hours of rounded squares under Night, Morning, Afternoon and
   Evening bands, with hour labels every three hours. A square is brighter the closer it is to a full
   hour; over 30 days or a year that's a full hour _every week_, and the legend says so. Clicking a
@@ -247,8 +251,8 @@ Motion is feedback, not decoration: a number that ticks up, a ring that fills, a
 when you earn it. Buttons lift a pixel on hover and press on click; linked cards lift 2 px; stickers
 grow a little under the pointer. Keep it under a second, never fade content in on scroll, and turn it
 all off under `prefers-reduced-motion`. The exceptions are slow ambient loops (Ember breathing, the
-live ticker, floating hero stickers, today's flickering streak flame); they stop under reduced motion
-too.
+live ticker, floating hero stickers, today's flickering streak flame, the gentle pulse of a loading
+`Skeleton`); they stop under reduced motion too.
 
 The landing hero's stickers are spread over its free space, on both sides, in one fixed
 arrangement that everyone sees, at different sizes, never straight and leaning the other way from

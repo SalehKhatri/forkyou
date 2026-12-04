@@ -101,4 +101,41 @@ describe("DayByDay", () => {
     expect(screen.getByText("Each light is 10 hours. Pick a month.")).toBeDefined();
     expect(screen.getByRole("button", { name: "November 2026: 18h 9m" })).toBeDefined();
   });
+
+  it("shows 30 days seven at a time, running on from the oldest, every page full", () => {
+    const month = Array.from({ length: 30 }, (_, k) => ({
+      day: new Date(Date.UTC(2026, 9, 22 + k)).toISOString().slice(0, 10),
+      seconds: H,
+    }));
+    render(
+      <DayByDay
+        days={month}
+        range="30d"
+        today="2026-11-20"
+        dailyAverageSeconds={H}
+        bestDaySeconds={H}
+      />,
+    );
+    const earlier = screen.getByRole("button", { name: "Earlier days" });
+    const later = screen.getByRole("button", { name: "Later days" });
+    const rows = () => screen.getAllByRole("button", { pressed: false }).length + 1;
+
+    expect(screen.getByText("14 to 20 Nov")).toBeDefined();
+    expect(rows()).toBe(7);
+    expect((later as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(earlier);
+    expect(screen.getByText("12 to 18 Nov")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Wednesday, 18 November: 1h 0m" })).toBeDefined();
+
+    fireEvent.click(earlier);
+    fireEvent.click(earlier);
+    fireEvent.click(earlier);
+    expect(screen.getByText("22 to 28 Oct")).toBeDefined();
+    expect(rows()).toBe(7);
+    expect((earlier as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(later);
+    expect(screen.getByText("29 Oct to 4 Nov")).toBeDefined();
+  });
 });

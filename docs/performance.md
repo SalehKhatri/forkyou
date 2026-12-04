@@ -256,6 +256,52 @@ That's why the result is cached for a minute and served stale while it refreshes
 Over HTTP: first request 0.25 s (after the data had aged out of part of the window), then p50
 2.2 ms and p95 3.4 ms.
 
+## 2026-12-04 · The profile page (`/dashboard`)
+
+The rebuilt profile page (#59) with lots of data: the load-test seed (2,000 users, 30 days, 3.06
+million sessions in all) plus one heavy user with a year at 6 h/day (32,760 sessions, 8 languages,
+12 projects, 2 editors). The API, Postgres and the web app's production image ran in the throwaway
+stack with the usual limits (1 CPU each; the web container 1 CPU / 1 GB). Times are medians of 5
+page loads in headless Chrome, signed in, warm; stats in `Europe/Berlin`.
+
+### What the page asks the API for
+
+| Request (made by)                                       | Heavy user p50 / p95 | Typical user p50 / p95 | Size   |
+| ------------------------------------------------------- | -------------------- | ---------------------- | ------ |
+| `/v1/me` (server, header and page)                      | 1.0 / 2.4 ms         | 0.8 / 3.9 ms           | 0.2 KB |
+| `/v1/keys` (server)                                     | 1.0 / 1.8 ms         | 1.0 / 2.0 ms           | 0.1 KB |
+| `/v1/leaderboard?range=week` (server, cached 30 s)      | 0.5 / 0.9 ms         | 0.5 / 1.1 ms           | 11 KB  |
+| `/v1/me/stats?range=7d` (browser)                       | 17 / 49 ms           | 2.5 / 3.2 ms           | 1.8 KB |
+| `/v1/me/stats?range=30d` (browser, on opening the tab)  | 81 / 107 ms          | 13 / 52 ms             | 2.7 KB |
+| `/v1/me/stats?range=365d` (browser, on opening the tab) | 200 / 302 ms         | 22 / 26 ms             | 15 KB  |
+
+### What the user waits for
+
+| Moment                                        | Heavy, fast CPU | Heavy, CPU 4× slower | Typical, fast CPU | Typical, CPU 4× slower |
+| --------------------------------------------- | --------------- | -------------------- | ----------------- | ---------------------- |
+| First byte of the page (server render)        | 32 ms           | 24 ms                | 27 ms             | 22 ms                  |
+| Charts on screen (stats loaded and drawn)     | 118 ms          | 272 ms               | 72 ms             | 270 ms                 |
+| Open 30 days (fetch + draw)                   | 115 ms          | 130 ms               | 65 ms             | 113 ms                 |
+| Open Year (fetch + draw)                      | 335 ms          | 299 ms               | 49 ms             | 116 ms                 |
+| Back to 7 days (already loaded: drawing only) | 15 ms           | 43 ms                | 17 ms             | 43 ms                  |
+| Pick a row in "Day by day"                    | 15 ms           | 19 ms                | 15 ms             | 20 ms                  |
+| Longest main-thread task                      | none over 50 ms | 55 ms                | none over 50 ms   | 54 ms                  |
+
+The page's JavaScript is 215 KB over the wire. "4× slower" is Chrome's CPU throttling, checked
+against a fixed busy loop (headless Chrome's 8× setting gave 4× here).
+
+**Conclusions:**
+
+- Drawing is cheap: every chart from cached stats takes one or two frames, even on a slow CPU, and
+  picking a row is a single frame. The client-side work (light counts, pages, heatmap shades, the
+  streak track, Ember's lines) never shows up as a cost.
+- The wait is the API, and only for heavy users: their Year tab spends about 200 ms in
+  `/v1/me/stats?range=365d` (the heatmap and daily series, as measured on 2026-11-20). It's under a
+  third of a second and only on opening that tab, so there's still no rollup for it (ADR 0006).
+- The first view always waits for the browser's stats request after the page loads, because the
+  server doesn't know the time zone. [#88](https://github.com/SalehKhatri/forkyou/issues/88) would
+  remove that round trip; #89, #90 and #91 are smaller savings.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |
