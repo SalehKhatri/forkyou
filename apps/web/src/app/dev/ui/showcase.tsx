@@ -19,7 +19,6 @@ import {
   Pill,
   ProgressBar,
   Select,
-  Soon,
   Switch,
   TextArea,
   TextField,
@@ -103,7 +102,6 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
 
       <Section title="Pills, chips and status">
         <div className="flex flex-wrap items-center gap-2">
-          <Soon />
           <Pill tone="win">NEW</Pill>
           <Pill tone="you">YOU</Pill>
           <Pill tone="accent">Admin</Pill>

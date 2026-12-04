@@ -1,4 +1,5 @@
 import { BoardPreview, codingNowLabel } from "@/components/landing/board-preview";
+import { Earn } from "@/components/landing/earn";
 import { HeroStickers } from "@/components/landing/hero-stickers";
 import { InstallCommand } from "@/components/landing/install-command";
 import { TypingDemo } from "@/components/landing/typing-demo";
@@ -69,6 +70,8 @@ export default async function Home() {
       <TypingDemo />
 
       <WhatWeCount />
+
+      <Earn />
 
       <LedPanel id="install" className="flex flex-col gap-8 rounded-panel p-8 sm:p-10">
         <div className="flex flex-wrap items-center justify-between gap-8">

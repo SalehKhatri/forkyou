@@ -127,8 +127,10 @@ it.
 
 ## Badges and row styles
 
-Planned, not built yet (issues #39 and #40). Designs show them marked "soon". The landing hero
-already uses two as stickers: `public/brand/badge-kindling.svg` and `badge-night-owl.svg`.
+Built in issues #39 and #40, and part of the launch: nothing on the site is marked "soon", because
+ForkYou only goes live once every feature is built. The artwork is
+already in `apps/web/public/brand/` (`badge-spark.svg`, `badge-kindling.svg`, `badge-bonfire.svg`,
+`badge-centurion.svg`, `badge-branching-out.svg`, `badge-night-owl.svg`), used by the landing page.
 
 | Badge         | For                          | Shape                                        |
 | ------------- | ---------------------------- | -------------------------------------------- |
@@ -143,7 +145,9 @@ Streak badges grow in shape and size, so the ladder reads at a glance. Badges yo
 shown greyed out with your progress ("12 of 30").
 
 Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
-Gold. Each one carries a title (like "Streak keeper") and up to three pinned badges. Row styles are
+Gold. The presets are utilities in `globals.css` (`row-neon`, `row-ember`, `row-night`,
+`row-pixel`, `row-gold`), each setting the row's background, edge and glow and `--row-name` and
+`--row-title` for its text. Each one carries a title (like "Streak keeper") and up to three pinned badges. Row styles are
 the only place the Night indigo appears, and they never affect rank.
 
 ## Share cards

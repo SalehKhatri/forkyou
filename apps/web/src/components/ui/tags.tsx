@@ -29,20 +29,6 @@ export function Pill({
   );
 }
 
-/** Marks something designed but not built yet, so the design can show it honestly. */
-export function Soon({ className }: { className?: string }) {
-  return (
-    <span
-      className={cx(
-        "inline-flex h-5 items-center rounded-full bg-win-soft px-[7px] font-mono text-[10px] font-semibold tracking-[0.04em] text-win-text",
-        className,
-      )}
-    >
-      SOON
-    </span>
-  );
-}
-
 /** A technical value in mono: an API key prefix, a setting name. */
 export function Chip({ className, ...props }: ComponentProps<"span">) {
   return (
