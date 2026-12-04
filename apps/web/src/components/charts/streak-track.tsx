@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { cx } from "@/lib/cx";
-import { buildStreakTrack } from "@/lib/streak-track";
+import { buildStreakTrack, type StreakTrack } from "@/lib/streak-track";
 import { Ember } from "../ember";
 import { Card } from "../ui";
 
@@ -26,23 +26,7 @@ function days(n: number) {
 export function Streak({ streak, codedToday, today }: StreakProps) {
   const track = buildStreakTrack(streak, codedToday, today);
   const heading = useId();
-  const scroller = useRef<HTMLDivElement>(null);
-  const count = track.slots.length;
   const longest = Math.max(streak.longest, streak.current);
-  // The bar runs between the first and last slots' centres.
-  const pct = (slot: number) => (count > 1 ? (slot / (count - 1)) * 100 : 0);
-  const litTo = streak.current > 0 ? pct(track.todaySlot) : 0;
-  const recordSlot = track.slots.findIndex((s) => s.state === "record");
-  const ghostTo = recordSlot > track.todaySlot ? pct(recordSlot) : litTo;
-  // Her bubble opens towards the side with more room.
-  const bubbleLeft = track.todaySlot > count / 2;
-
-  // On a narrow screen the track scrolls; open it on today rather than on day 1.
-  useEffect(() => {
-    const el = scroller.current;
-    const mark = el?.querySelector<HTMLElement>("[data-today]");
-    if (el && mark) el.scrollLeft = mark.offsetLeft + mark.offsetWidth / 2 - el.clientWidth / 2;
-  }, []);
 
   return (
     <Card aria-labelledby={heading} className="flex flex-col gap-2 p-7">
@@ -88,16 +72,60 @@ export function Streak({ streak, codedToday, today }: StreakProps) {
         </dl>
       </div>
 
-      <div ref={scroller} role="img" aria-label={track.label} className="relative overflow-x-auto">
+      <Track track={track} current={streak.current} longest={longest} ember />
+    </Card>
+  );
+}
+
+/**
+ * The track itself, shared by the profile's streak card and the landing page's preview: lit
+ * flames to today, the ghost run to your record and its pill. `ember` puts her over today.
+ */
+function Track({
+  track,
+  current,
+  longest,
+  ember = false,
+}: {
+  track: StreakTrack;
+  current: number;
+  longest: number;
+  ember?: boolean;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const count = track.slots.length;
+  // The bar runs between the first and last slots' centres.
+  const pct = (slot: number) => (count > 1 ? (slot / (count - 1)) * 100 : 0);
+  const litTo = current > 0 ? pct(track.todaySlot) : 0;
+  const recordSlot = track.slots.findIndex((s) => s.state === "record");
+  const ghostTo = recordSlot > track.todaySlot ? pct(recordSlot) : litTo;
+  // Her bubble opens towards the side with more room.
+  const bubbleLeft = track.todaySlot > count / 2;
+
+  // On a narrow screen the track scrolls; open it on today rather than on day 1.
+  useEffect(() => {
+    const el = scroller.current;
+    const mark = el?.querySelector<HTMLElement>("[data-today]");
+    if (el && mark) el.scrollLeft = mark.offsetLeft + mark.offsetWidth / 2 - el.clientWidth / 2;
+  }, []);
+
+  return (
+    <div ref={scroller} role="img" aria-label={track.label} className="relative overflow-x-auto">
+      <div
+        className={cx(
+          "grid items-end",
+          ember
+            ? "min-w-190 grid-rows-[36px_44px_22px] px-7 sm:grid-rows-[132px_44px_22px]"
+            : "min-w-170 grid-rows-[30px_40px_22px] px-6",
+        )}
+        style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+      >
         <div
-          className="grid min-w-190 grid-rows-[36px_44px_22px] sm:grid-rows-[132px_44px_22px] items-end px-7"
-          style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+          data-today
+          className="relative row-start-1 flex flex-col items-center gap-1 justify-self-center pb-2 whitespace-nowrap"
+          style={{ gridColumn: track.todaySlot + 1 }}
         >
-          <div
-            data-today
-            className="relative row-start-1 flex flex-col items-center gap-1 justify-self-center pb-2 whitespace-nowrap"
-            style={{ gridColumn: track.todaySlot + 1 }}
-          >
+          {ember && (
             <div className="hidden sm:block">
               <Ember
                 size={66}
@@ -110,68 +138,98 @@ export function Streak({ streak, codedToday, today }: StreakProps) {
                 )}
               />
             </div>
-            <span className="text-[13px] font-semibold text-win-text">Today</span>
-          </div>
-
-          <div
-            aria-hidden
-            className="col-span-full row-start-2 h-2.5 self-center rounded-full bg-surface-2"
-            style={{
-              marginInline: `${50 / count}%`,
-              backgroundImage: `linear-gradient(90deg, var(--win) 0 ${litTo}%, transparent ${litTo}%), repeating-linear-gradient(135deg, color-mix(in srgb, var(--win) 45%, transparent) 0 5px, var(--win-soft) 5px 10px)`,
-              backgroundSize: `100% 100%, ${ghostTo}% 100%`,
-              backgroundRepeat: "no-repeat",
-            }}
-          />
-
-          {track.slots.map((s, k) => (
-            <span
-              key={s.day}
-              className={cx(
-                "row-start-2 grid place-items-center self-center",
-                // The pill starts at its slot and runs right, over empty slots, not flames.
-                s.state === "record" ? "-ml-1 w-max justify-self-start" : "justify-self-center",
-              )}
-              style={{ gridColumn: k + 1 }}
-            >
-              {s.state === "lit" && (
-                // biome-ignore lint/performance/noImgElement: a small SVG sticker
-                <img
-                  src="/brand/streak-flame.svg"
-                  alt=""
-                  width={16 + Math.round((k * 42) / count)}
-                  height={16 + Math.round((k * 42) / count)}
-                  className={cx(k === track.todaySlot && "flame-flicker")}
-                />
-              )}
-              {s.state === "ghost" && (
-                // biome-ignore lint/performance/noImgElement: a small SVG sticker
-                <img src="/brand/streak-flame-ghost.svg" alt="" width={20} height={20} />
-              )}
-              {s.state === "record" && (
-                <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-led px-3 py-1.5 text-[13px] font-bold whitespace-nowrap text-win shadow-[0_0_0_3px_var(--surface)]">
-                  {/* biome-ignore lint/performance/noImgElement: a small SVG sticker */}
-                  <img src="/brand/streak-flame.svg" alt="" width={14} height={14} />
-                  Record: {days(longest)}
-                </span>
-              )}
-              {s.state === "off" && (
-                <span className="size-2.5 rounded-full border-2 border-border bg-surface" />
-              )}
-            </span>
-          ))}
-
-          {track.ticks.map((t) => (
-            <span
-              key={t.slot}
-              className="row-start-3 justify-self-center text-xs text-muted tabular-nums"
-              style={{ gridColumn: t.slot + 1 }}
-            >
-              {t.day}
-            </span>
-          ))}
+          )}
+          <span className="text-[13px] font-semibold text-win-text">Today</span>
         </div>
+
+        <div
+          aria-hidden
+          className="col-span-full row-start-2 h-2.5 self-center rounded-full bg-surface-2"
+          style={{
+            marginInline: `${50 / count}%`,
+            backgroundImage: `linear-gradient(90deg, var(--win) 0 ${litTo}%, transparent ${litTo}%), repeating-linear-gradient(135deg, color-mix(in srgb, var(--win) 45%, transparent) 0 5px, var(--win-soft) 5px 10px)`,
+            backgroundSize: `100% 100%, ${ghostTo}% 100%`,
+            backgroundRepeat: "no-repeat",
+          }}
+        />
+
+        {track.slots.map((s, k) => (
+          <span
+            key={s.day}
+            className={cx(
+              "row-start-2 grid place-items-center self-center",
+              // The pill starts at its slot and runs right, over empty slots, not flames.
+              s.state === "record" ? "-ml-1 w-max justify-self-start" : "justify-self-center",
+            )}
+            style={{ gridColumn: k + 1 }}
+          >
+            {s.state === "lit" && (
+              // biome-ignore lint/performance/noImgElement: a small SVG sticker
+              <img
+                src="/brand/streak-flame.svg"
+                alt=""
+                width={16 + Math.round((k * 42) / count)}
+                height={16 + Math.round((k * 42) / count)}
+                className={cx(k === track.todaySlot && "flame-flicker")}
+              />
+            )}
+            {s.state === "ghost" && (
+              // biome-ignore lint/performance/noImgElement: a small SVG sticker
+              <img src="/brand/streak-flame-ghost.svg" alt="" width={20} height={20} />
+            )}
+            {s.state === "record" && (
+              <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-led px-3 py-1.5 text-[13px] font-bold whitespace-nowrap text-win shadow-[0_0_0_3px_var(--surface)]">
+                {/* biome-ignore lint/performance/noImgElement: a small SVG sticker */}
+                <img src="/brand/streak-flame.svg" alt="" width={14} height={14} />
+                Record: {days(longest)}
+              </span>
+            )}
+            {s.state === "off" && (
+              <span className="size-2.5 rounded-full border-2 border-border bg-surface" />
+            )}
+          </span>
+        ))}
+
+        {track.ticks.map((t) => (
+          <span
+            key={t.slot}
+            className="row-start-3 justify-self-center text-xs text-muted tabular-nums"
+            style={{ gridColumn: t.slot + 1 }}
+          >
+            {t.day}
+          </span>
+        ))}
       </div>
+    </div>
+  );
+}
+
+/** The landing page's streak: the number and Ember's line in one row, then the track. */
+export function StreakPreview({
+  streak,
+  today,
+}: {
+  streak: { current: number; longest: number };
+  today: string;
+}) {
+  const track = buildStreakTrack(streak, true, today);
+  const heading = useId();
+  return (
+    <Card aria-labelledby={heading} className="flex flex-col gap-2.5 px-6.5 py-6">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5">
+        <h3 id={heading} className="text-[15px] font-semibold text-muted">
+          Streak
+        </h3>
+        <span className="font-display text-[40px] leading-none font-bold tracking-[-0.03em] text-win-text tabular-nums">
+          {days(streak.current)}
+        </span>
+        <span className="text-[15px] text-fg/80">{track.ember.text}</span>
+      </div>
+      <Track
+        track={track}
+        current={streak.current}
+        longest={Math.max(streak.longest, streak.current)}
+      />
     </Card>
   );
 }

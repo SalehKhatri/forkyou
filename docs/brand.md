@@ -140,7 +140,9 @@ it.
 
 The charts are `DayByDay`, `WhenYouCode` and `Streak` in `apps/web/src/components/charts/`, with
 their rules and Ember's lines in `src/lib/day-rows.ts`, `heatmap.ts` and `streak-track.ts`. `/dev/ui`
-shows them with made-up data in every range.
+shows them with made-up data in every range. The landing page's "Your week, at a glance" draws the
+same charts read-only (`DayByDayPreview`, `WhenYouCodePreview`, `StreakPreview`) with the made-up
+week in `src/lib/sample-week.ts`, so a visitor sees exactly what their profile will look like.
 
 ## Badges and row styles
 
