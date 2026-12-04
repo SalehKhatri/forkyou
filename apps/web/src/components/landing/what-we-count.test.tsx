@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { sessionInputSchema } from "@forkyou/shared";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WhatWeCount } from "./what-we-count";
@@ -6,14 +7,24 @@ import { WhatWeCount } from "./what-we-count";
 afterEach(cleanup);
 
 describe("WhatWeCount", () => {
+  it("lists exactly the fields a session sends, from the shared schema", () => {
+    render(<WhatWeCount />);
+    const receipt = screen.getByRole("heading", { name: "WHAT LEAVES YOUR EDITOR" }).closest("div")
+      ?.parentElement as HTMLElement;
+
+    const fields = [...receipt.querySelectorAll("dt")].map((dt) => dt.textContent?.split(" ")[0]);
+
+    expect(fields).toEqual(Object.keys(sessionInputSchema.shape));
+  });
+
   it("lists what never leaves the editor", () => {
     render(<WhatWeCount />);
 
     for (const what of [
-      "Your code.",
-      "File names and paths.",
-      "Keystrokes or window titles.",
-      "Your email.",
+      "Your code",
+      "File names and paths",
+      "Keystrokes and window titles",
+      "Your email",
     ]) {
       expect(screen.getByText(what)).toBeDefined();
     }
