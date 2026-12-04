@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Night owl badge">
+  <title>Night owl badge</title>
+  <defs>
+    <path id="hex" d="M60 8L104 33V87L60 112L16 87V33Z"/>
+  </defs>
+  <use href="#hex" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
+  <use href="#hex" fill="#1e1b4b" stroke="#0c1116" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M60 22L92 40V80L60 98L28 80V40Z" fill="none" stroke="#6366f1" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M73 69A17 17 0 1 1 51 47a13.5 13.5 0 0 0 22 22z" fill="#c7d2fe"/>
+</svg>

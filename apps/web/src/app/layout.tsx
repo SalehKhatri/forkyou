@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   return (
     <html lang="en" className={fontVariables} data-theme={theme}>
-      <body className="min-h-dvh font-sans">
+      <body className="min-h-dvh overflow-x-clip font-sans">
         <SiteHeader theme={theme} />
         <main className="mx-auto max-w-300 px-6 py-10">{children}</main>
       </body>
