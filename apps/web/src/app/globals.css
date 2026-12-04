@@ -277,3 +277,38 @@ body {
     animation: none;
   }
 }
+
+/*
+ * The landing page's editor mock (components/landing/typing-demo.tsx) uses VS Code's own Dark+
+ * colours, so it looks like the editor people actually use. They're scoped to .vsc and aren't
+ * brand colours: nothing outside the mock uses them (docs/brand.md → Colour).
+ */
+.vsc {
+  --vsc-bg: #1e1e1e;
+  --vsc-chrome: #181818;
+  --vsc-line: #2b2b2b;
+  --vsc-input: #2a2a2a;
+  --vsc-active: #37373d;
+  --vsc-fg: #cccccc;
+  --vsc-text: #d4d4d4;
+  --vsc-bright: #ffffff;
+  --vsc-muted: #9d9d9d;
+  --vsc-gutter: #6e7681;
+  --vsc-caret: #aeafad;
+  /* Dark+ selection blue, drawn behind the code as in the editor. */
+  --vsc-selection: #264f78;
+  --vsc-focus: #0078d4;
+  --vsc-ts: #3178c6;
+  --vsc-json: #cbcb41;
+  --vsc-keyword: #c586c0;
+  --vsc-storage: #569cd6;
+  --vsc-function: #dcdcaa;
+  --vsc-variable: #9cdcfe;
+  --vsc-type: #4ec9b0;
+  --vsc-number: #b5cea8;
+  --vsc-string: #ce9178;
+  --vsc-comment: #6a9955;
+  --vsc-close: #ff5f57;
+  --vsc-minimize: #febc2e;
+  --vsc-zoom: #28c840;
+}

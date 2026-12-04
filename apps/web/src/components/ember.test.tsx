@@ -93,3 +93,16 @@ describe("Ember", () => {
     expect(container.innerHTML).toBe("");
   });
 });
+
+describe("Ember's bubble", () => {
+  it("follows the theme by default, and is light on request for dark panels", () => {
+    const { rerender } = render(<Ember lines={LINES} label="Ask Ember" />);
+    const bubble = () => screen.getByText("1h 18m to pass tove.").closest("p");
+
+    expect(bubble()?.className).toContain("bg-fg");
+
+    rerender(<Ember lines={LINES} label="Ask Ember" bubble="light" />);
+
+    expect(bubble()?.className).toContain("bg-led-fg");
+  });
+});
