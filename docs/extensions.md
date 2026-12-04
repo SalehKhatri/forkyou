@@ -64,6 +64,10 @@ can see a user's coding totals, languages and activity times, to review accounts
 leaderboard. They can't see project names, API keys or tokens, and every action they take is
 recorded.
 
+The landing page repeats these promises in "What we count, and what we never see"
+(`apps/web/src/components/landing/what-we-count.tsx`). Change both together, so the site never
+promises more than the code does.
+
 ## Migrating from 1.x
 
 1.x plugins called `/activities/sync`, `/verify-key`, `/user/status` and `/ping`, and signed requests
