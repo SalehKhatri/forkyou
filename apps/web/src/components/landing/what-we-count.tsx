@@ -1,32 +1,26 @@
 import Link from "next/link";
 import { cx } from "@/lib/cx";
 import { Ember } from "../ember";
-import { Avatar, ButtonLink, Card, LanguageLogo, LedPanel, OnlineDot } from "../ui";
+import { ButtonLink, Card } from "../ui";
 
 const PRIVACY = "https://github.com/SalehKhatri/forkyou/blob/main/docs/extensions.md#privacy";
 
 /*
  * Every claim here must stay true to the code: the session schema in packages/shared,
- * docs/extensions.md → Privacy and ADR 0009. Change them together.
+ * docs/extensions.md → Privacy, and what each endpoint returns (/v1/leaderboard and
+ * /v1/presence/online for everyone, /v1/me/* for you, /v1/staff/users/:username for staff).
+ * Change them together.
  */
 
-/** The fields one session sends (sessionInputSchema), with what each one means. */
-const SENT = [
-  { field: "id", value: '"9f3c…a21b"', means: "a random id, so a retry is never counted twice" },
-  { field: "startedAt", value: '"10:15+01:00"', means: "when you started, in your time zone" },
-  { field: "durationSeconds", value: "900", means: "how long, idle time already cut" },
-  { field: "language", value: '"typescript"', means: "from VS Code, not the file's name" },
-  {
-    field: "project",
-    value: '"forkyou"',
-    means: "the folder's name: only you see it, and you can turn it off",
-  },
-  { field: "editor", value: '"vscode"', means: "which editor" },
-  { field: "linesAdded", value: "12", means: "a count, never the lines themselves" },
-  { field: "linesRemoved", value: "3", means: "the same" },
+/** What one session carries, as stickers. The demo above shows the session itself. */
+const COUNTED = [
+  { what: "Time spent", rotate: "rotate-2" },
+  { what: "The language", rotate: "-rotate-2" },
+  { what: "The project's name, for you only", rotate: "rotate-1" },
+  { what: "Lines changed, as counts", rotate: "-rotate-3" },
 ];
 
-/** What never leaves the editor, as crossed-out stickers. */
+/** What never leaves the editor. */
 const NEVER = [
   { what: "Your code", rotate: "-rotate-3" },
   { what: "File names and paths", rotate: "rotate-2" },
@@ -34,24 +28,53 @@ const NEVER = [
   { what: "Your email", rotate: "rotate-3" },
 ];
 
-function NeverSticker({ what, rotate }: { what: string; rotate: string }) {
+type Cell = boolean | string;
+
+/** Who can see what. A string is a qualified yes ("if you allow it", "how many"). */
+const VISIBILITY: Array<{ what: string; everyone: Cell; you: Cell; staff: Cell }> = [
+  { what: "Username and avatar", everyone: true, you: true, staff: true },
+  { what: "Time and top language this week", everyone: true, you: true, staff: true },
+  { what: "“Coding now” dot and language", everyone: "if you allow it", you: true, staff: false },
+  { what: "Every day and hour, lines changed", everyone: false, you: true, staff: true },
+  { what: "Project names", everyone: false, you: true, staff: false },
+  { what: "API keys", everyone: false, you: true, staff: "how many" },
+];
+
+function Sticker({
+  what,
+  rotate,
+  tone,
+}: {
+  what: string;
+  rotate: string;
+  tone: "counted" | "never";
+}) {
+  const counted = tone === "counted";
   return (
     <li
       className={cx(
-        "sticker inline-flex w-max items-center gap-2.5 rounded-full border-[3px] border-sticker-edge bg-danger-soft py-2 pr-4 pl-2 text-[15px] font-bold text-fg shadow-[inset_0_0_0_2px_var(--danger-text)] transition-transform duration-150 hover:scale-105 hover:rotate-0 motion-reduce:transition-none",
+        "sticker inline-flex w-max items-center gap-2.5 rounded-full border-[3px] border-sticker-edge py-2 pr-4 pl-2 text-[15px] font-bold text-fg transition-transform duration-150 hover:scale-105 hover:rotate-0 motion-reduce:transition-none",
+        counted
+          ? "bg-surface shadow-[inset_0_0_0_2px_var(--online)]"
+          : "bg-danger-soft shadow-[inset_0_0_0_2px_var(--danger-text)]",
         rotate,
       )}
     >
       <span
         aria-hidden
-        className="grid size-7 place-items-center rounded-full bg-danger text-danger-fg"
+        className={cx(
+          "grid size-7 place-items-center rounded-full",
+          counted ? "bg-online text-win-fg" : "bg-danger text-danger-fg",
+        )}
       >
         <svg aria-hidden width="14" height="14" viewBox="0 0 24 24">
           <path
-            d="M6 6l12 12M18 6L6 18"
+            d={counted ? "M5 12.5l4.5 4.5L19 7.5" : "M6 6l12 12M18 6L6 18"}
+            fill="none"
             stroke="currentColor"
             strokeWidth="3.2"
             strokeLinecap="round"
+            strokeLinejoin="round"
           />
         </svg>
       </span>
@@ -60,7 +83,35 @@ function NeverSticker({ what, rotate }: { what: string; rotate: string }) {
   );
 }
 
-/** The landing page's privacy section: what one session sends, what it never does, who sees what. */
+function Mark({ cell }: { cell: Cell }) {
+  if (typeof cell === "string") {
+    return <span className="text-sm font-semibold text-accent">{cell}</span>;
+  }
+  return cell ? (
+    <>
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" className="text-accent">
+        <path
+          d="M5 12.5l4.5 4.5L19 7.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="sr-only">Yes</span>
+    </>
+  ) : (
+    <>
+      <span aria-hidden className="text-muted">
+        —
+      </span>
+      <span className="sr-only">No</span>
+    </>
+  );
+}
+
+/** The landing page's privacy section: what a session carries, what it never does, who sees what. */
 export function WhatWeCount() {
   return (
     <section id="what-we-count" aria-labelledby="count-h" className="flex flex-col gap-8">
@@ -82,28 +133,27 @@ export function WhatWeCount() {
         <ButtonLink href={PRIVACY}>Read the privacy details</ButtonLink>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <LedPanel aria-labelledby="sent-h" className="flex flex-col gap-4 p-6">
-          <div className="flex items-baseline justify-between gap-3">
-            <h3 id="sent-h" className="font-pixel text-lg glow-accent">
-              WHAT LEAVES YOUR EDITOR
-            </h3>
-            <span className="font-mono text-xs text-led-fg/60">one session, all of it</span>
-          </div>
-          <dl className="m-0 grid gap-x-5 gap-y-2.5 font-mono text-[13px] sm:grid-cols-[auto_minmax(0,1fr)]">
-            {SENT.map((s) => (
-              <div key={s.field} className="contents">
-                <dt className="whitespace-nowrap">
-                  <span className="text-led-fg/70">{s.field}</span>{" "}
-                  <span className={s.value.startsWith('"') ? "text-led-accent" : "text-win"}>
-                    {s.value}
-                  </span>
-                </dt>
-                <dd className="m-0 pb-1 font-sans text-sm text-led-fg/80 sm:pb-0">{s.means}</dd>
-              </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card aria-labelledby="counted-h" className="flex flex-col gap-5">
+          <h3 id="counted-h" className="text-lg font-bold">
+            What a session carries
+          </h3>
+          <ul className="m-0 flex list-none flex-col items-start gap-3.5 p-0 pl-1">
+            {COUNTED.map((c) => (
+              <Sticker key={c.what} {...c} tone="counted" />
             ))}
-          </dl>
-        </LedPanel>
+          </ul>
+          <p className="text-sm text-muted">
+            That's all of it. Type in the{" "}
+            <a
+              href="#demo-h"
+              className="font-semibold text-accent underline-offset-2 hover:underline"
+            >
+              demo above
+            </a>{" "}
+            to see a real one.
+          </p>
+        </Card>
 
         <Card aria-labelledby="never-h" className="relative flex flex-col gap-5 overflow-hidden">
           <span
@@ -113,11 +163,11 @@ export function WhatWeCount() {
             NEVER
           </span>
           <h3 id="never-h" className="text-lg font-bold">
-            …and what never does
+            What never leaves your editor
           </h3>
           <ul className="m-0 flex list-none flex-col items-start gap-3.5 p-0 pl-1">
             {NEVER.map((n) => (
-              <NeverSticker key={n.what} {...n} />
+              <Sticker key={n.what} {...n} tone="never" />
             ))}
           </ul>
           <p className="text-sm text-muted">
@@ -126,93 +176,54 @@ export function WhatWeCount() {
         </Card>
       </div>
 
-      <div className="flex flex-col gap-4">
-        <h3 className="text-lg font-bold">Who sees what</h3>
-        <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-3">
-          <li>
-            <Card className="flex h-full flex-col gap-4 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none">
-              <LedPanel aria-hidden className="flex items-center gap-3 rounded-2xl px-3.5 py-3">
-                <span className="font-pixel text-led-fg/70">04</span>
-                <Avatar src={null} name="ada" size={26} />
-                <span className="flex-1 truncate font-semibold">ada</span>
-                <OnlineDot label="Coding now" />
-                <LanguageLogo language="rust" size={18} />
-                <span className="font-pixel glow-accent">18h 02m</span>
-              </LedPanel>
-              <div className="flex flex-col gap-1">
-                <strong>Everyone, on the board</strong>
-                <span className="text-[15px] leading-normal text-muted">
-                  Your username and avatar, your time and top language this week, and, if you allow
-                  them, your &ldquo;coding now&rdquo; dot and what you're coding in.
-                </span>
-              </div>
-            </Card>
-          </li>
-          <li>
-            <Card className="flex h-full flex-col gap-4 bg-accent-soft! transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none">
-              <div
-                aria-hidden
-                className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-3.5 py-3"
-              >
-                <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" className="text-accent">
-                  <path
-                    d="M6 10V8a6 6 0 0 1 12 0v2M5 10h14v10H5z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="flex-1 font-mono text-sm">forkyou</span>
-                <span className="font-display font-bold tabular-nums">3h 10m</span>
-                <span className="text-sm text-muted">+142 −38</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <strong>Only you</strong>
-                <span className="text-[15px] leading-normal text-muted">
-                  Your projects, every day and hour, lines added and removed, and all your history.
-                </span>
-              </div>
-            </Card>
-          </li>
-          <li>
-            <Card className="flex h-full flex-col gap-4 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none">
-              <div
-                aria-hidden
-                className="flex items-center gap-3 rounded-2xl border border-border bg-bg px-3.5 py-3 text-sm"
-              >
-                <svg
-                  aria-hidden
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  className="shrink-0 text-fg"
+      <Card aria-labelledby="who-h" className="flex flex-col gap-4 overflow-x-auto">
+        <h3 id="who-h" className="text-lg font-bold">
+          Who sees what
+        </h3>
+        <table className="w-full min-w-[560px] border-collapse text-[15px]">
+          <thead>
+            <tr className="text-left">
+              <th scope="col" className="w-[40%] pb-3 font-normal">
+                <span className="sr-only">What</span>
+              </th>
+              <th scope="col" className="pb-3 font-semibold">
+                Everyone
+              </th>
+              <th scope="col" className="rounded-t-xl bg-accent-soft px-3 pb-3 font-semibold">
+                Only you
+              </th>
+              <th scope="col" className="pb-3 pl-3 font-semibold">
+                Moderators
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {VISIBILITY.map((row, i) => (
+              <tr key={row.what} className="border-t border-border">
+                <th scope="row" className="py-3 pr-4 text-left font-medium">
+                  {row.what}
+                </th>
+                <td className="py-3">
+                  <Mark cell={row.everyone} />
+                </td>
+                <td
+                  className={cx(
+                    "bg-accent-soft px-3 py-3",
+                    i === VISIBILITY.length - 1 && "rounded-b-xl",
+                  )}
                 >
-                  <path
-                    d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="flex-1 truncate">
-                  <strong>linus</strong> hid <strong>spinr</strong> from the board
-                </span>
-                <span className="font-mono text-xs text-muted">logged</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <strong>ForkYou moderators</strong>
-                <span className="text-[15px] leading-normal text-muted">
-                  Your totals and activity times, to keep the board fair. Never project names or
-                  keys, and everything they do is logged.
-                </span>
-              </div>
-            </Card>
-          </li>
-        </ul>
+                  <Mark cell={row.you} />
+                </td>
+                <td className="py-3 pl-3">
+                  <Mark cell={row.staff} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <p className="text-sm text-muted">
-          Download or delete everything from{" "}
+          Moderators look only to keep the board fair, and everything they do is logged. Download or
+          delete everything from{" "}
           <Link
             href="/settings#data"
             className="font-semibold text-accent underline-offset-2 hover:underline"
@@ -221,7 +232,7 @@ export function WhatWeCount() {
           </Link>
           , any time.
         </p>
-      </div>
+      </Card>
     </section>
   );
 }
