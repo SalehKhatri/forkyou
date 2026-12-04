@@ -62,6 +62,15 @@ describe("Avatar", () => {
     expect(container.textContent).toBe("A");
   });
 
+  it("sizes the letter with the avatar, never below 12px", () => {
+    const big = render(<Avatar src={null} name="ada" size={80} />);
+    expect((big.container.firstChild as HTMLElement).style.fontSize).toBe("32px");
+    cleanup();
+
+    const small = render(<Avatar src={null} name="ada" size={24} />);
+    expect((small.container.firstChild as HTMLElement).style.fontSize).toBe("12px");
+  });
+
   it("is decorative, because the name is always shown next to it", () => {
     const { container } = render(<Avatar src="https://example.com/ada.png" name="ada" />);
 

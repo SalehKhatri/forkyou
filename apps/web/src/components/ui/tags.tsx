@@ -95,9 +95,10 @@ export function Avatar({
     return (
       <span
         aria-hidden
-        style={{ width: size, height: size }}
+        // The letter grows with the avatar, so a large one on the profile isn't a dot.
+        style={{ width: size, height: size, fontSize: Math.max(12, Math.round(size * 0.4)) }}
         className={cx(
-          "inline-flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-xs text-muted",
+          "inline-flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-muted",
           ring,
         )}
       >

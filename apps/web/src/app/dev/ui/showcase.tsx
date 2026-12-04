@@ -19,7 +19,12 @@ import {
   Pill,
   ProgressBar,
   Select,
+  Skeleton,
   Switch,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
   TextArea,
   TextField,
 } from "@/components/ui";
@@ -38,6 +43,7 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
   const [online, setOnline] = useState(true);
   const [language, setLanguage] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [range, setRange] = useState("7d");
 
   return (
     <div
@@ -181,6 +187,23 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
         </Card>
         <Notice title="You're hidden from the leaderboard.">Your own stats keep updating.</Notice>
         <Notice tone="danger">This API key was revoked. Create a new one in Settings.</Notice>
+      </Section>
+
+      <Section title="Tabs and loading">
+        <Tabs value={range} onValueChange={setRange}>
+          <TabList aria-label="Range">
+            <Tab value="7d">7 days</Tab>
+            <Tab value="30d">30 days</Tab>
+            <Tab value="365d">Year</Tab>
+          </TabList>
+          <TabPanel value={range} className="mt-3 text-[15px] text-muted">
+            Showing {range}.
+          </TabPanel>
+        </Tabs>
+        <div aria-busy className="flex flex-col gap-2">
+          <Skeleton className="h-11.5 w-32" />
+          <Skeleton className="h-4 w-44" />
+        </div>
       </Section>
 
       <Section title="Ember (click her)">

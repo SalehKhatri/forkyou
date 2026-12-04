@@ -1,52 +1,58 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { StatsPanel } from "@/components/stats-panel";
-import { ButtonLink, Card } from "@/components/ui";
-import { getApiKeys, getMe } from "@/lib/api.server";
+import { Profile } from "@/components/profile/profile";
+import { ButtonLink, Notice } from "@/components/ui";
+import { getApiKeys, getLeaderboard, getMe } from "@/lib/api.server";
+import { findRank, type Rank } from "@/lib/profile";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Profile" };
 
-export default async function DashboardPage() {
+/** Your place this week, or null if you're hidden, off the top 100, or the board didn't load. */
+async function weekRank(username: string, hidden: boolean): Promise<Rank | null> {
+  if (hidden) return null;
+  try {
+    return findRank((await getLeaderboard("week")).entries, username);
+  } catch {
+    return null;
+  }
+}
+
+export default async function ProfilePage() {
   const me = await getMe();
   if (!me) redirect("/login");
-  const keys = await getApiKeys();
+  const [keys, rank] = await Promise.all([
+    getApiKeys(),
+    weekRank(me.username, me.leaderboardHidden),
+  ]);
 
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-5.5 pt-3">
       {me.leaderboardHidden && (
-        <Card className="border-accent/40 bg-accent-soft" aria-labelledby="hidden-title">
-          <h2 id="hidden-title" className="font-medium">
-            You're hidden from the leaderboard
-          </h2>
-          <p className="text-sm text-muted">
-            Your activity looked unusual, so your account isn't shown on the public leaderboard.
-            Your stats below are unaffected and keep updating. If you think this is a mistake, email{" "}
-            <a className="underline" href="mailto:saleh@forkyou.dev">
-              saleh@forkyou.dev
-            </a>
-            .
-          </p>
+        <Notice title="You're hidden from the leaderboard.">
+          Your activity looked unusual, so your account isn't shown on the public leaderboard. Your
+          stats below are unaffected and keep updating. If you think this is a mistake, email{" "}
+          <a className="underline underline-offset-2" href="mailto:saleh@forkyou.dev">
+            saleh@forkyou.dev
+          </a>
+          .
           {me.leaderboardHiddenReason && (
-            <p className="mt-2 text-sm">
-              <span className="font-medium">Reason:</span> {me.leaderboardHiddenReason}
-            </p>
+            <span className="mt-1 block">
+              <strong className="font-semibold">Reason:</strong> {me.leaderboardHiddenReason}
+            </span>
           )}
-        </Card>
+        </Notice>
       )}
       {keys.length === 0 && (
-        <Card className="flex flex-wrap items-center justify-between gap-4 border-accent/40 bg-accent-soft">
-          <div>
-            <h2 className="font-medium">Connect your editor</h2>
-            <p className="text-sm text-muted">
-              Create an API key, then paste it into the ForkYou extension to start tracking.
-            </p>
-          </div>
-          <ButtonLink href="/settings#editor" variant="primary">
-            Create API key
-          </ButtonLink>
-        </Card>
+        <Notice title="Connect your editor">
+          <span className="flex flex-wrap items-center justify-between gap-3">
+            Create an API key, then paste it into the ForkYou extension to start tracking.
+            <ButtonLink href="/settings#editor" variant="primary" size="sm">
+              Create API key
+            </ButtonLink>
+          </span>
+        </Notice>
       )}
-      <StatsPanel />
+      <Profile me={me} rank={rank} />
     </div>
   );
 }
