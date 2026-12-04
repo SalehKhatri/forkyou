@@ -44,6 +44,7 @@ Students and working developers are both the audience: approachable, never child
 | `led`                      | `#070a0d`            | `#070a0d`            | Scoreboard panels (`led-matrix`), dark in both themes                             |
 | `led-off`, `led-raised`    | `#151d24`, `#0d1318` | `#151d24`, `#0d1318` | On LED panels: unlit lights and heatmap cells; tiles raised off the panel         |
 | `led-line`, `led-muted`    | `#1f2a33`, `#92a1ad` | `#1f2a33`, `#92a1ad` | On LED panels: the tiles' borders; secondary text                                 |
+| `led-online`               | `#4ade80`            | `#4ade80`            | The "coding now" dot on LED panels, bright in both themes                         |
 | `led-night`, `led-evening` | `#6366f1`, `#fb923c` | `#6366f1`, `#fb923c` | Tints of the heatmap's Night and Evening bands (Morning is `win`, Afternoon cyan) |
 | `danger`                   | `#dc2626`            | `#f87171`            | Destructive actions and errors only. A fill with `danger-fg` text on it           |
 | `danger-hover`             | `#b91c1c`            | `#fca5a5`            | Danger buttons under the pointer                                                  |
@@ -115,6 +116,14 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
 - **Your spot is a separate light card**, not a slice of the board: your rank and time, then goals
   from your neighbours as progress bars ("Pass tove for #11, 1h 18m to go", "Reach the top 10"), then
   Ember.
+- **The whole top 100, as one list.** No paging or loading on scroll: the API sends all 100 at once,
+  so the list stays findable with the browser's search and its length is clear to screen readers.
+  The column headers stay in view while you scroll. Rows link to public profiles once they exist
+  (#94, ADR 0012); until then they're plain rows.
+
+The board is `Board` and `BoardRow` in `apps/web/src/components/board/`; the goals and Ember's lines
+are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up people in
+`src/lib/sample-board.ts`.
 
 ## Charts
 

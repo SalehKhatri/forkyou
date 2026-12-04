@@ -39,11 +39,13 @@
   --led: #070a0d;
   --led-fg: #e8eef2;
   --led-accent: #22d3ee;
-  /* On LED panels: unlit lights and cells, raised tiles, their borders, secondary text. */
+  /* On LED panels: unlit lights and cells, raised tiles, their borders, secondary text, the
+     "coding now" dot. */
   --led-off: #151d24;
   --led-raised: #0d1318;
   --led-line: #1f2a33;
   --led-muted: #92a1ad;
+  --led-online: #4ade80;
   /* The heatmap's Night and Evening bands (Morning is win, Afternoon led-accent). */
   --led-night: #6366f1;
   --led-evening: #fb923c;
@@ -90,6 +92,7 @@
   --led-raised: #0d1318;
   --led-line: #1f2a33;
   --led-muted: #92a1ad;
+  --led-online: #4ade80;
   --led-night: #6366f1;
   --led-evening: #fb923c;
   /* …and inverted on dark ones, so they stay visible. LED panels set it too. */
@@ -129,6 +132,7 @@
   --color-led-raised: var(--led-raised);
   --color-led-line: var(--led-line);
   --color-led-muted: var(--led-muted);
+  --color-led-online: var(--led-online);
   --color-led-night: var(--led-night);
   --color-led-evening: var(--led-evening);
 
