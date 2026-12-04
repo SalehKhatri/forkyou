@@ -30,27 +30,30 @@ Students and working developers are both the audience: approachable, never child
 
 ## Colour
 
-| Token                  | Light                | Dark                 | Role                                                                              |
-| ---------------------- | -------------------- | -------------------- | --------------------------------------------------------------------------------- |
-| `bg`                   | `#f6f8f9`            | `#0a0e12`            | Page                                                                              |
-| `surface`, `surface-2` | `#ffffff`, `#eef3f5` | `#11171d`, `#151d24` | Cards, wells                                                                      |
-| `border`               | `#e1e6ea`            | `#22303a`            | Hairlines                                                                         |
-| `fg`, `muted`          | `#0c1116`, `#56616b` | `#e8eef2`, `#92a1ad` | Text                                                                              |
-| `accent`               | `#0e7490`            | `#22d3ee`            | **You and your time**: links, primary buttons, your row, the clock                |
-| `accent-hover`         | `#155e75`            | `#67e8f9`            | Primary buttons under the pointer                                                 |
-| `field`                | `#7a8590`            | `#5b6b78`            | Borders of inputs, selects and switches: 3:1 against the page, as inputs need     |
-| `win`                  | `#fbbf24`            | `#fbbf24`            | **Wins**: streaks, personal bests, medals. Always a fill with `win-fg` text on it |
-| `win-text`             | `#b45309`            | `#fbbf24`            | Amber as text, where it has to be                                                 |
-| `led`                  | `#070a0d`            | `#070a0d`            | Scoreboard panels (`led-matrix`), dark in both themes                             |
-| `danger`               | `#dc2626`            | `#f87171`            | Destructive actions and errors only. A fill with `danger-fg` text on it           |
-| `danger-hover`         | `#b91c1c`            | `#fca5a5`            | Danger buttons under the pointer                                                  |
-| `danger-text`          | `#b91c1c`            | `#f87171`            | Danger as text and outlines, including on `danger-soft`                           |
-| `danger-soft`          | `#fef2f2`            | `#2b1517`            | Behind error notices and the delete-account box                                   |
-| `online`               | `#16a34a`            | `#4ade80`            | The "coding now" dot, and nothing else                                            |
-| `medal-silver`         | `#cbd5dc`            | `#cbd5dc`            | Rank 2 on the board (rank 1 is `win`)                                             |
-| `medal-bronze`         | `#d08a55`            | `#d08a55`            | Rank 3 on the board                                                               |
-| `win-deep`             | `#f59e0b`            | `#f59e0b`            | The deep end of the Ember share-card gradient (with `win`)                        |
-| `sticker-edge`         | `#ffffff`            | `#ffffff`            | The white die-cut edge of stickers, white in both themes                          |
+| Token                      | Light                | Dark                 | Role                                                                              |
+| -------------------------- | -------------------- | -------------------- | --------------------------------------------------------------------------------- |
+| `bg`                       | `#f6f8f9`            | `#0a0e12`            | Page                                                                              |
+| `surface`, `surface-2`     | `#ffffff`, `#eef3f5` | `#11171d`, `#151d24` | Cards, wells                                                                      |
+| `border`                   | `#e1e6ea`            | `#22303a`            | Hairlines                                                                         |
+| `fg`, `muted`              | `#0c1116`, `#56616b` | `#e8eef2`, `#92a1ad` | Text                                                                              |
+| `accent`                   | `#0e7490`            | `#22d3ee`            | **You and your time**: links, primary buttons, your row, the clock                |
+| `accent-hover`             | `#155e75`            | `#67e8f9`            | Primary buttons under the pointer                                                 |
+| `field`                    | `#7a8590`            | `#5b6b78`            | Borders of inputs, selects and switches: 3:1 against the page, as inputs need     |
+| `win`                      | `#fbbf24`            | `#fbbf24`            | **Wins**: streaks, personal bests, medals. Always a fill with `win-fg` text on it |
+| `win-text`                 | `#b45309`            | `#fbbf24`            | Amber as text, where it has to be                                                 |
+| `led`                      | `#070a0d`            | `#070a0d`            | Scoreboard panels (`led-matrix`), dark in both themes                             |
+| `led-off`, `led-raised`    | `#151d24`, `#0d1318` | `#151d24`, `#0d1318` | On LED panels: unlit lights and heatmap cells; tiles raised off the panel         |
+| `led-line`, `led-muted`    | `#1f2a33`, `#92a1ad` | `#1f2a33`, `#92a1ad` | On LED panels: the tiles' borders; secondary text                                 |
+| `led-night`, `led-evening` | `#6366f1`, `#fb923c` | `#6366f1`, `#fb923c` | Tints of the heatmap's Night and Evening bands (Morning is `win`, Afternoon cyan) |
+| `danger`                   | `#dc2626`            | `#f87171`            | Destructive actions and errors only. A fill with `danger-fg` text on it           |
+| `danger-hover`             | `#b91c1c`            | `#fca5a5`            | Danger buttons under the pointer                                                  |
+| `danger-text`              | `#b91c1c`            | `#f87171`            | Danger as text and outlines, including on `danger-soft`                           |
+| `danger-soft`              | `#fef2f2`            | `#2b1517`            | Behind error notices and the delete-account box                                   |
+| `online`                   | `#16a34a`            | `#4ade80`            | The "coding now" dot, and nothing else                                            |
+| `medal-silver`             | `#cbd5dc`            | `#cbd5dc`            | Rank 2 on the board (rank 1 is `win`)                                             |
+| `medal-bronze`             | `#d08a55`            | `#d08a55`            | Rank 3 on the board                                                               |
+| `win-deep`                 | `#f59e0b`            | `#f59e0b`            | The deep end of the Ember share-card gradient (with `win`)                        |
+| `sticker-edge`             | `#ffffff`            | `#ffffff`            | The white die-cut edge of stickers, white in both themes                          |
 
 Every text colour meets 4.5:1 against the surfaces it's used on. Light-mode cyan text is the darker
 `#0e7490` for that reason; the bright `#22d3ee` is for dark mode, the mark and glows. In the same
@@ -90,7 +93,9 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   like a timer. Use it once per page at most.
 - **The streak flame** ([`streak-flame.svg`](../apps/web/public/brand/streak-flame.svg)) is the
   logo's flame in warm colours: amber outside, cyan inside. It marks streaks and nothing else, so
-  a streak never looks like the brand mark.
+  a streak never looks like the brand mark. Its grey outline,
+  [`streak-flame-ghost.svg`](../apps/web/public/brand/streak-flame-ghost.svg), marks the days of
+  your record run still ahead of you on the streak track.
 - **Language logos.** Languages are shown by their official logos (Devicon, MIT), never redrawn or
   recoloured: the top four, then "+3" for the rest. Logos that are mostly black (Rust, Markdown)
   are inverted wherever the surface is dark, in dark mode and on LED panels, so they stay visible.
@@ -116,14 +121,22 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
 Each chart reads without a legend: you can tell what a mark means by looking at it, or by clicking
 it.
 
-- **Day by day**: one row per day, each LED light is 30 minutes, the time at the end. Today is cyan,
-  the best day amber. Clicking a day makes Ember comment on it against your daily average.
+- **Day by day**: one row per day, each LED light is 30 minutes, the time at the end. Today is cyan
+  and called "Today", the best day amber. The year view has a row per month instead, each light 10
+  hours. Clicking a row makes Ember comment on it against your daily (or monthly) average.
 - **When you code**: 7 rows by 24 hours of rounded squares under Night, Morning, Afternoon and
-  Evening bands, with hour labels every three hours. Clicking a square shows the day, the hour and
-  the minutes.
+  Evening bands, with hour labels every three hours. A square is brighter the closer it is to a full
+  hour; over 30 days or a year that's a full hour _every week_, and the legend says so. Clicking a
+  square (or moving with the arrow keys) shows the day, the hour and the real total. It starts on
+  your busiest hour, and Ember names your peak ("weekday afternoons, from 10 am to 6 pm").
 - **Streak**: a track from day 1 to the next big badge. Growing flames up to today, the badges you've
   passed sitting on it, and your record as a striped "ghost run" ahead of you, ending in a "Record:
-  19 days" pill on the line.
+  19 days" pill on the line. Until badges exist (#39) the track runs to a round number of days past
+  your record, and past 30 days each flame stands for several days so it stays about 30 wide.
+
+The charts are `DayByDay`, `WhenYouCode` and `Streak` in `apps/web/src/components/charts/`, with
+their rules and Ember's lines in `src/lib/day-rows.ts`, `heatmap.ts` and `streak-track.ts`. `/dev/ui`
+shows them with made-up data in every range.
 
 ## Badges and row styles
 
@@ -234,7 +247,8 @@ Motion is feedback, not decoration: a number that ticks up, a ring that fills, a
 when you earn it. Buttons lift a pixel on hover and press on click; linked cards lift 2 px; stickers
 grow a little under the pointer. Keep it under a second, never fade content in on scroll, and turn it
 all off under `prefers-reduced-motion`. The exceptions are slow ambient loops (Ember breathing, the
-live ticker, floating hero stickers); they stop under reduced motion too.
+live ticker, floating hero stickers, today's flickering streak flame); they stop under reduced motion
+too.
 
 The landing hero's stickers are spread over its free space, on both sides, in one fixed
 arrangement that everyone sees, at different sizes, never straight and leaning the other way from

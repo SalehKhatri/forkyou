@@ -98,9 +98,9 @@ skips that folder (`biome.json` → `files.includes`).
   against a database whose name doesn't contain `test`.
 - **Shared** (`packages/shared/src/*.test.ts`): schema rules.
 - **Web** (`apps/web/src/**/*.test.ts` and `*.test.tsx`): pure helpers (formatting), and the shared
-  components in `src/components/ui/`, rendered in jsdom with Testing Library. While `pnpm dev`
-  runs, <http://localhost:3000/dev/ui> shows every component in both themes (it's a 404 in
-  production).
+  components in `src/components/ui/` and `src/components/charts/`, rendered in jsdom with Testing
+  Library. While `pnpm dev` runs, <http://localhost:3000/dev/ui> shows every component and chart in
+  both themes (it's a 404 in production).
 
 ## Making changes
 
