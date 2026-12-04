@@ -1,0 +1,55 @@
+import type { LeaderboardEntry } from "@forkyou/shared";
+import type { ReactNode } from "react";
+import { cx } from "@/lib/cx";
+import { LedPanel } from "../ui";
+import { BOARD_COLUMNS, BoardRow } from "./board-row";
+
+type BoardProps = {
+  entries: LeaderboardEntry[];
+  /** The signed-in user, whose row is marked as theirs. */
+  you?: string;
+  /** For screen readers: "Leaderboard, last 24 hours". */
+  label: string;
+  /** Above the columns: the time-window dropdown on the leaderboard page. */
+  controls?: ReactNode;
+};
+
+/**
+ * The board: all of its rows (up to the top 100) as one ordered list on the LED panel, under
+ * column headers that stay in view while you scroll. One list, no podium: every rank is a row.
+ */
+export function Board({ entries, you, label, controls }: BoardProps) {
+  return (
+    <LedPanel className="rounded-[28px] px-4.5 pt-5.5 pb-4.5">
+      {controls && <div className="mx-2 mb-4.5">{controls}</div>}
+      {entries.length === 0 ? (
+        <p className="px-3.5 py-10 text-[15px] text-led-fg/80">
+          Nothing on the board yet. Open a file and start working.
+        </p>
+      ) : (
+        <>
+          <div
+            aria-hidden
+            className={cx(
+              BOARD_COLUMNS,
+              "sticky top-0 z-20 mb-1.5 border-b border-led-line bg-led px-3.5 pt-2 pb-2.5 font-mono text-xs text-led-muted",
+            )}
+          >
+            <span>Rank</span>
+            <span />
+            <span>Developer</span>
+            <span className="hidden sm:block">Top language</span>
+            <span className="text-right">Time</span>
+          </div>
+          <ol aria-label={label} className="m-0 flex list-none flex-col gap-1 p-0">
+            {entries.map((e) => (
+              <li key={e.username}>
+                <BoardRow entry={e} you={e.username === you} />
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </LedPanel>
+  );
+}

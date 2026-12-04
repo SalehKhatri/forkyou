@@ -71,6 +71,12 @@ describe("Avatar", () => {
     expect((small.container.firstChild as HTMLElement).style.fontSize).toBe("12px");
   });
 
+  it("uses LED colours for a missing picture on a dark panel", () => {
+    const { container } = render(<Avatar src={null} name="ada" onDark />);
+
+    expect((container.firstChild as HTMLElement).className).toContain("bg-led-off");
+  });
+
   it("is decorative, because the name is always shown next to it", () => {
     const { container } = render(<Avatar src="https://example.com/ada.png" name="ada" />);
 

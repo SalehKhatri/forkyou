@@ -67,13 +67,23 @@ export function Medal({ rank, className }: { rank: 1 | 2 | 3; className?: string
 }
 
 /** Pulsing dot for "coding now". Only shown for people who choose to show it. */
-export function OnlineDot({ label = "Coding now" }: { label?: string }) {
+export function OnlineDot({
+  label = "Coding now",
+  onDark = false,
+}: {
+  label?: string;
+  /** On an LED panel: the bright green in both themes, as on the dark site. */
+  onDark?: boolean;
+}) {
   return (
     <span
       role="img"
       aria-label={label}
       title={label}
-      className="inline-block size-2 shrink-0 rounded-full bg-online [animation:pulse-dot_2s_ease-in-out_infinite] motion-reduce:[animation:none]"
+      className={cx(
+        "inline-block size-2 shrink-0 rounded-full [animation:pulse-dot_2s_ease-in-out_infinite] motion-reduce:[animation:none]",
+        onDark ? "bg-led-online" : "bg-online",
+      )}
     />
   );
 }
@@ -83,12 +93,15 @@ export function Avatar({
   name,
   size = 28,
   you = false,
+  onDark = false,
 }: {
   src: string | null;
   name: string;
   size?: number;
   /** A cyan ring: this avatar is the signed-in user (docs/brand.md → The board). */
   you?: boolean;
+  /** On an LED panel, which is dark in both themes, so a missing picture isn't a light disc. */
+  onDark?: boolean;
 }) {
   const ring = you && "ring-2 ring-accent ring-offset-2 ring-offset-surface";
   if (!src) {
@@ -98,7 +111,8 @@ export function Avatar({
         // The letter grows with the avatar, so a large one on the profile isn't a dot.
         style={{ width: size, height: size, fontSize: Math.max(12, Math.round(size * 0.4)) }}
         className={cx(
-          "inline-flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-mono text-muted",
+          "inline-flex shrink-0 items-center justify-center rounded-full font-mono",
+          onDark ? "bg-led-off text-led-muted" : "bg-surface-2 text-muted",
           ring,
         )}
       >

@@ -109,6 +109,9 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
   `src/components/charts/`; their rules and Ember's lines are pure functions in `src/lib/`
   (`day-rows.ts`, `heatmap.ts`, `streak-track.ts`). Reuse them wherever stats are drawn, with
   `src/lib/sample-week.ts` when there's no real data to show (docs/brand.md → Charts).
+- The board (`Board`, `BoardRow`) lives in `src/components/board/`, with its goals in
+  `src/lib/board.ts`. Use `BoardRow` wherever someone's board row is shown, so every board looks
+  the same (docs/brand.md → The board).
 
 ### Tests
 
