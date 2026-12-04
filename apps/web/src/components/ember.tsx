@@ -17,6 +17,11 @@ type EmberProps = {
   label: string;
   /** Her size in pixels. */
   size?: number;
+  /**
+   * "light" for a dark background she sits on in both themes, like an LED panel. The default
+   * bubble follows the theme (dark on a light page, light on a dark one).
+   */
+  bubble?: "default" | "light";
   className?: string;
 };
 
@@ -25,7 +30,7 @@ type EmberProps = {
  * hops and says it. Under reduced motion she stays still and the line simply changes. With one
  * line she's not a button, because there's nothing more to say.
  */
-export function Ember({ lines, label, size = 84, className }: EmberProps) {
+export function Ember({ lines, label, size = 84, bubble = "default", className }: EmberProps) {
   const [index, setIndex] = useState(0);
   const [thinking, setThinking] = useState(false);
   const [hops, setHops] = useState(0);
@@ -78,7 +83,12 @@ export function Ember({ lines, label, size = 84, className }: EmberProps) {
       ) : (
         <span className="shrink-0">{picture}</span>
       )}
-      <p className="relative m-0 min-w-0 max-w-88 rounded-[18px] bg-fg px-4 py-3 text-[15px] leading-normal font-medium text-bg before:absolute before:top-[18px] before:-left-1.5 before:size-3 before:rotate-45 before:rounded-[2px] before:bg-fg">
+      <p
+        className={cx(
+          "relative m-0 min-w-0 max-w-88 rounded-[18px] px-4 py-3 text-[15px] leading-normal font-medium before:absolute before:top-[18px] before:-left-1.5 before:size-3 before:rotate-45 before:rounded-[2px]",
+          bubble === "light" ? "bg-led-fg text-led before:bg-led-fg" : "bg-fg text-bg before:bg-fg",
+        )}
+      >
         {thinking && <span aria-hidden>…</span>}
         <span aria-live="polite">{thinking ? "" : line.text}</span>
       </p>

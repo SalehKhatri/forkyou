@@ -1,6 +1,7 @@
 import { BoardPreview, codingNowLabel } from "@/components/landing/board-preview";
 import { HeroStickers } from "@/components/landing/hero-stickers";
 import { InstallCommand } from "@/components/landing/install-command";
+import { TypingDemo } from "@/components/landing/typing-demo";
 import { ButtonLink, LedPanel, OnlineDot } from "@/components/ui";
 import { getLeaderboard, getOnline } from "@/lib/api.server";
 
@@ -63,6 +64,8 @@ export default async function Home() {
         </div>
         <HeroStickers />
       </section>
+
+      <TypingDemo />
 
       <LedPanel id="install" className="flex flex-col gap-8 rounded-panel p-8 sm:p-10">
         <div className="flex flex-wrap items-center justify-between gap-8">
