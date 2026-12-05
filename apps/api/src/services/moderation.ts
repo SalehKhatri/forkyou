@@ -1,6 +1,7 @@
-import { asc, eq, isNotNull } from "drizzle-orm";
+import { asc, isNotNull } from "drizzle-orm";
 import type { Db, Tx } from "../db/client.js";
 import { users } from "../db/schema.js";
+import { usernameIs } from "../db/username.js";
 
 /**
  * Keeps an account off the public leaderboard (ADR 0007). Its owner keeps their dashboard,
@@ -22,7 +23,7 @@ export async function hideFromLeaderboard(
       leaderboardHiddenReason: reason,
       leaderboardHiddenReasonVisible: showReason,
     })
-    .where(eq(users.username, username))
+    .where(usernameIs(username))
     .returning({ id: users.id });
   return rows.length > 0;
 }
@@ -36,7 +37,7 @@ export async function showOnLeaderboard(db: Db | Tx, username: string): Promise<
       leaderboardHiddenReason: null,
       leaderboardHiddenReasonVisible: false,
     })
-    .where(eq(users.username, username))
+    .where(usernameIs(username))
     .returning({ id: users.id });
   return rows.length > 0;
 }

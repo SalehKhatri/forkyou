@@ -276,6 +276,26 @@ export const auditPageSchema = z.object({
 });
 export type AuditPage = z.infer<typeof auditPageSchema>;
 
+/**
+ * GET /v1/staff/users: find accounts by username, ignoring case. Without `q`, the most recently
+ * seen accounts. GitHub usernames are at most 39 characters.
+ */
+export const staffUserSearchSchema = z.object({
+  q: z.string().trim().max(39).default(""),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type StaffUserSearch = z.infer<typeof staffUserSearchSchema>;
+
+/** One account in staff search results: enough to pick the right one. */
+export const staffUserListItemSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+  staffRole: z.enum(STAFF_ROLES).nullable(),
+  hidden: z.boolean(),
+  lastSeenAt: z.iso.datetime().nullable(),
+});
+export type StaffUserListItem = z.infer<typeof staffUserListItemSchema>;
+
 /** GET /v1/staff/users/:username takes the stats range and time zone, but no project filter. */
 export const staffUserQuerySchema = statsQuerySchema.pick({ range: true, tz: true });
 

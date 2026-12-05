@@ -7,12 +7,15 @@ import {
   type StaffMember,
   type StaffRole,
   type StaffUser,
+  type StaffUserListItem,
+  type StaffUserSearch,
   type StatsQuery,
 } from "@forkyou/shared";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "../db/client.js";
 import { adminActions, apiKeys, type User, users } from "../db/schema.js";
+import { likeEscape, usernameIs } from "../db/username.js";
 import type { Env } from "../env.js";
 import { outranks, staffRoleOf } from "../lib/staff.js";
 import { days } from "../lib/time.js";
@@ -34,7 +37,7 @@ async function lockTarget(
   actor: Actor,
   username: string,
 ): Promise<{ ok: true; target: User } | { ok: false; refusal: Refusal }> {
-  const [target] = await tx.select().from(users).where(eq(users.username, username)).for("update");
+  const [target] = await tx.select().from(users).where(usernameIs(username)).for("update");
   if (!target) return { ok: false, refusal: "not_found" };
   if (!outranks(actor.role, staffRoleOf(target, env))) return { ok: false, refusal: "outranked" };
   return { ok: true, target };
@@ -46,6 +49,37 @@ const toMember = (u: User, env: Env): StaffMember => ({
   // Only staff are ever passed in, so the role is never null here.
   role: staffRoleOf(u, env) ?? "moderator",
 });
+
+/**
+ * Finds accounts for staff (ADR 0009), ignoring case: usernames that start with `q` first, then
+ * ones that contain it, each group most recently seen first. Without `q`, the most recently seen
+ * accounts. Any staff member may search, since looking isn't acting.
+ */
+export async function searchUsers(
+  db: Db,
+  env: Env,
+  { q, limit }: StaffUserSearch,
+): Promise<StaffUserListItem[]> {
+  const needle = likeEscape(q.toLowerCase());
+  const name = sql`lower(${users.username})`;
+  const rows = await db
+    .select()
+    .from(users)
+    .where(q ? sql`${name} like ${`%${needle}%`}` : undefined)
+    .orderBy(
+      ...(q ? [sql`${name} like ${`${needle}%`} desc`] : []),
+      sql`${users.lastSeenAt} desc nulls last`,
+      asc(users.username),
+    )
+    .limit(limit);
+  return rows.map((u) => ({
+    username: u.username,
+    avatarUrl: u.avatarUrl,
+    staffRole: staffRoleOf(u, env),
+    hidden: u.leaderboardHiddenAt !== null,
+    lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
+  }));
+}
 
 /** Everyone with a staff role, super admins included, most trusted first. */
 export async function listStaff(db: Db, env: Env): Promise<StaffMember[]> {
@@ -142,7 +176,7 @@ export async function hideAccount(
   return db.transaction(async (tx) => {
     const locked = await lockTarget(tx, env, actor, username);
     if (!locked.ok) return locked;
-    await hideFromLeaderboard(tx, username, reason, now, { showReason });
+    await hideFromLeaderboard(tx, locked.target.username, reason, now, { showReason });
     await tx.insert(adminActions).values({
       createdAt: now,
       actorId: actor.id,
@@ -166,7 +200,7 @@ export async function showAccount(
     const locked = await lockTarget(tx, env, actor, username);
     if (!locked.ok) return locked;
     if (locked.target.leaderboardHiddenAt === null) return { ok: false, refusal: "not_hidden" };
-    await showOnLeaderboard(tx, username);
+    await showOnLeaderboard(tx, locked.target.username);
     await tx.insert(adminActions).values({
       createdAt: now,
       actorId: actor.id,
@@ -253,7 +287,7 @@ export async function lookupUser(
   { range, tz }: Pick<StatsQuery, "range" | "tz">,
   now: Date,
 ): Promise<StaffUser | null> {
-  const [user] = await db.select().from(users).where(eq(users.username, username));
+  const [user] = await db.select().from(users).where(usernameIs(username));
   if (!user) return null;
 
   const window = (n: number) => new Date(now.getTime() - days(n)).toISOString();

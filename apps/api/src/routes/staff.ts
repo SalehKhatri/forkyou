@@ -4,6 +4,7 @@ import {
   reviewDismissSchema,
   staffAppointSchema,
   staffUserQuerySchema,
+  staffUserSearchSchema,
 } from "@forkyou/shared";
 import type { Context } from "hono";
 import { Hono } from "hono";
@@ -26,6 +27,7 @@ import {
   readAudit,
   removeStaff,
   revokeUserKeys,
+  searchUsers,
   showAccount,
 } from "../services/staff.js";
 
@@ -135,6 +137,10 @@ export const staffRoutes = new Hono<AppEnv>()
   )
 
   // ------------------------------------------------------------ accounts
+  .get("/users", requireStaff("review"), validate("query", staffUserSearchSchema), async (c) => {
+    const { db, env } = c.var.deps;
+    return c.json(await searchUsers(db, env, c.req.valid("query")));
+  })
   .get(
     "/users/:username",
     requireStaff("review"),
