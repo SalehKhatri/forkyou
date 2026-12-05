@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, outranks } from "./staff.js";
+import { can, outranks, seesStaff } from "./staff.js";
 
 describe("can", () => {
   it("gives moderators review and leaderboard moderation only", () => {
@@ -42,5 +42,25 @@ describe("outranks", () => {
 
   it("gives non-staff no rank over anyone", () => {
     expect(outranks(null, null)).toBe(false);
+  });
+});
+
+describe("seesStaff", () => {
+  it("shows each role the staff ranked at or below it", () => {
+    expect(seesStaff("super_admin", "super_admin")).toBe(true);
+    expect(seesStaff("admin", "admin")).toBe(true);
+    expect(seesStaff("admin", "moderator")).toBe(true);
+    expect(seesStaff("moderator", "moderator")).toBe(true);
+  });
+
+  it("never shows staff ranked above you, or anything to non-staff", () => {
+    expect(seesStaff("admin", "super_admin")).toBe(false);
+    expect(seesStaff("moderator", "admin")).toBe(false);
+    expect(seesStaff(null, "moderator")).toBe(false);
+  });
+
+  it("lets every staff role see the list, but only super admins manage it", () => {
+    expect(can("moderator", "viewStaff")).toBe(true);
+    expect(can("admin", "manageStaff")).toBe(false);
   });
 });

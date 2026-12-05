@@ -17,7 +17,7 @@ import type { Db, Tx } from "../db/client.js";
 import { adminActions, apiKeys, type User, users } from "../db/schema.js";
 import { likeEscape, usernameIs } from "../db/username.js";
 import type { Env } from "../env.js";
-import { outranks, staffRoleOf } from "../lib/staff.js";
+import { outranks, seesStaff, staffRoleOf } from "../lib/staff.js";
 import { days } from "../lib/time.js";
 import { hideFromLeaderboard, listHiddenFromLeaderboard, showOnLeaderboard } from "./moderation.js";
 import { getUserStats } from "./stats.js";
@@ -81,8 +81,11 @@ export async function searchUsers(
   }));
 }
 
-/** Everyone with a staff role, super admins included, most trusted first. */
-export async function listStaff(db: Db, env: Env): Promise<StaffMember[]> {
+/**
+ * The staff `viewer` may see, most trusted first: everyone ranked at or below them (ADR 0013), so
+ * super admins see everyone and moderators only moderators.
+ */
+export async function listStaff(db: Db, env: Env, viewer: StaffRole): Promise<StaffMember[]> {
   const rows = await db
     .select()
     .from(users)
@@ -97,6 +100,7 @@ export async function listStaff(db: Db, env: Env): Promise<StaffMember[]> {
     .orderBy(asc(users.username));
   return rows
     .map((u) => toMember(u, env))
+    .filter((m) => seesStaff(viewer, m.role))
     .sort((a, b) => STAFF_ROLES.indexOf(b.role) - STAFF_ROLES.indexOf(a.role));
 }
 

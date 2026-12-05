@@ -298,6 +298,55 @@ describe("GET /v1/staff/members", () => {
   });
 });
 
+describe("GET /v1/staff/members for admins and moderators (ADR 0013)", () => {
+  async function team() {
+    const { user: boss } = await createUserWithSession(db, "boss");
+    const admin = await createUserWithSession(db, "grace");
+    const moderator = await createUserWithSession(db, "linus");
+    await createUserWithSession(db, "tove");
+    await setRole("grace", "admin");
+    await setRole("linus", "moderator");
+    await setRole("tove", "moderator");
+    return { app: appWithSuperAdmins(boss.githubId), admin, moderator };
+  }
+
+  it("shows an admin the admins and moderators, but not the super admins", async () => {
+    const { app, admin } = await team();
+
+    const res = await app.request("/v1/staff/members", { headers: admin.cookie });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([
+      { username: "grace", avatarUrl: null, role: "admin" },
+      { username: "linus", avatarUrl: null, role: "moderator" },
+      { username: "tove", avatarUrl: null, role: "moderator" },
+    ]);
+  });
+
+  it("shows a moderator only the moderators", async () => {
+    const { app, moderator } = await team();
+
+    const res = await app.request("/v1/staff/members", { headers: moderator.cookie });
+
+    expect(await res.json()).toEqual([
+      { username: "linus", avatarUrl: null, role: "moderator" },
+      { username: "tove", avatarUrl: null, role: "moderator" },
+    ]);
+  });
+
+  it("still refuses someone who isn't staff", async () => {
+    const { app } = await team();
+    const { cookie } = await createUserWithSession(db, "ada");
+
+    const res = await app.request("/v1/staff/members", { headers: cookie });
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: { code: "forbidden", message: "Your account doesn't have access to this" },
+    });
+  });
+});
+
 describe("audit records and account deletion", () => {
   it("keeps the record but forgets who, when an account is deleted", async () => {
     const { user: boss, cookie } = await createUserWithSession(db, "boss");

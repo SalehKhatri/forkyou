@@ -15,4 +15,4 @@ export function staffRoleOf(
 }
 
 // The capability table lives in packages/shared, so the web app shows exactly what the API allows.
-export { type Capability, can, outranks } from "@forkyou/shared";
+export { type Capability, can, outranks, seesStaff } from "@forkyou/shared";
