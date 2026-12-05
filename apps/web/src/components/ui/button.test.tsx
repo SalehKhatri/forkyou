@@ -31,6 +31,22 @@ describe("Button", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("never submits a form unless it's a submit button", () => {
+    const onSubmit = vi.fn((e: Event) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit as unknown as React.FormEventHandler}>
+        <Button>Change</Button>
+        <Button type="submit">Save</Button>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it("doesn't set aria-busy when it isn't busy", () => {
     render(<Button>Save</Button>);
 

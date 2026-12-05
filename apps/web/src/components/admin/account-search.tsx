@@ -3,15 +3,12 @@
 import type { StaffUserListItem } from "@forkyou/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useId, useState } from "react";
-import { api } from "@/lib/api.client";
+import { type FormEvent, useId, useState } from "react";
 import { cx } from "@/lib/cx";
 import { formatAgo } from "@/lib/format";
 import { Avatar, Card, Notice, Pill } from "../ui";
 import { RolePill } from "./role-pill";
-
-/** How long to wait after the last keystroke before searching. */
-export const SEARCH_DELAY_MS = 250;
+import { useAccountSearch } from "./use-account-search";
 
 type AccountSearchProps = {
   /** The most recently seen accounts, loaded with the page, shown before anything is typed. */
@@ -32,34 +29,8 @@ export function AccountSearch({ recent, selected, now }: AccountSearchProps) {
   const router = useRouter();
   const inputId = useId();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState(recent);
-  const [error, setError] = useState<string | null>(null);
+  const { results, error } = useAccountSearch(query, recent);
   const at = new Date(now);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (!q) {
-      setResults(recent);
-      setError(null);
-      return;
-    }
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      api<StaffUserListItem[]>(`/v1/staff/users?q=${encodeURIComponent(q)}`)
-        .then((found) => {
-          if (cancelled) return;
-          setResults(found);
-          setError(null);
-        })
-        .catch((e: Error) => {
-          if (!cancelled) setError(e.message);
-        });
-    }, SEARCH_DELAY_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [query, recent]);
 
   function openFirst(event: FormEvent) {
     event.preventDefault();
@@ -131,7 +102,7 @@ export function AccountSearch({ recent, selected, now }: AccountSearchProps) {
                   <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
                     {u.username}
                   </span>
-                  {u.staffRole && <RolePill role={u.staffRole} />}
+                  {u.staffRole && <RolePill staffRole={u.staffRole} />}
                   {u.hidden && <Pill tone="danger">Hidden</Pill>}
                   <span className="hidden w-36 text-right text-[13px] text-muted sm:block">
                     {u.lastSeenAt ? `seen ${formatAgo(u.lastSeenAt, at)}` : "never seen"}

@@ -68,6 +68,14 @@ key with curl:
 curl -H "Authorization: Bearer fy_…" http://localhost:4000/v1/me
 ```
 
+To see the staff pages (`/admin`) as the demo user, make it a super admin: its GitHub id is
+`9000001`. Add this to `apps/api/.env` and restart `pnpm dev`; the "Staff" link appears in the
+header. Everyone else gets a 404 there.
+
+```bash
+SUPER_ADMIN_GITHUB_IDS=9000001
+```
+
 ## Everyday commands
 
 | Command                                           | Notes                                                         |

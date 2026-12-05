@@ -2,7 +2,8 @@
 import type { StaffUserListItem } from "@forkyou/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AccountSearch, SEARCH_DELAY_MS } from "./account-search";
+import { AccountSearch } from "./account-search";
+import { SEARCH_DELAY_MS } from "./use-account-search";
 
 const { api, push } = vi.hoisted(() => ({ api: vi.fn(), push: vi.fn() }));
 vi.mock("@/lib/api.client", () => ({ api }));

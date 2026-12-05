@@ -62,7 +62,7 @@ export function AccountCard({ user, me, now }: AccountCardProps) {
             className="flex flex-wrap items-center gap-2.5 font-display text-[22px] font-extrabold tracking-[-0.02em]"
           >
             {user.username}
-            {user.staffRole && <RolePill role={user.staffRole} />}
+            {user.staffRole && <RolePill staffRole={user.staffRole} />}
           </h2>
           <span className="text-[13px] text-muted">
             {user.name ? `${user.name} · ` : ""}joined {formatDate(user.createdAt)} · last seen{" "}
