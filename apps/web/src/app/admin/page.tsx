@@ -1,9 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AccountCard } from "@/components/admin/account-card";
+import { AccountSearch } from "@/components/admin/account-search";
 import { Overview } from "@/components/admin/overview";
+import { ReviewQueue } from "@/components/admin/review-queue";
 import { RolePill } from "@/components/admin/role-pill";
-import { getMe, getStaffOverview } from "@/lib/api.server";
+import { Card } from "@/components/ui";
+import {
+  getMe,
+  getRecentStaffUsers,
+  getReviewQueue,
+  getStaffOverview,
+  getStaffUser,
+} from "@/lib/api.server";
 import { cx } from "@/lib/cx";
 import { pickTab, tabsFor } from "@/lib/staff-tabs";
 
@@ -16,12 +26,22 @@ export const metadata: Metadata = { title: "Staff", robots: { index: false } };
 export default async function StaffPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; user?: string }>;
 }) {
+  const params = await searchParams;
   const me = await getMe();
   const role = me?.staffRole ?? null;
-  const tab = pickTab(role, (await searchParams).tab);
+  const tab = pickTab(role, params.tab);
   if (!me || !role || !tab) notFound();
+  // The queue's length goes on its tab, so it's read on every staff page (cached for a minute).
+  const queue = await getReviewQueue();
+  const lookup = tab.id === "accounts" ? (params.user ?? "").trim() : "";
+  const [account, recent] =
+    tab.id === "accounts"
+      ? await Promise.all([lookup ? getStaffUser(lookup) : null, getRecentStaffUsers()])
+      : [null, []];
+  // One clock for the render, so "seen 5 minutes ago" matches when the page hydrates.
+  const now = new Date().toISOString();
 
   return (
     <div className="flex flex-col gap-6 pt-3">
@@ -56,11 +76,41 @@ export default async function StaffPage({
             )}
           >
             {t.label}
+            {t.id === "review" && (
+              <span
+                className={cx(
+                  "ml-2 inline-grid h-5.5 min-w-5.5 place-items-center rounded-full px-1.5 text-xs font-bold",
+                  queue.length > 0 ? "bg-win text-win-fg" : "bg-surface-2 text-fg/80",
+                )}
+              >
+                {queue.length}
+                <span className="sr-only"> waiting</span>
+              </span>
+            )}
           </Link>
         ))}
       </nav>
 
       {tab.id === "overview" && <Overview data={await getStaffOverview()} />}
+      {tab.id === "review" && <ReviewQueue entries={queue} />}
+      {tab.id === "accounts" && (
+        <div className="flex flex-col gap-4">
+          <AccountSearch recent={recent} selected={account?.username ?? null} now={now} />
+          {lookup &&
+            (account ? (
+              <AccountCard
+                key={account.username}
+                user={account}
+                me={{ username: me.username, role }}
+                now={now}
+              />
+            ) : (
+              <Card role="status" className="text-[15px]">
+                No account called <strong>{lookup}</strong>.
+              </Card>
+            ))}
+        </div>
+      )}
     </div>
   );
 }

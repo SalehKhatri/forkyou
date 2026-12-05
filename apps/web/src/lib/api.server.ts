@@ -5,7 +5,10 @@ import type {
   LeaderboardResponse,
   MeResponse,
   OnlineUser,
+  ReviewQueueEntry,
   StaffOverview,
+  StaffUser,
+  StaffUserListItem,
 } from "@forkyou/shared";
 import { cookies } from "next/headers";
 
@@ -58,4 +61,26 @@ export async function getStaffOverview(): Promise<StaffOverview> {
   const res = await apiFetch("/v1/staff/overview");
   if (!res.ok) throw new Error(`staff overview: ${res.status}`);
   return (await res.json()) as StaffOverview;
+}
+
+/** Flagged accounts, most time this week first. Cached for a minute by the API. */
+export async function getReviewQueue(): Promise<ReviewQueueEntry[]> {
+  const res = await apiFetch("/v1/staff/review-queue");
+  if (!res.ok) throw new Error(`review queue: ${res.status}`);
+  return (await res.json()) as ReviewQueueEntry[];
+}
+
+/** One account for review, with 30 days of stats in UTC; null when there's no such account. */
+export async function getStaffUser(username: string): Promise<StaffUser | null> {
+  const res = await apiFetch(`/v1/staff/users/${encodeURIComponent(username)}?range=30d&tz=UTC`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`staff user: ${res.status}`);
+  return (await res.json()) as StaffUser;
+}
+
+/** The most recently seen accounts, for the staff Accounts tab before anything is typed. */
+export async function getRecentStaffUsers(): Promise<StaffUserListItem[]> {
+  const res = await apiFetch("/v1/staff/users");
+  if (!res.ok) throw new Error(`staff users: ${res.status}`);
+  return (await res.json()) as StaffUserListItem[];
 }
