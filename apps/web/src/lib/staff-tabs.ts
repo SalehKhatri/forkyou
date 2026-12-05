@@ -6,7 +6,11 @@ export type StaffTab = { id: string; label: string; capability: Capability };
  * The staff page's tabs, in order, each with the capability it needs (ADR 0009). Only tabs that
  * are built are listed, so no tab ever opens onto nothing.
  */
-export const STAFF_TABS: StaffTab[] = [{ id: "overview", label: "Overview", capability: "review" }];
+export const STAFF_TABS: StaffTab[] = [
+  { id: "overview", label: "Overview", capability: "review" },
+  { id: "review", label: "Review queue", capability: "review" },
+  { id: "accounts", label: "Accounts", capability: "review" },
+];
 
 /** The tabs a role may see: exactly what the API lets it read. */
 export function tabsFor(role: StaffRole | null): StaffTab[] {

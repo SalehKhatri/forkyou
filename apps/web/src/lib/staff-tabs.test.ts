@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { pickTab, ROLE_LABEL, tabsFor } from "./staff-tabs";
 
 describe("tabsFor", () => {
-  it("gives every staff role the overview", () => {
-    expect(tabsFor("moderator").map((t) => t.id)).toEqual(["overview"]);
-    expect(tabsFor("admin").map((t) => t.id)).toEqual(["overview"]);
-    expect(tabsFor("super_admin").map((t) => t.id)).toEqual(["overview"]);
+  it("gives every staff role the overview, the review queue and accounts", () => {
+    const all = ["overview", "review", "accounts"];
+    expect(tabsFor("moderator").map((t) => t.id)).toEqual(all);
+    expect(tabsFor("admin").map((t) => t.id)).toEqual(all);
+    expect(tabsFor("super_admin").map((t) => t.id)).toEqual(all);
   });
 
   it("gives someone who isn't staff nothing", () => {
@@ -15,7 +16,7 @@ describe("tabsFor", () => {
 
 describe("pickTab", () => {
   it("opens the tab asked for", () => {
-    expect(pickTab("admin", "overview")?.id).toBe("overview");
+    expect(pickTab("admin", "accounts")?.id).toBe("accounts");
   });
 
   it("falls back to the first tab for a missing or unknown one", () => {
