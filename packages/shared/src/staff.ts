@@ -14,6 +14,8 @@ const CAPABILITIES = {
   revokeKeys: "admin",
   /** Read the audit log. */
   readAudit: "admin",
+  /** See the staff ranked at or below you (ADR 0013). */
+  viewStaff: "moderator",
   /** Appoint or remove admins and moderators. */
   manageStaff: "super_admin",
 } as const satisfies Record<string, StaffRole>;
@@ -29,4 +31,9 @@ export function can(role: StaffRole | null, capability: Capability): boolean {
 /** Staff may only act on accounts ranked strictly below them, so never on themselves or peers. */
 export function outranks(actor: StaffRole | null, target: StaffRole | null): boolean {
   return actor !== null && rank(actor) > rank(target);
+}
+
+/** Whether `viewer` sees `member` in the staff list: members ranked at or below them (ADR 0013). */
+export function seesStaff(viewer: StaffRole | null, member: StaffRole): boolean {
+  return viewer !== null && rank(member) <= rank(viewer);
 }

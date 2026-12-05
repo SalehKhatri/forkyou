@@ -57,8 +57,9 @@ function refused(refusal: Refusal): never {
 export const staffRoutes = new Hono<AppEnv>()
   .use(requireAuth("session"))
 
-  .get("/members", requireStaff("manageStaff"), async (c) =>
-    c.json(await listStaff(c.var.deps.db, c.var.deps.env)),
+  // Every staff member sees the staff at or below their rank (ADR 0013); managing stays below.
+  .get("/members", requireStaff("viewStaff"), async (c) =>
+    c.json(await listStaff(c.var.deps.db, c.var.deps.env, actor(c).role)),
   )
   .put(
     "/members/:username",
