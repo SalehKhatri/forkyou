@@ -68,9 +68,10 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Auth: `requireAuth("apiKey")` for editor endpoints, `requireAuth("session")` for web-only
   endpoints, both when either is fine. API keys must never be able to create API keys.
 - Staff: staff endpoints use `requireStaff(capability)` (`src/middleware/staff.ts`). Roles and
-  capabilities are fixed in `src/lib/staff.ts` (ADR 0009). Every staff action writes an
-  `admin_actions` row in the same transaction, and an action on another user locks them first
-  (`lockTarget`) so the rank check can't race.
+  capabilities are fixed in `packages/shared/src/staff.ts` (ADR 0009), so the web's staff pages show
+  exactly what the API allows; `src/lib/staff.ts` adds the super admins from the config. Every staff
+  action writes an `admin_actions` row in the same transaction, and an action on another user locks
+  them first (`lockTarget`) so the rank check can't race.
 - Secrets: store only SHA-256 hashes of tokens and keys (`src/lib/crypto.ts`). Plaintext API keys
   are returned once, at creation.
 - No CORS. Browsers reach the API only via the web app's `/api` rewrite. Don't add CORS

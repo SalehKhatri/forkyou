@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatAgo, formatDate, formatDuration, formatMonthYear, percent } from "./format";
+import {
+  formatAgo,
+  formatDate,
+  formatDuration,
+  formatHours,
+  formatMonthYear,
+  percent,
+} from "./format";
 
 describe("formatDuration", () => {
   it.each([
@@ -53,5 +60,17 @@ describe("formatAgo", () => {
 
   it("treats a time in the future as just now", () => {
     expect(formatAgo("2026-12-03T12:05:00Z", now)).toBe("just now");
+  });
+});
+
+describe("formatHours", () => {
+  it("rounds big totals to whole hours with separators", () => {
+    expect(formatHours(1842 * 3600)).toBe("1,842h");
+    expect(formatHours(10 * 3600 + 20 * 60)).toBe("10h");
+  });
+
+  it("keeps the minutes under 10 hours, so small totals stay distinct", () => {
+    expect(formatHours(6300)).toBe("1h 45m");
+    expect(formatHours(45 * 60)).toBe("45m");
   });
 });

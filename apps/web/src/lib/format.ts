@@ -6,6 +6,15 @@ export function formatDuration(totalSeconds: number): string {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
+/**
+ * Big totals in whole hours, as the staff overview shows them: 3600 * 1842 -> "1,842h". Under 10
+ * hours it keeps the minutes ("1h 45m"), so small totals that differ don't all read "2h".
+ */
+export function formatHours(totalSeconds: number): string {
+  if (totalSeconds < 10 * 3600) return formatDuration(totalSeconds);
+  return `${Math.round(totalSeconds / 3600).toLocaleString("en-GB")}h`;
+}
+
 /** Share of `part` in `total` as a whole percentage, safe for total = 0. */
 export function percent(part: number, total: number): number {
   return total > 0 ? Math.round((part / total) * 100) : 0;

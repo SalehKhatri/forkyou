@@ -10,6 +10,8 @@ export async function SiteHeader({ theme }: { theme: Theme }) {
   const me = await getMe();
   const links: NavLink[] = [{ href: "/leaderboard", label: "Leaderboard" }];
   if (me) links.push({ href: "/dashboard", label: "Profile" });
+  // Only staff see the link; everyone else gets a 404 at /admin, not a hint it exists.
+  if (me?.staffRole) links.push({ href: "/admin", label: "Staff" });
 
   return (
     <header className="border-b border-border">
