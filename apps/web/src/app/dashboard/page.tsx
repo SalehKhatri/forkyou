@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { HiddenNotice } from "@/components/hidden-notice";
 import { Profile } from "@/components/profile/profile";
 import { ButtonLink, Notice } from "@/components/ui";
 import { getApiKeys, getLeaderboard, getMe } from "@/lib/api.server";
@@ -27,21 +28,7 @@ export default async function ProfilePage() {
 
   return (
     <div className="flex flex-col gap-5.5 pt-3">
-      {me.leaderboardHidden && (
-        <Notice title="You're hidden from the leaderboard.">
-          Your activity looked unusual, so your account isn't shown on the public leaderboard. Your
-          stats below are unaffected and keep updating. If you think this is a mistake, email{" "}
-          <a className="underline underline-offset-2" href="mailto:saleh@forkyou.dev">
-            saleh@forkyou.dev
-          </a>
-          .
-          {me.leaderboardHiddenReason && (
-            <span className="mt-1 block">
-              <strong className="font-semibold">Reason:</strong> {me.leaderboardHiddenReason}
-            </span>
-          )}
-        </Notice>
-      )}
+      {me.leaderboardHidden && <HiddenNotice reason={me.leaderboardHiddenReason} />}
       {keys.length === 0 && (
         <Notice title="Connect your editor">
           <span className="flex flex-wrap items-center justify-between gap-3">
