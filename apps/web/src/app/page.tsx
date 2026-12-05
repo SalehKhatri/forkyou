@@ -1,4 +1,4 @@
-import { BoardPreview, codingNowLabel } from "@/components/landing/board-preview";
+import { Board } from "@/components/board/board";
 import { Earn } from "@/components/landing/earn";
 import { HeroStickers } from "@/components/landing/hero-stickers";
 import { InstallCommand } from "@/components/landing/install-command";
@@ -6,14 +6,16 @@ import { TypingDemo } from "@/components/landing/typing-demo";
 import { Week } from "@/components/landing/week";
 import { WhatWeCount } from "@/components/landing/what-we-count";
 import { ButtonLink, LedPanel, OnlineDot } from "@/components/ui";
-import { getLeaderboard, getOnline } from "@/lib/api.server";
+import { getLeaderboard, getMe, getOnline } from "@/lib/api.server";
+import { codingNowLabel } from "@/lib/board";
 
 const REPO = "https://github.com/SalehKhatri/forkyou";
 
 export default async function Home() {
-  const [online, board] = await Promise.all([
+  const [online, board, me] = await Promise.all([
     getOnline(),
     getLeaderboard("week").catch(() => ({ range: "week" as const, entries: [] })),
+    getMe(),
   ]);
   const codingNow = codingNowLabel(online.count);
 
@@ -62,7 +64,22 @@ export default async function Home() {
             className="sticker ember-breathe absolute -top-16 left-8 z-10"
           />
           <section aria-labelledby="board-preview">
-            <BoardPreview entries={board.entries} />
+            {/* The real board, top five, so the preview always looks like the board. */}
+            <Board
+              entries={board.entries.slice(0, 5)}
+              you={me && !me.leaderboardHidden ? me.username : undefined}
+              label="This week's top five"
+              headers={false}
+              peek={false}
+              controls={
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 id="board-preview" className="font-pixel text-xl glow-accent">
+                    THIS WEEK
+                  </h2>
+                  <span className="font-mono text-xs text-led-fg/70">last 7 days, live</span>
+                </div>
+              }
+            />
           </section>
         </div>
         <HeroStickers />

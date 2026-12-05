@@ -144,3 +144,9 @@ export function offBoardNote(entries: LeaderboardEntry[]): string {
   if (!last || entries.length < 100) return "Code a little and you're on it.";
   return `#100 has ${formatDuration(last.totalSeconds)}. Get past that and you're on it.`;
 }
+
+/** "37 people coding right now"; nothing when nobody is, so the landing page never says "0". */
+export function codingNowLabel(count: number): string | null {
+  if (count <= 0) return null;
+  return `${count} ${count === 1 ? "person" : "people"} coding right now`;
+}

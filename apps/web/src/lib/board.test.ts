@@ -1,6 +1,6 @@
 import type { LeaderboardEntry } from "@forkyou/shared";
 import { describe, expect, it } from "vitest";
-import { behindNote, findSpot, offBoardNote, spotLines } from "./board";
+import { behindNote, codingNowLabel, findSpot, offBoardNote, spotLines } from "./board";
 
 const M = 60;
 
@@ -121,5 +121,16 @@ describe("offBoardNote", () => {
 
   it("just asks for some coding while there's room", () => {
     expect(offBoardNote(board(40))).toBe("Code a little and you're on it.");
+  });
+});
+
+describe("codingNowLabel", () => {
+  it("counts people coding right now", () => {
+    expect(codingNowLabel(37)).toBe("37 people coding right now");
+    expect(codingNowLabel(1)).toBe("1 person coding right now");
+  });
+
+  it("says nothing when nobody is", () => {
+    expect(codingNowLabel(0)).toBeNull();
   });
 });

@@ -48,6 +48,17 @@ describe("Board", () => {
     expect(screen.getAllByText("YOU")).toHaveLength(1);
   });
 
+  it("has Ember peek over your row, unless turned off", () => {
+    const { container, rerender } = render(
+      <Board entries={SAMPLE_BOARD} you="you" label="Leaderboard" />,
+    );
+    expect(container.querySelector('#me img[src="/brand/ember-happy.svg"]')).not.toBeNull();
+
+    rerender(<Board entries={SAMPLE_BOARD} you="you" label="Leaderboard" peek={false} />);
+    expect(container.querySelector('#me img[src="/brand/ember-happy.svg"]')).toBeNull();
+    expect(container.querySelector("#me")?.textContent).toContain("YOU");
+  });
+
   it("says so when the board is empty", () => {
     render(<Board entries={[]} label="Leaderboard" />);
 

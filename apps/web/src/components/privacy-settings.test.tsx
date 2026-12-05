@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import type { MeResponse } from "@forkyou/shared";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { LeaderboardEntry, MeResponse } from "@forkyou/shared";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PrivacySettings } from "./privacy-settings";
 
@@ -20,6 +20,19 @@ const ME: MeResponse = {
   createdAt: "2026-03-01T00:00:00.000Z",
 };
 
+/** ada's row on this week's board. */
+const ENTRY: LeaderboardEntry = {
+  rank: 4,
+  username: "ada",
+  avatarUrl: null,
+  totalSeconds: 18 * 3600 + 2 * 60,
+  topLanguage: "rust",
+  online: false,
+};
+
+/** The "Coding right now" line in the preview, or null when it isn't shown. */
+const codingNowLine = () => screen.queryByText("In “Coding right now”")?.nextElementSibling ?? null;
+
 afterEach(() => {
   cleanup();
   api.mockReset();
@@ -31,7 +44,7 @@ const language = () => screen.getByRole("switch", { name: "Show what I'm coding 
 describe("PrivacySettings", () => {
   it("saves a switch as soon as it's flipped", async () => {
     api.mockResolvedValueOnce(undefined);
-    render(<PrivacySettings me={ME} />);
+    render(<PrivacySettings me={ME} entry={ENTRY} />);
 
     await act(async () => {
       fireEvent.click(language());
@@ -46,7 +59,7 @@ describe("PrivacySettings", () => {
 
   it("turns the language switch off and disables it when you hide your online status", async () => {
     api.mockResolvedValueOnce(undefined);
-    render(<PrivacySettings me={ME} />);
+    render(<PrivacySettings me={ME} entry={ENTRY} />);
 
     await act(async () => {
       fireEvent.click(online());
@@ -55,27 +68,47 @@ describe("PrivacySettings", () => {
     expect(language().getAttribute("aria-checked")).toBe("false");
     expect(language().hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("img", { name: "Coding now" })).toBeNull();
-    expect(screen.queryByRole("img", { name: "TypeScript" })).toBeNull();
+    expect(codingNowLine()).toBeNull();
   });
 
-  it("previews your name, the online dot and a language when both switches are on", () => {
-    render(<PrivacySettings me={ME} />);
+  it("previews your real board row, with the dot, and your language while coding", () => {
+    render(<PrivacySettings me={ME} entry={ENTRY} />);
 
-    expect(screen.getByText("ada")).toBeDefined();
-    expect(screen.getByRole("img", { name: "Coding now" })).toBeDefined();
-    expect(screen.getByRole("img", { name: "TypeScript" })).toBeDefined();
+    const row = document.querySelector("[class*='led-matrix']") as HTMLElement;
+    expect(row.textContent).toContain("Rank 04");
+    expect(row.textContent).toContain("18h 2m");
+    expect(within(row).getByRole("img", { name: "Coding now" })).toBeDefined();
+    expect(codingNowLine()?.textContent).toContain("Rust");
   });
 
-  it("previews the online dot without a language when only that switch is on", () => {
-    render(<PrivacySettings me={{ ...ME, showLanguage: false }} />);
+  it("keeps your top language on the board but not while coding when only the dot is on", () => {
+    render(<PrivacySettings me={{ ...ME, showLanguage: false }} entry={ENTRY} />);
 
-    expect(screen.getByRole("img", { name: "Coding now" })).toBeDefined();
-    expect(screen.queryByRole("img", { name: "TypeScript" })).toBeNull();
+    const row = document.querySelector("[class*='led-matrix']") as HTMLElement;
+    expect(row.textContent).toContain("Rust");
+    expect(codingNowLine()?.textContent).toContain("ada");
+    expect(codingNowLine()?.textContent).not.toContain("Rust");
+  });
+
+  it("leaves out the dot and the coding line when you hide your online status", () => {
+    render(<PrivacySettings me={{ ...ME, showPresence: false }} entry={ENTRY} />);
+
+    expect(screen.queryByRole("img", { name: "Coding now" })).toBeNull();
+    expect(codingNowLine()).toBeNull();
+  });
+
+  it("shows no rank or time, never made-up ones, when you're not on the board", () => {
+    render(<PrivacySettings me={ME} entry={null} />);
+
+    const row = document.querySelector("[class*='led-matrix']") as HTMLElement;
+    expect(row.textContent).toContain("ada");
+    expect(row.textContent).not.toContain("Rank");
+    expect(row.textContent).not.toMatch(/\d+m/);
   });
 
   it("puts the switch back and says why when saving fails", async () => {
     api.mockRejectedValueOnce(new Error("Your session has expired. Sign in again."));
-    render(<PrivacySettings me={ME} />);
+    render(<PrivacySettings me={ME} entry={ENTRY} />);
 
     await act(async () => {
       fireEvent.click(online());

@@ -6,7 +6,7 @@ import { SectionNav } from "@/components/section-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar, ButtonLink, Card, Notice } from "@/components/ui";
 import { YourData } from "@/components/your-data";
-import { getApiKeys, getMe } from "@/lib/api.server";
+import { getApiKeys, getLeaderboard, getMe } from "@/lib/api.server";
 import { formatMonthYear } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -21,7 +21,12 @@ const SECTIONS = [
 export default async function SettingsPage() {
   const me = await getMe();
   if (!me) redirect("/login");
-  const keys = await getApiKeys();
+  const [keys, board] = await Promise.all([
+    getApiKeys(),
+    getLeaderboard("week").catch(() => ({ range: "week" as const, entries: [] })),
+  ]);
+  // Your real row for the privacy preview; hidden accounts aren't on the board.
+  const entry = board.entries.find((e) => e.username === me.username) ?? null;
   // One clock for the whole render, so "used 4 minutes ago" matches when the page hydrates.
   const now = new Date().toISOString();
 
@@ -75,7 +80,7 @@ export default async function SettingsPage() {
         </Card>
 
         <ApiKeys initial={keys} now={now} />
-        <PrivacySettings me={me} />
+        <PrivacySettings me={me} entry={entry} />
         <YourData username={me.username} />
       </div>
     </div>
