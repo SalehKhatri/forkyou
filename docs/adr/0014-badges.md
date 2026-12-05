@@ -16,24 +16,25 @@ but nothing keeps it.
 
 ## Decision
 
-**Fourteen badges in three families,** defined once in `packages/shared` (id, family, name, rule,
-threshold) so the API and the web agree:
+**Fourteen badges in three families,** as designed on the brand board (round 9, "Every tier tells
+a story"), defined once in `packages/shared` (id, family, name, rule, threshold) so the API and the
+web agree:
 
-| Family  | Badge         | Earned when                                                        |
-| ------- | ------------- | ------------------------------------------------------------------ |
-| Streak  | Spark         | your longest streak reaches 3 days                                 |
-|         | Kindling      | … 7 days                                                           |
-|         | Bonfire       | … 30 days                                                          |
-|         | Centurion     | … 100 days                                                         |
-|         | Eternal       | … 365 days                                                         |
-| Hours   | Seedling      | 1 hour coded, all time                                             |
-|         | Branching out | 10 hours                                                           |
-|         | Deep roots    | 100 hours                                                          |
-|         | Evergreen     | 1,000 hours                                                        |
-| Moments | Night owl     | 30 minutes or more coded between 23:00 and 04:00 in your time zone |
-|         | Early bird    | 30 minutes or more coded between 05:00 and 07:00 in your time zone |
-|         | Polyglot      | 30 minutes or more in each of 5 languages within the last 7 days   |
-|         | Top 10        | in the 7-day leaderboard's top 10 when it refreshes                |
+| Family  | Badge         | Earned when                                                                           |
+| ------- | ------------- | ------------------------------------------------------------------------------------- |
+| Streak  | Spark         | your longest streak reaches 3 days                                                    |
+|         | Kindling      | … 7 days                                                                              |
+|         | Bonfire       | … 30 days                                                                             |
+|         | Centurion     | … 100 days                                                                            |
+|         | Eternal       | … 365 days                                                                            |
+| Hours   | Seedling      | 1 hour coded, all time                                                                |
+|         | Branching out | 10 hours                                                                              |
+|         | Deep roots    | 100 hours                                                                             |
+|         | Evergreen     | 1,000 hours                                                                           |
+| Moments | Night owl     | an hour or more coded between 00:00 and 05:00 in your time zone, in one night         |
+|         | Early bird    | an hour or more coded between 05:00 and 07:00 in your time zone, in one morning       |
+|         | Polyglot      | 5 languages, each with any counted time, in one calendar week (Monday to Sunday, UTC) |
+|         | Top 10        | finishing a calendar week (Monday to Sunday, UTC) in the top 10                       |
 
 Streaks are local calendar days, as on the profile, and use the longest streak, so a badge earned
 on a run that later broke is still earned. Every rule uses the same counted time as the rest of
@@ -50,8 +51,10 @@ new badge once ("You earned Bonfire!", with Ember) and then stop.
   from the `daily_stats` rollup and the new sessions. It's idempotent (insert if missing), runs
   after the upload's transaction, and never fails the upload: a missed check is caught on the next
   one or by the backfill.
-- Top 10 is awarded when the 7-day leaderboard refreshes, to the ten people on it. Hidden accounts
-  aren't on the board, so they can't earn it.
+- Top 10 is awarded once a calendar week is over: the first leaderboard refresh after Monday 00:00
+  UTC ranks the week that just ended from the `daily_stats` rollup and awards its top 10. The
+  result lives in `user_badges`, so no snapshot table is needed (ADR 0006). Hidden accounts aren't
+  ranked, so they can't earn it.
 - `db:award-badges` backfills everyone from their history. It runs once at launch, so nobody starts
   at zero, and is safe to run again.
 
@@ -79,9 +82,9 @@ then judged in the zone known at the time, which is what "your local time" means
   data export.
 - New stored data: your time zone and your badges. `docs/extensions.md` → Privacy, the landing
   page's "Who sees what" table and the export description gain lines for them in the same change.
-- Seven badges need artwork in the existing sticker style (Eternal, Seedling, Deep roots,
-  Evergreen, Early bird, Polyglot, Top 10). They're designed on the brand board first, then
-  exported to `apps/web/public/brand/` and listed in `docs/brand.md`.
+- The artwork comes from the brand board's round 9: the seven new badges are exported to
+  `apps/web/public/brand/`, and the six already there are brought up to their round 9 versions,
+  all listed in `docs/brand.md`.
 - The check after each upload adds work to the busiest endpoint. It reads the rollup, not raw
   sessions, apart from the new sessions for the time-of-day rules; measure it with the load test and
   record it in `docs/performance.md` before launch.
