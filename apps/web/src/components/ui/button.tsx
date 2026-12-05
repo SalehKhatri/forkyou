@@ -35,7 +35,12 @@ type ButtonProps = ComponentProps<"button"> & {
   busy?: boolean;
 };
 
+/**
+ * A button. It's `type="button"` unless you say otherwise, so one inside a form never submits it
+ * by accident; give the form's own submit button `type="submit"`.
+ */
 export function Button({
+  type = "button",
   variant = "secondary",
   size = "md",
   busy = false,
@@ -46,6 +51,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
+      type={type}
       className={cx(buttonClass(variant, size), className)}
       disabled={disabled || busy}
       aria-busy={busy || undefined}

@@ -1,11 +1,14 @@
 import "server-only";
 import type {
   ApiKey,
+  AuditPage,
+  HiddenAccount,
   LeaderboardRange,
   LeaderboardResponse,
   MeResponse,
   OnlineUser,
   ReviewQueueEntry,
+  StaffMember,
   StaffOverview,
   StaffUser,
   StaffUserListItem,
@@ -83,4 +86,25 @@ export async function getRecentStaffUsers(): Promise<StaffUserListItem[]> {
   const res = await apiFetch("/v1/staff/users");
   if (!res.ok) throw new Error(`staff users: ${res.status}`);
   return (await res.json()) as StaffUserListItem[];
+}
+
+/** Accounts hidden from the board, oldest first. */
+export async function getHiddenAccounts(): Promise<HiddenAccount[]> {
+  const res = await apiFetch("/v1/staff/leaderboard-hidden");
+  if (!res.ok) throw new Error(`hidden accounts: ${res.status}`);
+  return (await res.json()) as HiddenAccount[];
+}
+
+/** The newest page of the audit log (admins and up). */
+export async function getAuditPage(): Promise<AuditPage> {
+  const res = await apiFetch("/v1/staff/audit?limit=50");
+  if (!res.ok) throw new Error(`audit log: ${res.status}`);
+  return (await res.json()) as AuditPage;
+}
+
+/** The staff ranked at or below you, most trusted first (ADR 0013). */
+export async function getStaffMembers(): Promise<StaffMember[]> {
+  const res = await apiFetch("/v1/staff/members");
+  if (!res.ok) throw new Error(`staff members: ${res.status}`);
+  return (await res.json()) as StaffMember[];
 }

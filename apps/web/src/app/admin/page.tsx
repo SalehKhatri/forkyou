@@ -1,16 +1,23 @@
+import { can } from "@forkyou/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AccountCard } from "@/components/admin/account-card";
 import { AccountSearch } from "@/components/admin/account-search";
+import { AuditLog } from "@/components/admin/audit-log";
+import { HiddenList } from "@/components/admin/hidden-list";
 import { Overview } from "@/components/admin/overview";
 import { ReviewQueue } from "@/components/admin/review-queue";
 import { RolePill } from "@/components/admin/role-pill";
+import { StaffMembers } from "@/components/admin/staff-members";
 import { Card } from "@/components/ui";
 import {
+  getAuditPage,
+  getHiddenAccounts,
   getMe,
   getRecentStaffUsers,
   getReviewQueue,
+  getStaffMembers,
   getStaffOverview,
   getStaffUser,
 } from "@/lib/api.server";
@@ -52,7 +59,7 @@ export default async function StaffPage({
           </h1>
           <p className="m-0 flex flex-wrap items-center gap-2 text-base text-muted">
             Signed in as <strong className="font-semibold text-fg">{me.username}</strong>
-            <RolePill role={role} />
+            <RolePill staffRole={role} />
             You can act on accounts ranked below you.
           </p>
         </div>
@@ -93,6 +100,15 @@ export default async function StaffPage({
 
       {tab.id === "overview" && <Overview data={await getStaffOverview()} />}
       {tab.id === "review" && <ReviewQueue entries={queue} />}
+      {tab.id === "hidden" && <HiddenList accounts={await getHiddenAccounts()} />}
+      {tab.id === "audit" && <AuditLog first={await getAuditPage()} now={now} />}
+      {tab.id === "staff" && (
+        <StaffMembers
+          members={await getStaffMembers()}
+          canManage={can(role, "manageStaff")}
+          now={now}
+        />
+      )}
       {tab.id === "accounts" && (
         <div className="flex flex-col gap-4">
           <AccountSearch recent={recent} selected={account?.username ?? null} now={now} />

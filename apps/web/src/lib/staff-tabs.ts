@@ -10,6 +10,9 @@ export const STAFF_TABS: StaffTab[] = [
   { id: "overview", label: "Overview", capability: "review" },
   { id: "review", label: "Review queue", capability: "review" },
   { id: "accounts", label: "Accounts", capability: "review" },
+  { id: "hidden", label: "Hidden", capability: "review" },
+  { id: "audit", label: "Audit log", capability: "readAudit" },
+  { id: "staff", label: "Staff", capability: "viewStaff" },
 ];
 
 /** The tabs a role may see: exactly what the API lets it read. */
