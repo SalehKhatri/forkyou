@@ -5,6 +5,7 @@ import {
   presenceInputSchema,
   sessionBatchSchema,
   sessionInputSchema,
+  staffUserSearchSchema,
   statsResponseSchema,
 } from "./schemas.js";
 
@@ -111,5 +112,24 @@ describe("statsResponseSchema", () => {
     const short = Array.from({ length: 7 }, () => Array(23).fill(0));
 
     expect(statsResponseSchema.safeParse({ ...base, heatmap: short }).success).toBe(false);
+  });
+});
+
+describe("staffUserSearchSchema", () => {
+  it("defaults to no query and 20 results", () => {
+    expect(staffUserSearchSchema.parse({})).toEqual({ q: "", limit: 20 });
+  });
+
+  it("trims the query and reads the limit from a query string", () => {
+    expect(staffUserSearchSchema.parse({ q: "  rook ", limit: "5" })).toEqual({
+      q: "rook",
+      limit: 5,
+    });
+  });
+
+  it("refuses limits outside 1 to 50 and names longer than GitHub allows", () => {
+    expect(staffUserSearchSchema.safeParse({ limit: "0" }).success).toBe(false);
+    expect(staffUserSearchSchema.safeParse({ limit: "51" }).success).toBe(false);
+    expect(staffUserSearchSchema.safeParse({ q: "x".repeat(40) }).success).toBe(false);
   });
 });

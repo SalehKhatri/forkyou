@@ -302,6 +302,23 @@ against a fixed busy loop (headless Chrome's 8× setting gave 4× here).
   server doesn't know the time zone. [#88](https://github.com/SalehKhatri/forkyou/issues/88) would
   remove that round trip; #89, #90 and #91 are smaller savings.
 
+## 2026-12-05 · Staff account search and case-insensitive usernames
+
+`GET /v1/staff/users` searches usernames ignoring case, and every staff route now matches
+`:username` with `lower(username) = lower($1)`. Neither can use the unique index on `username`, so
+they scan `users`. Measured in Postgres with 100,000 made-up users (50 times the load test's
+2,000), warm, inside a transaction that was rolled back:
+
+| Query                                            | Plan              | Time    |
+| ------------------------------------------------ | ----------------- | ------- |
+| One account by name, any case                    | Seq Scan          | 6.2 ms  |
+| Search, `q=ev5555` (contains, starts-with first) | Seq Scan          | 7.0 ms  |
+| Most recently seen, no `q`                       | Parallel Seq Scan | 12.2 ms |
+
+Only staff call these, a handful of times a minute at most, so there's no index for them. If
+accounts grow far past this, an index on `lower(username)` brings the lookup back under a
+millisecond, and one on `last_seen_at` the no-query list.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |
