@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { pickTab, ROLE_LABEL, tabsFor } from "./staff-tabs";
+
+describe("tabsFor", () => {
+  it("gives every staff role the overview", () => {
+    expect(tabsFor("moderator").map((t) => t.id)).toEqual(["overview"]);
+    expect(tabsFor("admin").map((t) => t.id)).toEqual(["overview"]);
+    expect(tabsFor("super_admin").map((t) => t.id)).toEqual(["overview"]);
+  });
+
+  it("gives someone who isn't staff nothing", () => {
+    expect(tabsFor(null)).toEqual([]);
+  });
+});
+
+describe("pickTab", () => {
+  it("opens the tab asked for", () => {
+    expect(pickTab("admin", "overview")?.id).toBe("overview");
+  });
+
+  it("falls back to the first tab for a missing or unknown one", () => {
+    expect(pickTab("moderator", undefined)?.id).toBe("overview");
+    expect(pickTab("moderator", "nope")?.id).toBe("overview");
+  });
+
+  it("has no tab for someone who isn't staff", () => {
+    expect(pickTab(null, "overview")).toBeNull();
+  });
+});
+
+describe("ROLE_LABEL", () => {
+  it("names each role in plain words", () => {
+    expect(ROLE_LABEL).toEqual({
+      moderator: "Moderator",
+      admin: "Admin",
+      super_admin: "Super admin",
+    });
+  });
+});

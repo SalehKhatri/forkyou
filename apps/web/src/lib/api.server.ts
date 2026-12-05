@@ -5,6 +5,7 @@ import type {
   LeaderboardResponse,
   MeResponse,
   OnlineUser,
+  StaffOverview,
 } from "@forkyou/shared";
 import { cookies } from "next/headers";
 
@@ -50,4 +51,11 @@ export async function getOnline(): Promise<{ count: number; users: OnlineUser[] 
 export async function getApiKeys(): Promise<ApiKey[]> {
   const res = await apiFetch("/v1/keys");
   return res.ok ? ((await res.json()) as ApiKey[]) : [];
+}
+
+/** The staff overview (ADR 0009). The page checks the role first, so a failure here is a bug. */
+export async function getStaffOverview(): Promise<StaffOverview> {
+  const res = await apiFetch("/v1/staff/overview");
+  if (!res.ok) throw new Error(`staff overview: ${res.status}`);
+  return (await res.json()) as StaffOverview;
 }
