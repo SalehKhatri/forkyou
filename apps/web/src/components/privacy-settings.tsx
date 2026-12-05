@@ -1,12 +1,18 @@
 "use client";
 
-import type { MeResponse, SettingsUpdate } from "@forkyou/shared";
+import type { LeaderboardEntry, MeResponse, SettingsUpdate } from "@forkyou/shared";
 import { useState } from "react";
 import { api } from "@/lib/api.client";
-import { Avatar, Card, LanguageLogo, Notice, OnlineDot, Switch } from "./ui";
+import { BoardRow } from "./board/board-row";
+import { CodingNowRow } from "./board/coding-now";
+import { Card, LedPanel, Notice, Switch } from "./ui";
 
-/** What others see of you while you code. Each switch saves at once and undoes itself on error. */
-export function PrivacySettings({ me }: { me: MeResponse }) {
+/**
+ * What others see of you while you code. Each switch saves at once and undoes itself on error.
+ * `entry` is your row on this week's board, so the preview shows your real rank and time; null
+ * when you're not on it, and then the preview shows neither.
+ */
+export function PrivacySettings({ me, entry }: { me: MeResponse; entry: LeaderboardEntry | null }) {
   const [settings, setSettings] = useState({
     showPresence: me.showPresence,
     showLanguage: me.showLanguage,
@@ -47,26 +53,45 @@ export function PrivacySettings({ me }: { me: MeResponse }) {
       <div className="border-t border-border py-4">
         <Switch
           label="Show what I'm coding in"
-          description="Your language's logo next to your online dot. Needs the setting above."
+          description="Your language next to your name in “Coding right now”. Needs the setting above."
           checked={showPresence && showLanguage}
           disabled={!showPresence}
           onCheckedChange={(v) => update({ showLanguage: v })}
         />
       </div>
 
-      {/* Shows rather than tells: the chip changes as the switches do. */}
-      <div className="flex flex-col items-start gap-2 rounded-2xl bg-bg px-4 py-3.5">
+      {/* Shows rather than tells: the real board row and "Coding right now" line, changing as the
+          switches do. The board shows your top language either way; the switch is about the
+          language next to your name while you code. */}
+      <div className="flex flex-col gap-2.5 rounded-2xl bg-bg px-4 py-3.5">
         <span className="text-xs font-semibold tracking-[0.04em] text-muted uppercase">
           Preview
         </span>
-        <span className="inline-flex min-h-10 items-center gap-2.5 rounded-xl border border-border bg-surface pr-3.5 pl-2 text-[15px]">
-          <Avatar src={me.avatarUrl} name={me.username} size={26} />
-          <span className="font-semibold">{me.username}</span>
-          {showPresence && <OnlineDot />}
-          {showPresence && showLanguage && (
-            <LanguageLogo language="typescript" size={18} labelled />
-          )}
-        </span>
+        <span className="text-[13px] text-muted">On the board</span>
+        <LedPanel className="rounded-2xl p-1.5">
+          <BoardRow
+            entry={{
+              rank: entry?.rank ?? null,
+              username: me.username,
+              avatarUrl: me.avatarUrl,
+              totalSeconds: entry?.totalSeconds ?? null,
+              topLanguage: entry?.topLanguage ?? null,
+              online: showPresence,
+            }}
+          />
+        </LedPanel>
+        {showPresence && (
+          <>
+            <span className="text-[13px] text-muted">In “Coding right now”</span>
+            <span className="rounded-xl border border-border bg-surface px-3 py-2">
+              <CodingNowRow
+                username={me.username}
+                avatarUrl={me.avatarUrl}
+                language={showLanguage ? (entry?.topLanguage ?? null) : null}
+              />
+            </span>
+          </>
+        )}
       </div>
 
       <p className="mt-2.5 text-sm text-muted">
