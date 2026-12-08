@@ -87,6 +87,9 @@ export function PrivacySettings({ me, entry }: { me: MeResponse; entry: Leaderbo
               totalSeconds: entry?.totalSeconds ?? null,
               topLanguage: entry?.topLanguage ?? null,
               online: showPresence,
+              style: entry?.style,
+              title: entry?.title,
+              badges: entry?.badges,
             }}
           />
         </LedPanel>

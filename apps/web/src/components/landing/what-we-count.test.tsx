@@ -36,6 +36,17 @@ describe("WhatWeCount", () => {
     expect(row("Project names")).toEqual(["No", "Yes", "No"]);
   });
 
+  it("shows your row's badges to everyone, and moment badges only if you allow it", () => {
+    render(<WhatWeCount />);
+
+    expect(row("Pinned badges, row style and title")).toEqual(["Yes", "Yes", "Yes"]);
+    expect(row("Moment badges, like Night owl")).toEqual([
+      "if you allow it",
+      "Yes",
+      "if you allow it",
+    ]);
+  });
+
   it("keeps your time zone to you alone", () => {
     render(<WhatWeCount />);
 

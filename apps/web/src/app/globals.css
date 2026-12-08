@@ -379,10 +379,12 @@ body {
 /*
  * Row styles: the presets people unlock with badges (#40, docs/brand.md → Badges and row styles).
  * They're drawn on the dark board, so they're the same in both themes. Each sets the row's
- * background, edge and glow, and --row-name and --row-title for its text. Night's indigo is used
- * nowhere else.
+ * background, edge and glow, and --row-rank, --row-name, --row-title and --row-time for its text.
+ * Night's indigo is used nowhere else.
  */
 @utility row-neon {
+  --row-rank: #22d3ee;
+  --row-time: #22d3ee;
   --row-name: #22d3ee;
   --row-title: #67e8f9;
   background: rgb(34 211 238 / 0.06);
@@ -391,6 +393,8 @@ body {
 }
 
 @utility row-ember {
+  --row-rank: #fbbf24;
+  --row-time: #fbbf24;
   --row-name: #fde68a;
   --row-title: #fcd34d;
   background: #2a1a06;
@@ -399,6 +403,8 @@ body {
 }
 
 @utility row-night {
+  --row-rank: #a5b4fc;
+  --row-time: #c7d2fe;
   --row-name: #e0e7ff;
   --row-title: #c7d2fe;
   background: #1e1b4b;
@@ -407,6 +413,8 @@ body {
 }
 
 @utility row-pixel {
+  --row-rank: #22d3ee;
+  --row-time: #22d3ee;
   --row-name: #a5f3fc;
   --row-title: #67e8f9;
   background: #0f1a20;
@@ -414,6 +422,8 @@ body {
 }
 
 @utility row-gold {
+  --row-rank: #0c1116;
+  --row-time: #0c1116;
   --row-name: #0c1116;
   --row-title: #5b3d06;
   background: #fbbf24;

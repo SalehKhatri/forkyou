@@ -1,12 +1,27 @@
-import type { LeaderboardEntry } from "@forkyou/shared";
+import { type LeaderboardEntry, type RowStyle, TITLES } from "@forkyou/shared";
+import { badgeArt, tierName } from "@/lib/badges";
 import { cx } from "@/lib/cx";
 import { formatDuration } from "@/lib/format";
 import { languageName } from "@/lib/languages";
 import { Avatar, LanguageLogo, Medal, OnlineDot } from "../ui";
 
-/** The board's columns: rank, avatar, developer, top language (from `sm`), time. */
+/**
+ * The board's columns: rank, avatar, developer, pinned badges (from 672 px wide), top language
+ * (from 512 px), time. They follow the width the board has, not the window's (container queries),
+ * so a row in a narrow card never squeezes the name out. Put rows inside a `@container`.
+ */
 export const BOARD_COLUMNS =
-  "grid grid-cols-[44px_30px_minmax(0,1fr)_84px] items-center gap-3 sm:grid-cols-[52px_34px_minmax(0,1fr)_140px_96px] sm:gap-3.5";
+  "grid grid-cols-[44px_30px_minmax(0,1fr)_84px] items-center gap-3 @lg:grid-cols-[52px_34px_minmax(0,1fr)_140px_96px] @lg:gap-3.5 @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_96px]";
+
+/** Each style's utility in globals.css; Plain is the board's own look. */
+const STYLE_CLASS: Record<RowStyle, string> = {
+  plain: "",
+  neon: "row-neon",
+  ember: "row-ember",
+  night: "row-night",
+  pixel: "row-pixel",
+  gold: "row-gold",
+};
 
 /**
  * What a row needs. A board entry fits; so does a preview of someone who isn't on the board yet,
@@ -37,11 +52,15 @@ export function BoardRow({
   peek?: boolean;
 }) {
   const { rank } = entry;
+  const style = entry.style ?? "plain";
+  const styled = style !== "plain";
+  const title = entry.title ? TITLES[entry.title].label : null;
+  const badges = entry.badges ?? [];
   return (
     <div
       id={you ? "me" : undefined}
       className={cx(
-        "relative scroll-mt-24",
+        "@container relative scroll-mt-24",
         you &&
           "my-3.5 rounded-[14px] outline-2 outline-offset-3 outline-led-accent shadow-[0_0_0_7px_rgb(34_211_238/0.14),0_0_32px_rgb(34_211_238/0.45)]",
       )}
@@ -63,11 +82,17 @@ export function BoardRow({
           )}
         </>
       )}
+      {/* A style replaces your row's own tint; the cyan ring around it still says it's you. */}
       <div
+        data-style={style}
         className={cx(
           BOARD_COLUMNS,
           "rounded-[14px] border px-3.5 py-2.5",
-          you ? "border-led-accent/60 bg-led-accent/10" : "border-transparent",
+          styled
+            ? STYLE_CLASS[style]
+            : you
+              ? "border-led-accent/60 bg-led-accent/10"
+              : "border-transparent",
         )}
       >
         <span className="flex items-center">
@@ -77,7 +102,7 @@ export function BoardRow({
             <span
               className={cx(
                 "pl-2 font-pixel text-xl tabular-nums",
-                you ? "text-led-accent" : "text-led-muted",
+                styled ? "text-(--row-rank)" : you ? "text-led-accent" : "text-led-muted",
               )}
             >
               <span className="sr-only">Rank </span>
@@ -86,13 +111,61 @@ export function BoardRow({
           )}
         </span>
         <Avatar src={entry.avatarUrl} name={entry.username} size={32} onDark />
-        <span className="flex min-w-0 items-center gap-2">
-          <span className={cx("truncate font-bold", you ? "text-white" : "text-led-fg")}>
-            {entry.username}
+        <span className="flex min-w-0 flex-col">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span
+              className={cx(
+                "truncate font-bold",
+                style === "pixel" && "font-pixel text-lg font-normal",
+                styled ? "text-(--row-name)" : you ? "text-white" : "text-led-fg",
+              )}
+            >
+              {entry.username}
+            </span>
+            {style === "ember" && (
+              // biome-ignore lint/performance/noImgElement: a small SVG sticker
+              <img
+                src="/brand/streak-flame.svg"
+                alt=""
+                width={15}
+                height={15}
+                className="shrink-0"
+              />
+            )}
+            {style === "night" && <Moon />}
+            {entry.online && <OnlineDot onDark />}
           </span>
-          {entry.online && <OnlineDot onDark />}
+          {title && (
+            <span
+              className={cx("truncate text-xs", styled ? "text-(--row-title)" : "text-led-muted")}
+            >
+              {title}
+            </span>
+          )}
         </span>
-        <span className="hidden min-w-0 items-center gap-2 text-sm text-led-muted sm:flex">
+        <span className="hidden items-center gap-0.5 @2xl:flex">
+          {badges.map(({ badge, tier }) => {
+            const art = badgeArt(badge, tier);
+            return (
+              // biome-ignore lint/performance/noImgElement: small SVG artwork
+              <img
+                key={badge}
+                src={art.src}
+                alt={tierName(badge, tier)}
+                title={tierName(badge, tier)}
+                width={Math.round(26 * art.scale)}
+                height={Math.round(26 * art.scale)}
+                className={cx(art.scale > 1 && "-my-1")}
+              />
+            );
+          })}
+        </span>
+        <span
+          className={cx(
+            "hidden min-w-0 items-center gap-2 text-sm @lg:flex",
+            styled ? "text-(--row-title)" : "text-led-muted",
+          )}
+        >
           {entry.topLanguage && (
             <>
               <LanguageLogo language={entry.topLanguage} onDark />
@@ -100,10 +173,30 @@ export function BoardRow({
             </>
           )}
         </span>
-        <span className="text-right font-pixel text-xl glow-accent">
+        <span
+          className={cx(
+            "text-right font-pixel text-xl",
+            styled ? "text-(--row-time)" : "glow-accent",
+          )}
+        >
           {entry.totalSeconds === null ? null : formatDuration(entry.totalSeconds)}
         </span>
       </div>
     </div>
+  );
+}
+
+/** Night's moon, after the name as on the round 8 design. */
+function Moon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      className="shrink-0 text-(--row-title)"
+    >
+      <path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z" fill="currentColor" />
+    </svg>
   );
 }
