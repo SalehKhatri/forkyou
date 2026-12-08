@@ -1,16 +1,18 @@
 import {
   accountDeleteSchema,
   apiKeyCreateSchema,
+  type IngestResult,
   leaderboardQuerySchema,
   type MeResponse,
   presenceInputSchema,
+  type Session,
   sessionBatchSchema,
   settingsUpdateSchema,
   statsQuerySchema,
   todayQuerySchema,
 } from "@forkyou/shared";
 import { eq } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie } from "hono/cookie";
 import { z } from "zod";
@@ -24,6 +26,7 @@ import { validate } from "../lib/validate.js";
 import { requireAuth, sessionCookieName } from "../middleware/auth.js";
 import { deleteAccount, exportAccount, saveTimeZone } from "../services/account.js";
 import { createApiKey, listApiKeys, revokeApiKey } from "../services/auth.js";
+import { awardBadgesForUpload } from "../services/badges.js";
 import { ingestSessions } from "../services/ingest.js";
 import { getLeaderboard } from "../services/leaderboard.js";
 import { listOnlineUsers, recordPresence } from "../services/presence.js";
@@ -46,6 +49,30 @@ const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
   createdAt: u.createdAt.toISOString(),
 });
 
+/**
+ * Awards the badges an upload earned, once its sessions are stored (ADR 0014). Never fails the
+ * upload: a missed check is caught by the next upload or by `db:award-badges`. Returns how many
+ * tiers were earned, for the log.
+ */
+async function awardAfterUpload(
+  c: Context<AppEnv>,
+  sessions: Session[],
+  result: IngestResult,
+  at: Date,
+): Promise<number> {
+  if (result.accepted === 0) return 0;
+  const rejected = new Set(result.rejected.map((r) => r.id));
+  const stored = sessions
+    .filter((s) => !rejected.has(s.id))
+    .map((s) => ({ startedAt: new Date(s.startedAt), durationSeconds: s.durationSeconds }));
+  try {
+    return (await awardBadgesForUpload(c.var.deps.db, c.var.user.id, stored, at)).length;
+  } catch (error) {
+    c.var.deps.log.error("badge award failed", error, { requestId: c.get("requestId") });
+    return 0;
+  }
+}
+
 export const v1Routes = new Hono<AppEnv>()
   // ------------------------------------------------------------ editor extensions
   .post(
@@ -59,7 +86,9 @@ export const v1Routes = new Hono<AppEnv>()
     async (c) => {
       const { db, now } = c.var.deps;
       const { sessions } = c.req.valid("json");
-      const result = await ingestSessions(db, c.var.user.id, sessions, now());
+      const at = now();
+      const result = await ingestSessions(db, c.var.user.id, sessions, at);
+      const badges = await awardAfterUpload(c, sessions, result, at);
       // Counts only: a spike in one rejection reason points at a client bug or a cheating attempt.
       const rejected: Record<string, number> = {};
       for (const { reason } of result.rejected) rejected[reason] = (rejected[reason] ?? 0) + 1;
@@ -67,6 +96,7 @@ export const v1Routes = new Hono<AppEnv>()
         accepted: result.accepted,
         duplicates: result.duplicates,
         rejected,
+        badges,
         requestId: c.get("requestId"),
       });
       return c.json(result);

@@ -100,22 +100,31 @@ runtime, for server-side fetches. Serve it over HTTPS: in production the session
   `pnpm --filter @forkyou/api db:rebuild-rollups`. It's safe while the API is running.
 - **Web**: _Promote_ the previous deployment in Vercel.
 
+## Launching badges
+
+Badges (ADR 0014) are awarded as uploads come in, but history from before them earns nothing
+until the backfill runs. Run it once after the release that ships them, from a checkout with
+`DATABASE_URL` set to the production database: `pnpm --filter @forkyou/api db:award-badges`. It's
+safe while the API is running and safe to run again. Rank badges aren't backfilled: they come with
+each finished week.
+
 ## Logs
 
 In production (`NODE_ENV=production`) the API writes one JSON object per line to stdout; locally
 it prints short readable lines. Logs never contain API keys, cookies, request bodies, query strings,
 IP addresses, usernames or user ids.
 
-| `msg`                            | Fields                                                                        |
-| -------------------------------- | ----------------------------------------------------------------------------- |
-| `request`                        | `method`, `route` (pattern, e.g. `/v1/keys/:id`), `status`, `ms`, `requestId` |
-| `ingest`                         | `accepted`, `duplicates`, `rejected` (count per reason), `requestId`          |
-| `unhandled error`                | `error` (stack trace), `requestId`; the client got a `500`                    |
-| `leaderboard refresh failed`     | `range`, `error`; the stale leaderboard is still being served                 |
-| `staff overview refresh failed`  | `error`; staff see the previous overview until it succeeds                    |
-| `review queue refresh failed`    | `error`; staff see the previous queue until it succeeds                       |
-| `deleted expired login sessions` | `count`; the hourly sweep of expired browser logins                           |
-| `expired session sweep failed`   | `error`; retried at the next hourly sweep                                     |
+| `msg`                            | Fields                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `request`                        | `method`, `route` (pattern, e.g. `/v1/keys/:id`), `status`, `ms`, `requestId`  |
+| `ingest`                         | `accepted`, `duplicates`, `rejected` (count per reason), `badges`, `requestId` |
+| `badge award failed`             | `error`, `requestId`; the upload was stored, its badges come with the next one |
+| `unhandled error`                | `error` (stack trace), `requestId`; the client got a `500`                     |
+| `leaderboard refresh failed`     | `range`, `error`; the stale leaderboard is still being served                  |
+| `staff overview refresh failed`  | `error`; staff see the previous overview until it succeeds                     |
+| `review queue refresh failed`    | `error`; staff see the previous queue until it succeeds                        |
+| `deleted expired login sessions` | `count`; the hourly sweep of expired browser logins                            |
+| `expired session sweep failed`   | `error`; retried at the next hourly sweep                                      |
 
 `/health` isn't logged. A `500` response's request id matches its `unhandled error` line.
 

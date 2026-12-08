@@ -89,6 +89,14 @@ catalogue in `packages/shared/src/badges.ts`, so ids are never renamed. `tier` c
 Anniversary it's the year number. Rows are only ever added: a later rule change doesn't take a badge
 away, and rows go only with the account. `seen_at` is set once the web has celebrated the badge.
 
+Badges are awarded after each upload (`awardBadgesForUpload` in `src/services/badges.ts`), and each
+rule runs only when the new sessions could change it. Hours and Polyglot read `daily_stats`, which
+is enough because they count UTC weeks and all-time totals. The rules on local days (streaks,
+Perfect week, Weekend warrior, Comeback, Anniversary, Marathon) and local hours (Night owl, Early
+bird) can't come from a UTC-day rollup, so they read `coding_sessions` in the user's time zone. The
+streak-style rules read it only when an upload brings a day with no earlier coding, so at most once
+a day per user. The cost is measured in `docs/performance.md`.
+
 **`admin_actions`**: the audit log of staff writes (ADR 0009). Each row has who acted, on whom, the
 `action` and its `details`: `staff.appoint` (`role`, `previousRole`), `staff.remove`
 (`previousRole`), `leaderboard.hide` (`reason`, `showReason`), `leaderboard.show`
