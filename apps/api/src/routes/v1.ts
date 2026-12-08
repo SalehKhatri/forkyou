@@ -1,6 +1,7 @@
 import {
   accountDeleteSchema,
   apiKeyCreateSchema,
+  badgesSeenSchema,
   type IngestResult,
   leaderboardQuerySchema,
   type MeResponse,
@@ -26,10 +27,11 @@ import { validate } from "../lib/validate.js";
 import { requireAuth, sessionCookieName } from "../middleware/auth.js";
 import { deleteAccount, exportAccount, saveTimeZone } from "../services/account.js";
 import { createApiKey, listApiKeys, revokeApiKey } from "../services/auth.js";
-import { awardBadgesForUpload } from "../services/badges.js";
+import { awardBadgesForUpload, getMyBadges, markBadgesSeen } from "../services/badges.js";
 import { ingestSessions } from "../services/ingest.js";
 import { getLeaderboard } from "../services/leaderboard.js";
 import { listOnlineUsers, recordPresence } from "../services/presence.js";
+import { getRankStandings } from "../services/rank-badges.js";
 import { getTodaySeconds, getUserStats } from "../services/stats.js";
 
 const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
@@ -170,6 +172,23 @@ export const v1Routes = new Hono<AppEnv>()
       // Only a zone the client sent, never the "UTC" default, becomes your badges' local time.
       if (c.req.query("tz") !== undefined) await saveTimeZone(db, c.var.user, query.tz);
       return c.json(await getUserStats(db, c.var.user.id, query, now()));
+    },
+  )
+
+  .get("/me/badges", requireAuth("apiKey", "session"), async (c) => {
+    const { db, rankCache, log, now } = c.var.deps;
+    const at = now();
+    const standings = await getRankStandings(rankCache, db, log, at);
+    return c.json(await getMyBadges(db, c.var.user.id, standings, at));
+  })
+  .post(
+    "/me/badges/seen",
+    requireAuth("session"),
+    validate("json", badgesSeenSchema),
+    async (c) => {
+      const { db, now } = c.var.deps;
+      await markBadgesSeen(db, c.var.user.id, c.req.valid("json").tiers, now());
+      return c.body(null, 204);
     },
   )
 

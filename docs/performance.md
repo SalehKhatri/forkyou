@@ -383,6 +383,13 @@ background every hour and serves the previous ranking meanwhile, which costs wel
 CPU at this size. It grows with users × days of history, so it's the thing to watch as history
 builds up. If it gets slow, rank only the week that just ended and keep the counts.
 
+## 2026-12-08 · `GET /v1/me/badges`
+
+It measures every rule at once, with the same queries as the backfill for one user: about 110 ms
+at p50 for a year at 6 h/day (above), plus one read of `user_badges`. Rank progress comes from the
+cached standings, so it adds no query. The profile will ask for it once per visit, beside
+`/v1/me/stats`.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |

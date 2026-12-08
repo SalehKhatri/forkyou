@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeDaysThisYear,
   anniversaryYears,
   fullWeekends,
   hasComeback,
@@ -95,5 +96,14 @@ describe("anniversaryYears", () => {
   it("counts a year from a 29 February join to the 1st of March", () => {
     expect(anniversaryYears(run("2024-03-01", 100), "2024-02-29", "2025-03-01")).toEqual([1]);
     expect(anniversaryYears(run("2024-03-01", 100), "2024-02-29", "2025-02-28")).toEqual([]);
+  });
+});
+
+describe("activeDaysThisYear", () => {
+  it("counts from the last anniversary of the day you joined", () => {
+    // The year began on 25 December 2025: 15 days of the first run, and all 5 in November.
+    const active = [...run("2025-12-20", 20), ...run("2026-11-10", 5)];
+
+    expect(activeDaysThisYear(active, "2024-12-25", "2026-11-14")).toBe(20);
   });
 });

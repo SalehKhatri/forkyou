@@ -100,7 +100,8 @@ a day per user. The cost is measured in `docs/performance.md`.
 The rank badges come from ranking every finished UTC calendar week from `daily_stats`, ranked like
 the leaderboard, with hidden accounts left out (`awardRankBadges` in `src/services/rank-badges.ts`).
 Recomputing every week gives Top 10 its week counts without a snapshot table. The API does it every
-hour in the background, so a week's badges arrive within an hour of Monday 00:00 UTC.
+hour in the background, so a week's badges arrive within an hour of Monday 00:00 UTC. It keeps the
+result in memory for the progress shown by `GET /v1/me/badges`.
 
 **`admin_actions`**: the audit log of staff writes (ADR 0009). Each row has who acted, on whom, the
 `action` and its `details`: `staff.appoint` (`role`, `previousRole`), `staff.remove`

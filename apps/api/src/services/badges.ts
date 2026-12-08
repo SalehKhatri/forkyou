@@ -1,9 +1,10 @@
-import { BADGES, type BadgeId } from "@forkyou/shared";
-import { eq, sql } from "drizzle-orm";
+import { BADGE_IDS, BADGES, type BadgeId, type MeBadgesResponse } from "@forkyou/shared";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { userBadges, users } from "../db/schema.js";
 import { days, seconds } from "../lib/time.js";
 import {
+  activeDaysThisYear,
   anniversaryYears,
   fullWeekends,
   hasComeback,
@@ -11,6 +12,7 @@ import {
   perfectWeeks,
   tiersReached,
 } from "./badge-rules.js";
+import type { RankStandings } from "./rank-badges.js";
 
 export type EarnedTier = { badge: BadgeId; tier: number };
 
@@ -127,7 +129,7 @@ const upTo = (badge: BadgeId, reached: number): EarnedTier[] =>
 const open = (earned: Map<BadgeId, number>, badge: BadgeId) =>
   badge === "anniversary" || (earned.get(badge) ?? 0) < BADGES[badge].tiers.length;
 
-type Scope = {
+export type Scope = {
   hours: boolean;
   /** UTC days whose weeks to check, or "all". */
   polyglot: string[] | "all" | false;
@@ -137,57 +139,98 @@ type Scope = {
   windows: (keyof typeof WINDOWS)[];
 };
 
-/** The tiers a user has reached, for the rules in `scope`. Reads only; stores nothing. */
-async function reachedTiers(
+/** What each badge counts, as far as a user has got: the numbers behind tiers and progress. */
+export type Measures = Partial<{
+  hours: number;
+  streak: number;
+  nights: number;
+  mornings: number;
+  weekends: number;
+  marathonHours: number;
+  languagesInAWeek: number;
+  perfectWeeks: number;
+  comebacks: number;
+  /** Anniversary: the finished years with enough active days, and the current year's count. */
+  anniversaryYears: number[];
+  activeDaysThisYear: number;
+}>;
+
+/** Which measure each badge counts. Rank badges and Anniversary are handled on their own. */
+export const MEASURE_OF = {
+  spark: "streak",
+  kindling: "streak",
+  bonfire: "streak",
+  centurion: "streak",
+  eternal: "streak",
+  seedling: "hours",
+  "branching-out": "hours",
+  "deep-roots": "hours",
+  evergreen: "hours",
+  "night-owl": "nights",
+  "early-bird": "mornings",
+  "weekend-warrior": "weekends",
+  marathon: "marathonHours",
+  polyglot: "languagesInAWeek",
+  "perfect-week": "perfectWeeks",
+  comeback: "comebacks",
+} as const satisfies Partial<Record<BadgeId, keyof Measures>>;
+
+type CountKey = (typeof MEASURE_OF)[keyof typeof MEASURE_OF];
+
+/** The tiers the measures reach. */
+export function tiersFrom(measures: Measures): EarnedTier[] {
+  const tiers: EarnedTier[] = [];
+  for (const [badge, key] of Object.entries(MEASURE_OF) as [BadgeId, CountKey][]) {
+    const value = measures[key];
+    if (value !== undefined) tiers.push(...upTo(badge, tiersReached(badge, value)));
+  }
+  for (const year of measures.anniversaryYears ?? [])
+    tiers.push({ badge: "anniversary", tier: year });
+  return tiers;
+}
+
+/** What a user has got to, for the rules in `scope`. Reads only; stores nothing. */
+export async function measure(
   db: Db,
   user: { id: string; tz: string; joined: Date },
   scope: Scope,
   now: Date,
-): Promise<EarnedTier[]> {
-  const reached: EarnedTier[] = [];
-
-  if (scope.hours) {
-    const hours = await hoursCoded(db, user.id);
-    for (const badge of HOURS) reached.push(...upTo(badge, tiersReached(badge, hours)));
-  }
+): Promise<Measures> {
+  const m: Measures = {};
+  if (scope.hours) m.hours = await hoursCoded(db, user.id);
   if (scope.polyglot) {
     const touched = scope.polyglot === "all" ? undefined : scope.polyglot;
-    const n = await mostLanguagesInAWeek(db, user.id, touched);
-    reached.push(...upTo("polyglot", tiersReached("polyglot", n)));
+    m.languagesInAWeek = await mostLanguagesInAWeek(db, user.id, touched);
   }
   for (const badge of scope.windows) {
     const totals = await windowTotals(db, user.id, user.tz, WINDOWS[badge]);
     const n = totals.filter((t) => t.seconds >= HOUR).length;
-    reached.push(...upTo(badge, tiersReached(badge, n)));
+    if (badge === "night-owl") m.nights = n;
+    else m.mornings = n;
   }
 
   if (scope.activeDays || scope.marathon === "all") {
     const totals = await dayTotals(db, user.id, user.tz);
     const active = totals.map((t) => t.day);
     if (scope.activeDays) {
-      const streak = longestStreak(active);
-      for (const badge of STREAKS) reached.push(...upTo(badge, tiersReached(badge, streak)));
-      reached.push(...upTo("perfect-week", tiersReached("perfect-week", perfectWeeks(active))));
-      reached.push(
-        ...upTo("weekend-warrior", tiersReached("weekend-warrior", fullWeekends(active))),
-      );
-      if (hasComeback(active)) reached.push({ badge: "comeback", tier: 1 });
+      m.streak = longestStreak(active);
+      m.perfectWeeks = perfectWeeks(active);
+      m.weekends = fullWeekends(active);
+      m.comebacks = hasComeback(active) ? 1 : 0;
       const joined = dayIn(user.joined, user.tz);
-      for (const year of anniversaryYears(active, joined, dayIn(now, user.tz))) {
-        reached.push({ badge: "anniversary", tier: year });
-      }
+      const today = dayIn(now, user.tz);
+      m.anniversaryYears = anniversaryYears(active, joined, today);
+      m.activeDaysThisYear = activeDaysThisYear(active, joined, today);
     }
     if (scope.marathon === "all") {
-      const best = Math.max(0, ...totals.map((t) => t.seconds)) / HOUR;
-      reached.push(...upTo("marathon", tiersReached("marathon", best)));
+      m.marathonHours = Math.max(0, ...totals.map((t) => t.seconds)) / HOUR;
     }
   }
   if (Array.isArray(scope.marathon) && scope.marathon.length > 0) {
     const totals = await touchedDayTotals(db, user, scope.marathon);
-    const best = Math.max(0, ...totals.values()) / HOUR;
-    reached.push(...upTo("marathon", tiersReached("marathon", best)));
+    m.marathonHours = Math.max(0, ...totals.values()) / HOUR;
   }
-  return reached;
+  return m;
 }
 
 /** Seconds on each of the given local days that has any, read over a range covering them. */
@@ -219,7 +262,7 @@ async function store(
   return rows as EarnedTier[];
 }
 
-async function loadUser(db: Db, userId: string) {
+export async function loadUser(db: Db, userId: string) {
   const [row] = await db
     .select({ id: users.id, timeZone: users.timeZone, createdAt: users.createdAt })
     .from(users)
@@ -295,7 +338,7 @@ export async function awardBadgesForUpload(
     marathon: open(earned, "marathon") && localDays,
     windows,
   };
-  return store(db, userId, await reachedTiers(db, user, scope, now), now);
+  return store(db, userId, tiersFrom(await measure(db, user, scope, now)), now);
 }
 
 /**
@@ -352,12 +395,83 @@ async function crossedTheHour(
 export async function awardAllBadges(db: Db, userId: string, now: Date): Promise<EarnedTier[]> {
   const user = await loadUser(db, userId);
   if (!user) return [];
-  const scope: Scope = {
-    hours: true,
-    polyglot: "all",
-    activeDays: true,
-    marathon: "all",
-    windows: WINDOW_BADGES,
+  return store(db, userId, tiersFrom(await measure(db, user, ALL, now)), now);
+}
+
+/** Every rule at once: the backfill and the badges page need all of them. */
+const ALL: Scope = {
+  hours: true,
+  polyglot: "all",
+  activeDays: true,
+  marathon: "all",
+  windows: WINDOW_BADGES,
+};
+
+/**
+ * Your badges (`GET /v1/me/badges`): every tier earned, and progress on every badge in the
+ * catalogue. Rank progress comes from `standings`, the weekly ranking. Reads only.
+ */
+export async function getMyBadges(
+  db: Db,
+  userId: string,
+  standings: RankStandings,
+  now: Date,
+): Promise<MeBadgesResponse> {
+  const user = await loadUser(db, userId);
+  const [rows, m] = await Promise.all([
+    db
+      .select()
+      .from(userBadges)
+      .where(eq(userBadges.userId, userId))
+      .orderBy(asc(userBadges.earnedAt), asc(userBadges.badge), asc(userBadges.tier)),
+    user ? measure(db, user, ALL, now) : Promise.resolve({} as Measures),
+  ]);
+  const rank = standings.weeks[userId] ?? { top10: 0, podium: 0, champion: 0 };
+  const counted: Partial<Record<BadgeId, number>> = {
+    "top-10": rank.top10,
+    podium: rank.podium,
+    champion: rank.champion,
+    anniversary: m.activeDaysThisYear ?? 0,
   };
-  return store(db, userId, await reachedTiers(db, user, scope, now), now);
+  for (const [badge, key] of Object.entries(MEASURE_OF) as [BadgeId, CountKey][]) {
+    counted[badge] = m[key] ?? 0;
+  }
+
+  return {
+    earned: rows.map((r) => ({
+      badge: r.badge as BadgeId,
+      tier: r.tier,
+      earnedAt: r.earnedAt.toISOString(),
+      seen: r.seenAt !== null,
+    })),
+    progress: BADGE_IDS.map((badge) => {
+      const value = Math.floor((counted[badge] ?? 0) * 10) / 10;
+      const tiers = BADGES[badge].tiers;
+      const next = badge === "anniversary" ? tiers[0] : tiers.find((t) => value < t);
+      return { badge, value, next: next ?? null };
+    }),
+  };
+}
+
+/** Marks tiers as celebrated (`POST /v1/me/badges/seen`). Already-seen tiers keep their time. */
+export async function markBadgesSeen(
+  db: Db,
+  userId: string,
+  tiers: EarnedTier[],
+  now: Date,
+): Promise<void> {
+  const pairs = sql.join(
+    tiers.map((t) => sql`(${t.badge}, ${t.tier}::int)`),
+    sql`, `,
+  );
+  await db
+    .update(userBadges)
+    .set({ seenAt: now })
+    .where(
+      and(
+        eq(userBadges.userId, userId),
+        isNull(userBadges.seenAt),
+        sql`(${userBadges.badge}, ${userBadges.tier}) in (${pairs})`,
+      ),
+    );
 }
