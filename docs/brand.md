@@ -268,6 +268,12 @@ a designer: you pick a card, a size and a style, and that's it.
   a rank, party for a streak or a longest day.
 - **Only your numbers.** No project names, and no one else's name or time. That's why the _Rank_
   card blanks the rows around yours, and why there's no "share the leaderboard" card.
+- **The share dialog** (`ShareDialog` in `src/components/share/`) sets out the four cards with Ember
+  in the card's mood as each icon, the sizes as a segmented control, the styles as swatches, two
+  checkboxes and the caption. Its preview is the real PNG from `/share/card`, so it can't differ
+  from what you post. While a new one is drawn it says "Drawing your card…". Cards you can't make
+  yet stay visible, dimmed, with the reason ("Get on this week's board"). The profile's Share button
+  opens it on _This week_.
 - **Built from** `src/lib/share-cards.ts` (what each card says), `ShareCard` in
   `src/components/share/` (how it looks) and the `/share/card` route, which renders the PNG with
   `next/og`. The styles' colours are written out in `ShareCard`, because `next/og` has no CSS

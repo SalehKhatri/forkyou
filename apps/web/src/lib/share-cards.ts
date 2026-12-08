@@ -212,3 +212,44 @@ export function cardContent(kind: CardKind, input: CardInput): CardContent | nul
     }
   }
 }
+
+export type CardOptions = {
+  card: CardKind;
+  size: CardSize;
+  style: CardStyle;
+  /** Your name and picture on the card. */
+  who: boolean;
+  /** Your top languages on the This week card. */
+  languages: boolean;
+  tz: string;
+};
+
+/** The image route's URL for these options (`/share/card`, ADR 0010). */
+export function cardUrl(o: CardOptions): string {
+  const query = new URLSearchParams({
+    card: o.card,
+    size: o.size,
+    style: o.style,
+    who: o.who ? "1" : "0",
+    langs: o.languages ? "1" : "0",
+    tz: o.tz,
+  });
+  return `/share/card?${query}`;
+}
+
+/** "forkyou-week-square.png". */
+export const cardFileName = (o: Pick<CardOptions, "card" | "size">) =>
+  `forkyou-${o.card}-${o.size}.png`;
+
+/**
+ * Links that open a new post with the caption filled in. None of these can take an image through
+ * a link, so the user attaches the downloaded card (ADR 0010).
+ */
+export function captionLinks(caption: string): { name: string; href: string }[] {
+  const text = encodeURIComponent(caption);
+  return [
+    { name: "X", href: `https://x.com/intent/post?text=${text}` },
+    { name: "LinkedIn", href: `https://www.linkedin.com/feed/?shareActive=true&text=${text}` },
+    { name: "Bluesky", href: `https://bsky.app/intent/compose?text=${text}` },
+  ];
+}
