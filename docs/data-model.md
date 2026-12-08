@@ -97,6 +97,11 @@ bird) can't come from a UTC-day rollup, so they read `coding_sessions` in the us
 streak-style rules read it only when an upload brings a day with no earlier coding, so at most once
 a day per user. The cost is measured in `docs/performance.md`.
 
+The rank badges come from ranking every finished UTC calendar week from `daily_stats`, ranked like
+the leaderboard, with hidden accounts left out (`awardRankBadges` in `src/services/rank-badges.ts`).
+Recomputing every week gives Top 10 its week counts without a snapshot table. The API does it every
+hour in the background, so a week's badges arrive within an hour of Monday 00:00 UTC.
+
 **`admin_actions`**: the audit log of staff writes (ADR 0009). Each row has who acted, on whom, the
 `action` and its `details`: `staff.appoint` (`role`, `previousRole`), `staff.remove`
 (`previousRole`), `leaderboard.hide` (`reason`, `showReason`), `leaderboard.show`

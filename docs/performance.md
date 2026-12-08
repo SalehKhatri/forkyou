@@ -365,6 +365,24 @@ history, so most of the first uploads of the run were a user's first of the day:
 the busiest case. One spike near the end (365 ms) hit presence, the leaderboard and uploads at the
 same moment, so it was the machine, not one endpoint.
 
+## 2026-12-08 · Rank badges
+
+The rank badges come from ranking every finished UTC calendar week from `daily_stats`
+(`awardRankBadges`). Measured on the throwaway Postgres (1 CPU, 2 GB) with 10,000 made-up users and
+a year of `daily_stats` each: 3.64 million rows, five times the users of the load test and twelve
+times its history.
+
+| Run                                  | Time  |
+| ------------------------------------ | ----- |
+| First (cold), awarding 717 tiers     | 3.7 s |
+| Warm, awarding the same 717 again    | 2.9 s |
+| Warm, with everything already stored | 2.8 s |
+
+That's too slow to sit in front of a request, so no request waits for it. The API ranks in the
+background every hour and serves the previous ranking meanwhile, which costs well under 0.1% of a
+CPU at this size. It grows with users × days of history, so it's the thing to watch as history
+builds up. If it gets slow, rank only the week that just ended and keep the counts.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |
