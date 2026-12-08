@@ -15,6 +15,7 @@ import {
   upsertGithubUser,
 } from "../src/services/auth.js";
 import type { GithubOAuth } from "../src/services/github.js";
+import { ingestSessions } from "../src/services/ingest.js";
 
 export const NOW = new Date("2026-11-16T12:00:00.000Z");
 
@@ -51,6 +52,7 @@ export function makeApp(db: Deps["db"], overrides: Partial<Deps> = {}) {
     leaderboardCache: new TtlCache(0, { maxStaleMs: 0 }),
     overviewCache: new TtlCache(0, { maxStaleMs: 0 }),
     reviewQueueCache: new TtlCache(0, { maxStaleMs: 0 }),
+    rankCache: new TtlCache(0, { maxStaleMs: 0 }),
     // Quiet by default; pass `log: memoryLogger()` to assert on what's logged.
     log: memoryLogger(),
     now: () => NOW,
@@ -97,3 +99,27 @@ export const json = (body: unknown, headers: Record<string, string> = {}) => ({
   headers: { "Content-Type": "application/json", ...headers },
   body: JSON.stringify(body),
 });
+
+/**
+ * Stores `minutes` of coding from `start` (ISO) as back-to-back sessions, uploaded a minute after
+ * they end, so history older than the 7-day upload limit can be built up.
+ */
+export async function codedAt(
+  db: Deps["db"],
+  userId: string,
+  start: string,
+  minutes: number,
+  language = "typescript",
+) {
+  const first = Date.parse(start);
+  const sessions = Array.from({ length: Math.ceil(minutes / 15) }, (_, i) => ({
+    id: randomUUID(),
+    startedAt: new Date(first + i * 15 * 60_000).toISOString(),
+    durationSeconds: Math.min(15, minutes - i * 15) * 60,
+    language,
+    editor: "vscode" as const,
+    linesAdded: 0,
+    linesRemoved: 0,
+  }));
+  await ingestSessions(db, userId, sessions, new Date(first + (minutes + 1) * 60_000));
+}

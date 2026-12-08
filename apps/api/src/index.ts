@@ -8,6 +8,7 @@ import { createLogger } from "./lib/log.js";
 import { deleteExpiredAuthSessions } from "./services/auth.js";
 import { createGithubOAuth } from "./services/github.js";
 import { getLeaderboard } from "./services/leaderboard.js";
+import { getRankStandings, RANK_CACHE, type RankStandings } from "./services/rank-badges.js";
 
 const env = loadEnv();
 const log = createLogger(env.NODE_ENV === "production" ? "json" : "pretty");
@@ -32,6 +33,10 @@ const overviewCache = new TtlCache<StaffOverview>(60_000, {
 const reviewQueueCache = new TtlCache<ReviewQueueEntry[]>(60_000, {
   onError: (_key, error) => log.error("review queue refresh failed", error),
 });
+const rankCache = new TtlCache<RankStandings>(RANK_CACHE.ttlMs, {
+  maxStaleMs: RANK_CACHE.maxStaleMs,
+  onError: (_key, error) => log.error("rank badges failed", error),
+});
 const app = createApp({
   db,
   env,
@@ -39,6 +44,7 @@ const app = createApp({
   leaderboardCache,
   overviewCache,
   reviewQueueCache,
+  rankCache,
   log,
   now: () => new Date(),
 });
@@ -62,8 +68,21 @@ async function sweepExpiredSessions() {
     log.error("expired session sweep failed", error);
   }
 }
-void sweepExpiredSessions();
-const sweep = setInterval(sweepExpiredSessions, 60 * 60_000);
+// Ranks each finished week within an hour of Monday 00:00 UTC, even if nobody opens their badges.
+async function rankFinishedWeeks() {
+  try {
+    await getRankStandings(rankCache, db, log, new Date());
+  } catch (error) {
+    log.error("rank badges failed", error);
+  }
+}
+
+async function hourly() {
+  await sweepExpiredSessions();
+  await rankFinishedWeeks();
+}
+void hourly();
+const sweep = setInterval(hourly, 60 * 60_000);
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {

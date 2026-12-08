@@ -6,6 +6,7 @@ import type { Env } from "./env.js";
 import type { TtlCache } from "./lib/cache.js";
 import type { Logger } from "./lib/log.js";
 import type { GithubOAuth } from "./services/github.js";
+import type { RankStandings } from "./services/rank-badges.js";
 
 /** Everything a request handler may depend on. Built once in createApp; replaced in tests. */
 export type Deps = {
@@ -17,6 +18,11 @@ export type Deps = {
   overviewCache: TtlCache<StaffOverview>;
   /** The staff review queue, cached for a minute: it reads every session of the last week. */
   reviewQueueCache: TtlCache<ReviewQueueEntry[]>;
+  /**
+   * The ranking of every finished week behind the rank badges. Refreshing it awards them. Read
+   * with `getRankStandings`.
+   */
+  rankCache: TtlCache<RankStandings>;
   log: Logger;
   now: () => Date;
 };
