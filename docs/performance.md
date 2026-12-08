@@ -407,6 +407,37 @@ The refresh runs behind the 30-second cache (Layer 1 above), so requests don't w
 the extra 2 ms is about 5% of the cheapest refresh. Each entry grows by its three fields, at most a
 few hundred bytes per board.
 
+## 2026-12-08 · Share cards (`/share/card`, [ADR 0010](adr/0010-share-cards.md))
+
+Each card is rendered by `next/og` on the web server when someone asks for it. Measured from the
+host against the web's Docker image (1 CPU, 1 GB), 10 warm renders after 2 warm-ups, including the
+API calls for the user's stats and the board:
+
+| Card                            | p50    | max    |
+| ------------------------------- | ------ | ------ |
+| This week, square, Scoreboard   | 922 ms | 966 ms |
+| This week, square, Daylight     | 617 ms | 805 ms |
+| Rank, wide, Scoreboard          | 160 ms | 208 ms |
+| Streak, story, Ember            | 204 ms | 366 ms |
+| Streak, square, Scoreboard      | 164 ms | 237 ms |
+| Longest day, square, Scoreboard | 335 ms | 400 ms |
+
+The first render after the server starts takes about 2.8 s while the fonts and the renderer load.
+The web server used about 430 MB.
+
+What made it fast enough:
+
+- **The LED dot matrix** was first drawn as a CSS gradient tiled every 7 px: about 24,000 tiles,
+  which cost 0.9 s on every Scoreboard card. It's now one SVG pattern laid over the card.
+- **Not the pixel font's size.** Subsetting Geist Pixel from 787 KB to 197 KB changed nothing, so
+  it's kept whole.
+- **What's left** on This week is its 112 lights. Their glow is about 0.3 s on Scoreboard, and the
+  rows of pixel-font text most of the rest. That's acceptable for a card made on request.
+
+No cache yet (ADR 0010: measure first). If it's needed, cache per user, card, size, style and
+day. The share dialog previews the real PNG, so it should wait for one render before asking for
+the next.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |

@@ -13,6 +13,11 @@ const config: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "avatars.githubusercontent.com" }],
   },
   poweredByHeader: false,
+  // The share card route reads its fonts and artwork from disk (src/lib/share-assets.server.ts).
+  // Ship them with it, in the Docker image's standalone server and in serverless functions alike.
+  outputFileTracingIncludes: {
+    "/share/card": ["./assets/card-fonts/**", "./public/brand/**", "./public/languages/**"],
+  },
   // The Docker image (apps/web/Dockerfile) needs a self-contained server that includes the
   // workspace packages. Vercel and `next start` don't, and `next start` warns if it's set.
   ...(process.env.NEXT_OUTPUT === "standalone" && {

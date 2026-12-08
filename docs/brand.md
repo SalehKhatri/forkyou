@@ -268,6 +268,11 @@ a designer: you pick a card, a size and a style, and that's it.
   a rank, party for a streak or a longest day.
 - **Only your numbers.** No project names, and no one else's name or time. That's why the _Rank_
   card blanks the rows around yours, and why there's no "share the leaderboard" card.
+- **Built from** `src/lib/share-cards.ts` (what each card says), `ShareCard` in
+  `src/components/share/` (how it looks) and the `/share/card` route, which renders the PNG with
+  `next/og`. The styles' colours are written out in `ShareCard`, because `next/og` has no CSS
+  variables; they match the tokens above. Mostly-black language logos sit on a light tile on
+  Scoreboard instead of being inverted, because `next/og` can't filter images.
 
 ## Dialogs
 

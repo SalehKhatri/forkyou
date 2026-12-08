@@ -13,6 +13,8 @@ import type {
   StaffOverview,
   StaffUser,
   StaffUserListItem,
+  StatsRange,
+  StatsResponse,
 } from "@forkyou/shared";
 import { cookies } from "next/headers";
 
@@ -53,6 +55,15 @@ export async function getOnline(): Promise<{ count: number; users: OnlineUser[] 
   } catch {
     return { count: 0, users: [] };
   }
+}
+
+/**
+ * Your own stats for a range, in your time zone, or null if they didn't load. Like the profile,
+ * it sends `tz`, so the API keeps your zone for badges.
+ */
+export async function getMyStats(range: StatsRange, tz: string): Promise<StatsResponse | null> {
+  const res = await apiFetch(`/v1/me/stats?range=${range}&tz=${encodeURIComponent(tz)}`);
+  return res.ok ? ((await res.json()) as StatsResponse) : null;
 }
 
 /** Your badges (ADR 0014), or null if they didn't load: pages that show them work without. */

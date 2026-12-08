@@ -90,6 +90,7 @@ SUPER_ADMIN_GITHUB_IDS=9000001
 | `pnpm --filter @forkyou/api leaderboard list`     | Accounts hidden from the leaderboard (`hide`, `show` too)     |
 | `pnpm lint:fix`                                   | Format and autofix                                            |
 | `node apps/web/scripts/update-language-logos.mjs` | Recopy the language logos from Devicon (see below)            |
+| `node apps/web/scripts/update-card-fonts.mjs`     | Recopy the share cards' fonts from Google Fonts (see below)   |
 
 ### Language logos
 
@@ -99,6 +100,15 @@ icons. To add a language, add its logo to `LOGOS` in `apps/web/scripts/update-la
 point the language at it in `apps/web/src/lib/languages.ts`, and run the script; a test fails if a
 logo the table names is missing. The files are kept exactly as Devicon publishes them, so Biome
 skips that folder (`biome.json` → `files.includes`).
+
+### Share card fonts
+
+The share cards are drawn by `next/og` (ADR 0010), which needs static TTF files, not `next/font`.
+`apps/web/assets/card-fonts/` holds exactly the weights the cards use, with each family's SIL
+Open Font License. To add a weight, add it to `FONTS` in `apps/web/scripts/update-card-fonts.mjs`
+and to `FONTS` in `apps/web/src/lib/share-assets.server.ts`, then run the script.
+`next.config.ts` → `outputFileTracingIncludes` ships these files and the artwork in `public/` with
+the `/share/card` route.
 
 ## Tests
 

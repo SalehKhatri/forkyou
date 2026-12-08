@@ -110,6 +110,10 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Reuse primitives from `src/components/ui/` (import them from `@/components/ui`) before creating
   new ones; `/dev/ui` shows them all in both themes while `pnpm dev` runs. Keep components
   accessible: labels on inputs, ARIA roles where Biome asks, keyboard reachable.
+- Share cards (ADR 0010): what a card says is pure functions in `src/lib/share-cards.ts`. The image
+  is `ShareCard` (`src/components/share/`), drawn by `next/og` at `/share/card`. That's flexbox
+  and inline styles only, so its palette is written out per style there; keep it in step with
+  `globals.css`. Never put a project name, or anyone but the user, on a card.
 - Charts (`DayByDay`, `WhenYouCode`, `Streak`, and their read-only `…Preview` versions) live in
   `src/components/charts/`; their rules and Ember's lines are pure functions in `src/lib/`
   (`day-rows.ts`, `heatmap.ts`, `streak-track.ts`). Reuse them wherever stats are drawn, with
