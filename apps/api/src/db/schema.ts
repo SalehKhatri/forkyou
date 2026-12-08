@@ -30,6 +30,14 @@ export const users = pgTable(
     // Privacy settings
     showPresence: boolean("show_presence").notNull().default(true),
     showLanguage: boolean("show_language").notNull().default(true),
+    /** Moment badges (ADR 0014) say when and how long you code, so they're private by default. */
+    showMomentBadges: boolean("show_moment_badges").notNull().default(false),
+
+    /**
+     * IANA time zone from the user's latest `/v1/me/stats?tz=` request, or null until then. Used
+     * only for the badges' local days, nights, mornings and weeks (ADR 0014).
+     */
+    timeZone: text("time_zone"),
 
     // Presence: online = last_seen_at within the window AND not signed off since.
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
@@ -156,6 +164,29 @@ export const adminActions = pgTable(
     ...timestamps,
   },
   (t) => [index("admin_actions_created_idx").on(t.createdAt)],
+);
+
+/**
+ * One row per badge tier a user has earned (ADR 0014). Rows are only ever added: a later rule
+ * change never takes a badge away, and they go only with the account. `badge` is an id from the
+ * shared catalogue (`BADGES`); Anniversary's tier is the year number. `seen_at` is set once the
+ * web has celebrated the badge.
+ */
+export const userBadges = pgTable(
+  "user_badges",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    badge: text("badge").notNull(),
+    tier: integer("tier").notNull(),
+    earnedAt: timestamp("earned_at", { withTimezone: true }).notNull(),
+    seenAt: timestamp("seen_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.badge, t.tier] }),
+    check("user_badges_tier_positive", sql`${t.tier} > 0`),
+  ],
 );
 
 export type User = typeof users.$inferSelect;

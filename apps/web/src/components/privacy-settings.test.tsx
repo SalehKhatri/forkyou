@@ -17,6 +17,7 @@ const ME: MeResponse = {
   leaderboardHidden: false,
   leaderboardHiddenReason: null,
   staffRole: null,
+  showMomentBadges: false,
   createdAt: "2026-03-01T00:00:00.000Z",
 };
 

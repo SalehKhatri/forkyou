@@ -52,6 +52,9 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Every request/response shape lives in `packages/shared/src/schemas.ts`; every limit in
   `packages/shared/src/constants.ts`. The API validates with them and the web imports their types.
   Don't redefine shapes locally.
+- Badges (ADR 0014) are defined once in `packages/shared/src/badges.ts`: ids, families and tier
+  thresholds, so the API awards exactly what the web shows. Ids are stored in `user_badges` and
+  name the artwork (`badge-<id>.svg`), so never rename one.
 - A contract change is a breaking change for shipped extensions unless it's additive. Prefer adding
   optional fields. Document every change in `docs/api.md`.
 - After editing `packages/shared`, rebuild it (`pnpm --filter @forkyou/shared build`) or run

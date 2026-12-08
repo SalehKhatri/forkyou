@@ -1,5 +1,7 @@
 import { sessionInputSchema, statsResponseSchema, todayResponseSchema } from "@forkyou/shared";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { users } from "../src/db/schema.js";
 import { ingestSessions } from "../src/services/ingest.js";
 import {
   createUser,
@@ -245,6 +247,47 @@ describe("GET /v1/me/stats", () => {
     expect(stats.highlights).toEqual({ activeDays: 0, dailyAverageSeconds: 0, bestDay: null });
     expect(stats.editors).toEqual([]);
     expect(stats.lines).toEqual({ added: 0, removed: 0 });
+  });
+});
+
+describe("GET /v1/me/stats saves your time zone for badges", () => {
+  const timeZoneOf = async (id: string) =>
+    (await db.select({ tz: users.timeZone }).from(users).where(eq(users.id, id)))[0]?.tz;
+
+  it("saves the zone the request sent", async () => {
+    const { user, cookie } = await createUserWithSession(db);
+
+    await makeApp(db).request("/v1/me/stats?tz=Europe/Berlin", { headers: cookie });
+
+    expect(await timeZoneOf(user.id)).toBe("Europe/Berlin");
+  });
+
+  it("keeps the latest zone", async () => {
+    const { user, cookie } = await createUserWithSession(db);
+    const app = makeApp(db);
+
+    await app.request("/v1/me/stats?tz=Europe/Berlin", { headers: cookie });
+    await app.request("/v1/me/stats?tz=Asia/Tokyo", { headers: cookie });
+
+    expect(await timeZoneOf(user.id)).toBe("Asia/Tokyo");
+  });
+
+  it("doesn't save the UTC default when the request sent no zone", async () => {
+    const { user, cookie } = await createUserWithSession(db);
+    const app = makeApp(db);
+
+    await app.request("/v1/me/stats", { headers: cookie });
+
+    expect(await timeZoneOf(user.id)).toBeNull();
+  });
+
+  it("doesn't save an unknown zone", async () => {
+    const { user, cookie } = await createUserWithSession(db);
+
+    const res = await makeApp(db).request("/v1/me/stats?tz=Mars/Base", { headers: cookie });
+
+    expect(res.status).toBe(400);
+    expect(await timeZoneOf(user.id)).toBeNull();
   });
 });
 
