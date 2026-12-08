@@ -23,7 +23,9 @@ import { Streak } from "../charts/streak-track";
 import { WhenYouCode } from "../charts/when-you-code";
 import { Ember } from "../ember";
 import { Avatar, Card, LedPanel, Notice, Skeleton, Tab, TabList, TabPanel, Tabs } from "../ui";
+import { BadgesCard, EarnedToast } from "./badges-card";
 import { EditorsAndLines, Languages, Projects } from "./breakdowns";
+import { useMyBadges } from "./use-my-badges";
 
 type ProfileProps = {
   me: Pick<MeResponse, "username" | "name" | "avatarUrl" | "createdAt" | "leaderboardHidden">;
@@ -48,6 +50,7 @@ export function Profile({ me, rank }: ProfileProps) {
   const [error, setError] = useState<string | null>(null);
   const [timeZone, setTimeZone] = useState("UTC");
   const stats = loaded[range];
+  const badges = useMyBadges();
 
   useEffect(() => {
     if (loaded[range]) return;
@@ -170,6 +173,8 @@ export function Profile({ me, rank }: ProfileProps) {
             />
           </div>
 
+          <BadgesCard data={badges.data} error={badges.error} />
+
           {stats && today ? (
             <>
               <DayByDay
@@ -197,6 +202,7 @@ export function Profile({ me, rank }: ProfileProps) {
           )}
         </TabPanel>
       </Tabs>
+      <EarnedToast unseen={badges.unseen} onDismiss={badges.clearUnseen} />
     </div>
   );
 }
