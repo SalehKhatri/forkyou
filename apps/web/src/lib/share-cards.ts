@@ -1,4 +1,4 @@
-import type { LeaderboardEntry, StatsResponse } from "@forkyou/shared";
+import { BADGES, isBadgeId, type LeaderboardEntry, type StatsResponse } from "@forkyou/shared";
 
 /**
  * What each share card says (ADR 0010, docs/brand.md → Share cards), from the user's own stats
@@ -253,3 +253,47 @@ export function captionLinks(caption: string): { name: string; href: string }[] 
     { name: "Bluesky", href: `https://bsky.app/intent/compose?text=${text}` },
   ];
 }
+
+const STREAK_BADGES = ["spark", "kindling", "bonfire", "centurion", "eternal"] as const;
+
+export type ShareNudge = { card: CardKind; text: string; key: string };
+
+/**
+ * The moment worth posting, if there is one today (ADR 0010): a streak badge just earned (still
+ * unseen, so it's shown once), or today being the longest day this year. `today` is the last day
+ * of the 7-day stats, in the user's time zone. Null otherwise.
+ */
+export function shareNudge(input: {
+  week: StatsResponse;
+  year?: StatsResponse;
+  unseen: { badge: string; tier: number }[];
+}): ShareNudge | null {
+  const today = input.week.days.at(-1);
+  const streakBadge = input.unseen.find((u) =>
+    (STREAK_BADGES as readonly string[]).includes(u.badge),
+  );
+  if (streakBadge && input.week.streak.current > 0) {
+    const days = input.week.streak.current;
+    return {
+      card: "streak",
+      text: `${isBadgeId(streakBadge.badge) ? BADGES[streakBadge.badge].name : "A streak badge"}, and ${days} days in a row.`,
+      key: `streak:${streakBadge.badge}`,
+    };
+  }
+  const best = input.year?.highlights.bestDay;
+  if (today && best && best.day === today.day && best.seconds > 0) {
+    return {
+      card: "best",
+      text: `${cardTime(best.seconds)}, your longest day this year.`,
+      key: `best:${today.day}`,
+    };
+  }
+  return null;
+}
+
+/**
+ * Whether the year's stats are worth fetching for the longest-day nudge: only when today is the
+ * best of the last 7 days, since the year's best can't be today otherwise.
+ */
+export const mayBeLongestDay = (week: StatsResponse) =>
+  week.highlights.bestDay !== null && week.highlights.bestDay.day === week.days.at(-1)?.day;

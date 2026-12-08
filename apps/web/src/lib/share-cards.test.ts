@@ -10,6 +10,8 @@ import {
   cardTime,
   cardUrl,
   lit,
+  mayBeLongestDay,
+  shareNudge,
 } from "./share-cards";
 
 const H = 3600;
@@ -215,5 +217,38 @@ describe("captionLinks", () => {
         href: "https://bsky.app/intent/compose?text=12%20days%20in%20a%20row.%20forkyou.dev",
       },
     ]);
+  });
+});
+
+describe("shareNudge", () => {
+  const today = "2026-12-03";
+  const best = { day: today, seconds: 6 * H + 12 * M };
+  const onBest = week({ highlights: { ...week().highlights, bestDay: best } });
+
+  it("nudges Streak when a streak badge was just earned", () => {
+    expect(shareNudge({ week: week(), unseen: [{ badge: "kindling", tier: 1 }] })).toEqual({
+      card: "streak",
+      text: "Kindling, and 12 days in a row.",
+      key: "streak:kindling",
+    });
+  });
+
+  it("nudges Longest day when today is the longest this year", () => {
+    expect(shareNudge({ week: onBest, year: onBest, unseen: [] })).toEqual({
+      card: "best",
+      text: "6h 12m, your longest day this year.",
+      key: `best:${today}`,
+    });
+  });
+
+  it("stays quiet otherwise, and for badges that aren't streaks", () => {
+    expect(
+      shareNudge({ week: week(), year: week(), unseen: [{ badge: "seedling", tier: 1 }] }),
+    ).toBeNull();
+  });
+
+  it("only fetches the year when today is the best day of the week", () => {
+    expect(mayBeLongestDay(onBest)).toBe(true);
+    expect(mayBeLongestDay(week())).toBe(false);
   });
 });

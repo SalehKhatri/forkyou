@@ -20,11 +20,13 @@ import {
   tileNotes,
 } from "@/lib/profile";
 import { earnedTiers } from "@/lib/row-editor";
+import { mayBeLongestDay, shareNudge } from "@/lib/share-cards";
 import { DayByDay } from "../charts/day-by-day";
 import { Streak } from "../charts/streak-track";
 import { WhenYouCode } from "../charts/when-you-code";
 import { Ember } from "../ember";
 import { ShareDialog } from "../share/share-dialog";
+import { ShareNudge } from "../share/share-nudge";
 import {
   Avatar,
   Button,
@@ -98,6 +100,21 @@ export function Profile({ me, rank, entry, board }: ProfileProps) {
     };
   }, [range, loaded]);
 
+  // A new longest day is worth a nudge. The year is fetched only when today could be it (the best
+  // of the week), and kept, so the Year tab doesn't fetch it again.
+  const week = loaded["7d"];
+  const checkYear = week !== undefined && mayBeLongestDay(week) && !loaded["365d"];
+  useEffect(() => {
+    if (!checkYear) return;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    api<StatsResponse>(`/v1/me/stats?range=365d&tz=${encodeURIComponent(tz)}`)
+      .then((s) => setLoaded((all) => ({ ...all, "365d": all["365d"] ?? s })))
+      .catch(() => {
+        // Only the nudge needs it here; the Year tab asks again and shows its own error.
+      });
+  }, [checkYear]);
+  const nudge = week ? shareNudge({ week, year: loaded["365d"], unseen: badges.earnedNow }) : null;
+
   const notes = stats ? tileNotes(stats, rank, me.leaderboardHidden) : null;
   const today = stats?.days[stats.days.length - 1];
   const shown = stats ? showing(range, stats.days, timeZone) : null;
@@ -152,6 +169,8 @@ export function Profile({ me, rank, entry, board }: ProfileProps) {
           )}
         </div>
       </Card>
+
+      {nudge && <ShareNudge nudge={nudge} entry={me.leaderboardHidden ? null : entry} />}
 
       <Tabs value={range} onValueChange={(v) => setRange(v as StatsRange)}>
         <div className="flex flex-wrap items-center justify-between gap-3">

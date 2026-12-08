@@ -95,6 +95,27 @@ describe("Profile badges", () => {
     });
   });
 
+  it("nudges you to share a streak badge earned since your last visit", async () => {
+    window.localStorage.clear();
+    const kindling: MeBadgesResponse = {
+      ...BADGES,
+      earned: [{ badge: "kindling", tier: 1, earnedAt: "2026-11-20T10:00:00.000Z", seen: false }],
+    };
+    api.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === "/v1/me/badges"
+          ? kindling
+          : path === "/v1/me/badges/seen"
+            ? undefined
+            : stats("7d", H),
+      ),
+    );
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+
+    expect(await screen.findByText("Kindling, and 2 days in a row.")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Share it" })).toBeDefined();
+  });
+
   it("says when the badges didn't load, and still shows the stats", async () => {
     api.mockImplementation((path: string) =>
       path === "/v1/me/badges"
