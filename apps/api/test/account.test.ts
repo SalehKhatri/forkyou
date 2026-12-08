@@ -1,7 +1,7 @@
 import { accountExportSchema, sessionInputSchema } from "@forkyou/shared";
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { apiKeys } from "../src/db/schema.js";
+import { apiKeys, userBadges, users } from "../src/db/schema.js";
 import { createApiKey } from "../src/services/auth.js";
 import { ingestSessions } from "../src/services/ingest.js";
 import { hideFromLeaderboard } from "../src/services/moderation.js";
@@ -38,6 +38,7 @@ async function rowsFor(userId: string) {
     apiKeys: await count("api_keys"),
     codingSessions: await count("coding_sessions"),
     dailyStats: await count("daily_stats"),
+    userBadges: await count("user_badges"),
   };
 }
 
@@ -45,11 +46,16 @@ async function coded(userId: string) {
   await ingestSessions(db, userId, [sessionInputSchema.parse(session({ minutes: 10 }))], NOW);
 }
 
+async function earned(userId: string, badge: string, tier = 1) {
+  await db.insert(userBadges).values({ userId, badge, tier, earnedAt: NOW });
+}
+
 describe("DELETE /v1/me", () => {
   it("deletes the account and everything stored for it, and clears the cookie", async () => {
     const { user, cookie } = await createUserWithSession(db, "ada");
     await createApiKey(db, user.id, "laptop");
     await coded(user.id);
+    await earned(user.id, "seedling");
 
     const res = await makeApp(db).request("/v1/me", del({ confirm: "ada" }, cookie));
 
@@ -61,6 +67,7 @@ describe("DELETE /v1/me", () => {
       apiKeys: 0,
       codingSessions: 0,
       dailyStats: 0,
+      userBadges: 0,
     });
   });
 
@@ -68,6 +75,7 @@ describe("DELETE /v1/me", () => {
     const { cookie } = await createUserWithSession(db, "ada");
     const { user: linus } = await createUserWithKey(db, "linus");
     await coded(linus.id);
+    await earned(linus.id, "seedling");
 
     await makeApp(db).request("/v1/me", del({ confirm: "ada" }, cookie));
 
@@ -77,6 +85,7 @@ describe("DELETE /v1/me", () => {
       apiKeys: 1,
       codingSessions: 1,
       dailyStats: 1,
+      userBadges: 1,
     });
   });
 
@@ -137,6 +146,23 @@ describe("GET /v1/me/export", () => {
     expect(body.apiKeys).toEqual([expect.objectContaining({ name: "laptop", revokedAt: null })]);
     expect(body.sessions).toEqual([
       expect.objectContaining({ durationSeconds: 600, language: "typescript", editor: "vscode" }),
+    ]);
+  });
+
+  it("includes your badges and the time zone saved for them", async () => {
+    const { user, cookie } = await createUserWithSession(db, "ada");
+    await db.update(users).set({ timeZone: "Europe/Berlin" }).where(eq(users.id, user.id));
+    await earned(user.id, "night-owl", 2);
+    await earned(user.id, "seedling");
+
+    const body = accountExportSchema.parse(
+      await (await makeApp(db).request("/v1/me/export", { headers: cookie })).json(),
+    );
+
+    expect(body.user.timeZone).toBe("Europe/Berlin");
+    expect(body.badges).toEqual([
+      { badge: "night-owl", tier: 2, earnedAt: NOW.toISOString(), seenAt: null },
+      { badge: "seedling", tier: 1, earnedAt: NOW.toISOString(), seenAt: null },
     ]);
   });
 

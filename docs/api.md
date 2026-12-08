@@ -150,6 +150,7 @@ The current user. Extensions use it to check a key during setup.
   "leaderboardHidden": false,
   "leaderboardHiddenReason": null,
   "staffRole": null,
+  "showMomentBadges": false,
   "createdAt": "…"
 }
 ```
@@ -164,9 +165,14 @@ release, so clients should treat missing values as `false` and `null`.
 or `null` ([ADR 0009](adr/0009-staff-roles.md)). It's never returned for anyone else. Treat a
 missing value as `null`.
 
+`showMomentBadges` says whether others may see your moment badges (Night owl, Early bird, Weekend
+warrior, Marathon). It's off by default ([ADR 0014](adr/0014-badges.md)). Treat a missing value as
+`false`.
+
 ### `PATCH /v1/me/settings` (cookie)
 
-`{ "showPresence"?: boolean, "showLanguage"?: boolean }` → the updated user.
+`{ "showPresence"?: boolean, "showLanguage"?: boolean, "showMomentBadges"?: boolean }` → the
+updated user.
 
 ### `GET /v1/me/today?tz=<IANA zone>` (API key or cookie)
 
@@ -180,7 +186,9 @@ show it in the status bar and ask after every upload, so use this rather than th
 
 ### `GET /v1/me/stats?range=7d|30d|365d&tz=<IANA zone>[&project=…][&language=…]` (API key or cookie)
 
-`tz` defaults to `UTC`; unknown zones are a `400`. Everything covers the same calendar days in `tz`:
+`tz` defaults to `UTC`; unknown zones are a `400`. A `tz` the request sends is also saved on the
+account as your time zone for badges ([ADR 0014](adr/0014-badges.md)); the `UTC` default isn't.
+Everything covers the same calendar days in `tz`:
 today and the 6, 29 or 364 days before it. A session counts toward the day it started. `days` is
 dense (one entry per day, oldest first, zero-filled). Languages and projects return the top 20.
 
@@ -225,8 +233,8 @@ also accept responses from older servers.
 
 ### `DELETE /v1/me` (cookie)
 
-Deletes the account and everything stored for it: coding sessions, the daily rollup, API keys and
-browser logins. The body must repeat the username exactly, so an account is never deleted by
+Deletes the account and everything stored for it: coding sessions, the daily rollup, badges, API
+keys and browser logins. The body must repeat the username exactly, so an account is never deleted by
 accident:
 
 ```json
@@ -244,7 +252,8 @@ Everything ForkYou stores about you, as a JSON file download
 ```json
 {
   "exportedAt": "2026-11-18T09:00:00.000Z",
-  "user": { "id": "…", "username": "ada", "githubId": 1, "…": "…" },
+  "user": { "id": "…", "username": "ada", "githubId": 1, "timeZone": "Europe/Berlin", "…": "…" },
+  "badges": [{ "badge": "night-owl", "tier": 2, "earnedAt": "…", "seenAt": null }],
   "apiKeys": [{ "id": "…", "name": "Laptop", "prefix": "fy_ab12", "revokedAt": null, "…": "…" }],
   "sessions": [
     { "id": "…", "startedAt": "…", "durationSeconds": 420, "language": "rust", "…": "…" }
@@ -252,9 +261,10 @@ Everything ForkYou stores about you, as a JSON file download
 }
 ```
 
-`user` is the `/v1/me` response plus `githubId` and the latest presence, and
-`leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't shown on
-the dashboard (ADR 0008). Never included: API key and login token hashes. Shape:
+`user` is the `/v1/me` response plus `githubId`, the latest presence and the time zone saved for
+badges (`null` until a stats request sent one). `badges` lists every tier you've earned, oldest
+first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
+shown on the dashboard (ADR 0008). Never included: API key and login token hashes. Shape:
 `accountExportSchema` in `packages/shared`.
 
 ### API keys (cookie)

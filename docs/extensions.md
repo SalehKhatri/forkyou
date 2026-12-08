@@ -56,6 +56,12 @@ A **session** is a continuous stretch of activity in one language and project.
 Send only what's in the schema. Never send file paths, file contents or anything that identifies
 files beyond the project (workspace folder) name.
 
+Besides the sessions, ForkYou stores two things about you that come from the website, not the
+extension ([ADR 0014](adr/0014-badges.md)): your time zone, from the stats page, used only to work out
+the badges' local days, nights and mornings; and the badges you earn. Moment badges (Night owl,
+Early bird, Weekend warrior, Marathon) say when and how long you code, so only you see them unless
+you switch on "Show my moment badges" in Settings.
+
 Users can download everything stored about them, or delete their account and all of it, under
 Settings → Your data on the website (`GET /v1/me/export`, `DELETE /v1/me`).
 

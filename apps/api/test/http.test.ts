@@ -121,6 +121,22 @@ describe("/v1/me", () => {
     expect(((await res.json()) as { showPresence: boolean }).showPresence).toBe(false);
   });
 
+  it("keeps moment badges private until the user chooses to show them", async () => {
+    const { cookie } = await createUserWithSession(db);
+    const before = (await (await app.request("/v1/me", { headers: cookie })).json()) as {
+      showMomentBadges: boolean;
+    };
+
+    const res = await app.request("/v1/me/settings", {
+      method: "PATCH",
+      headers: { ...cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ showMomentBadges: true }),
+    });
+
+    expect(before.showMomentBadges).toBe(false);
+    expect(((await res.json()) as { showMomentBadges: boolean }).showMomentBadges).toBe(true);
+  });
+
   it("rejects an unknown time zone for stats", async () => {
     const { cookie } = await createUserWithSession(db);
     const res = await app.request("/v1/me/stats?tz=Mars/Base", { headers: cookie });

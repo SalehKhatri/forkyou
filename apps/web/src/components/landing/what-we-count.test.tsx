@@ -36,6 +36,12 @@ describe("WhatWeCount", () => {
     expect(row("Project names")).toEqual(["No", "Yes", "No"]);
   });
 
+  it("keeps your time zone to you alone", () => {
+    render(<WhatWeCount />);
+
+    expect(row("Your time zone, for badges")).toEqual(["No", "Yes", "No"]);
+  });
+
   it("shows the coding-now dot to everyone only if you allow it, and never to moderators", () => {
     render(<WhatWeCount />);
 

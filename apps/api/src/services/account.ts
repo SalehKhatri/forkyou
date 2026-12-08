@@ -1,11 +1,11 @@
 import type { AccountExport, MeResponse } from "@forkyou/shared";
 import { asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { apiKeys, codingSessions, type User, users } from "../db/schema.js";
+import { apiKeys, codingSessions, type User, userBadges, users } from "../db/schema.js";
 
 /**
- * Deletes a user and everything stored for them: login sessions, API keys, coding sessions and
- * their daily_stats rollup, all through `on delete cascade`. Takes the user's ingestion lock so a
+ * Deletes a user and everything stored for them: login sessions, API keys, coding sessions, their
+ * daily_stats rollup and badges, all through `on delete cascade`. Takes the user's ingestion lock so a
  * batch that's being stored finishes first instead of failing halfway.
  */
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
@@ -13,6 +13,15 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${userId}))`);
     await tx.delete(users).where(eq(users.id, userId));
   });
+}
+
+/**
+ * Keeps the time zone the user's browser last reported, for the badges' local days (ADR 0014).
+ * Writes only when it changed, so the stats page doesn't write on every visit.
+ */
+export async function saveTimeZone(db: Db, user: User, timeZone: string): Promise<void> {
+  if (user.timeZone === timeZone) return;
+  await db.update(users).set({ timeZone }).where(eq(users.id, user.id));
 }
 
 /**
@@ -26,7 +35,7 @@ export async function exportAccount(
   me: MeResponse,
   now: Date,
 ): Promise<AccountExport> {
-  const [keys, sessions] = await Promise.all([
+  const [keys, sessions, badges] = await Promise.all([
     db
       .select({
         id: apiKeys.id,
@@ -44,6 +53,11 @@ export async function exportAccount(
       .from(codingSessions)
       .where(eq(codingSessions.userId, user.id))
       .orderBy(asc(codingSessions.startedAt)),
+    db
+      .select()
+      .from(userBadges)
+      .where(eq(userBadges.userId, user.id))
+      .orderBy(asc(userBadges.earnedAt), asc(userBadges.badge), asc(userBadges.tier)),
   ]);
   const iso = (d: Date | null) => d?.toISOString() ?? null;
 
@@ -56,7 +70,14 @@ export async function exportAccount(
       lastSeenAt: iso(user.lastSeenAt),
       presenceLanguage: user.presenceLanguage,
       presenceEditor: user.presenceEditor,
+      timeZone: user.timeZone,
     },
+    badges: badges.map((b) => ({
+      badge: b.badge,
+      tier: b.tier,
+      earnedAt: b.earnedAt.toISOString(),
+      seenAt: iso(b.seenAt),
+    })),
     apiKeys: keys.map((k) => ({
       ...k,
       lastUsedAt: iso(k.lastUsedAt),

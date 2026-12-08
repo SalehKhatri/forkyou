@@ -9,12 +9,15 @@ erDiagram
   users ||--o{ coding_sessions : records
   users ||--o{ daily_stats : "rolled up into"
   users |o--o{ admin_actions : "acts / is acted on"
+  users ||--o{ user_badges : earns
   users {
     uuid id PK
     bigint github_id UK
     text username UK
     bool show_presence
     bool show_language
+    bool show_moment_badges
+    text time_zone "IANA, null until known"
     timestamptz last_seen_at
     timestamptz offline_at
     timestamptz leaderboard_hidden_at
@@ -50,6 +53,13 @@ erDiagram
     text project
     text editor
   }
+  user_badges {
+    uuid user_id PK
+    text badge PK "id from BADGES"
+    int tier PK
+    timestamptz earned_at
+    timestamptz seen_at
+  }
   daily_stats {
     uuid user_id PK
     date day PK "UTC day of session start"
@@ -69,7 +79,15 @@ off the leaderboard ([ADR 0007](adr/0007-leaderboard-moderation.md)); the reason
 (`leaderboard_hidden_reason_visible`), on their dashboard ([ADR 0008](adr/0008-moderation-reason-visibility.md)).
 `staff_role` is `moderator`, `admin` or null, set by a super admin
 ([ADR 0009](adr/0009-staff-roles.md)). Super admins aren't stored: `SUPER_ADMIN_GITHUB_IDS`
-overrides this column.
+overrides this column. `show_moment_badges` (default false) lets others see the user's moment
+badges, and `time_zone` is the IANA zone from their latest `/v1/me/stats?tz=` request, null until
+then. The zone is used only for the badges' local days, nights, mornings and weeks
+([ADR 0014](adr/0014-badges.md)).
+
+**`user_badges`**: one row per badge tier a user has earned (ADR 0014). `badge` is an id from the
+catalogue in `packages/shared/src/badges.ts`, so ids are never renamed. `tier` counts from 1; for
+Anniversary it's the year number. Rows are only ever added: a later rule change doesn't take a badge
+away, and rows go only with the account. `seen_at` is set once the web has celebrated the badge.
 
 **`admin_actions`**: the audit log of staff writes (ADR 0009). Each row has who acted, on whom, the
 `action` and its `details`: `staff.appoint` (`role`, `previousRole`), `staff.remove`
@@ -95,7 +113,7 @@ inserted. `pnpm --filter @forkyou/api db:rebuild-rollups` recomputes it from scr
 `started_at` for leaderboard windows. File paths are deliberately not stored.
 
 **Deleting an account** (`DELETE /v1/me`) deletes the `users` row; `on delete cascade` removes its
-`auth_sessions`, `api_keys`, `coding_sessions` and `daily_stats`. Rows in `admin_actions` that
+`auth_sessions`, `api_keys`, `coding_sessions`, `daily_stats` and `user_badges`. Rows in `admin_actions` that
 mention the account stay, so the staff record stays complete, but their `actor_id` or `target_id`
 becomes null, so they no longer say who.
 

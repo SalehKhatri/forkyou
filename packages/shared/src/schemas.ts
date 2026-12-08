@@ -155,6 +155,11 @@ export const meResponseSchema = z.object({
    * Defaults to null so clients accept servers that predate it.
    */
   staffRole: z.enum(STAFF_ROLES).nullable().default(null),
+  /**
+   * Show your moment badges (Night owl, Early bird, Weekend warrior, Marathon) to others; off by
+   * default (ADR 0014). Defaults to false so clients accept servers that predate it.
+   */
+  showMomentBadges: z.boolean().default(false),
   createdAt: z.iso.datetime(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
@@ -162,6 +167,7 @@ export type MeResponse = z.infer<typeof meResponseSchema>;
 export const settingsUpdateSchema = z.object({
   showPresence: z.boolean().optional(),
   showLanguage: z.boolean().optional(),
+  showMomentBadges: z.boolean().optional(),
 });
 export type SettingsUpdate = z.input<typeof settingsUpdateSchema>;
 
@@ -210,7 +216,18 @@ export const accountExportSchema = z.object({
     lastSeenAt: z.iso.datetime().nullable(),
     presenceLanguage: z.string().nullable(),
     presenceEditor: z.string().nullable(),
+    /** The time zone saved from your latest stats request (ADR 0014), or null until then. */
+    timeZone: z.string().nullable(),
   }),
+  /** Every badge tier you've earned, oldest first (ADR 0014). */
+  badges: z.array(
+    z.object({
+      badge: z.string(),
+      tier: z.number().int(),
+      earnedAt: z.iso.datetime(),
+      seenAt: z.iso.datetime().nullable(),
+    }),
+  ),
   apiKeys: z.array(apiKeySchema.extend({ revokedAt: z.iso.datetime().nullable() })),
   sessions: z.array(exportedSessionSchema),
 });

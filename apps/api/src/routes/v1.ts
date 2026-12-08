@@ -22,7 +22,7 @@ import { staffRoleOf } from "../lib/staff.js";
 import { isValidTimeZone } from "../lib/time.js";
 import { validate } from "../lib/validate.js";
 import { requireAuth, sessionCookieName } from "../middleware/auth.js";
-import { deleteAccount, exportAccount } from "../services/account.js";
+import { deleteAccount, exportAccount, saveTimeZone } from "../services/account.js";
 import { createApiKey, listApiKeys, revokeApiKey } from "../services/auth.js";
 import { ingestSessions } from "../services/ingest.js";
 import { getLeaderboard } from "../services/leaderboard.js";
@@ -42,6 +42,7 @@ const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
       ? u.leaderboardHiddenReason
       : null,
   staffRole: staffRoleOf(u, env),
+  showMomentBadges: u.showMomentBadges,
   createdAt: u.createdAt.toISOString(),
 });
 
@@ -136,6 +137,8 @@ export const v1Routes = new Hono<AppEnv>()
       if (!isValidTimeZone(query.tz))
         throw new AppError(400, "invalid_request", `Unknown time zone: ${query.tz}`);
       const { db, now } = c.var.deps;
+      // Only a zone the client sent, never the "UTC" default, becomes your badges' local time.
+      if (c.req.query("tz") !== undefined) await saveTimeZone(db, c.var.user, query.tz);
       return c.json(await getUserStats(db, c.var.user.id, query, now()));
     },
   )

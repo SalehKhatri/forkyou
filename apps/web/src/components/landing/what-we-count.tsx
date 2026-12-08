@@ -37,6 +37,7 @@ const VISIBILITY: Array<{ what: string; everyone: Cell; you: Cell; staff: Cell }
   { what: "“Coding now” dot and language", everyone: "if you allow it", you: true, staff: false },
   { what: "Every day and hour, lines changed", everyone: false, you: true, staff: true },
   { what: "Project names", everyone: false, you: true, staff: false },
+  { what: "Your time zone, for badges", everyone: false, you: true, staff: false },
   { what: "API keys", everyone: false, you: true, staff: "how many" },
 ];
 
