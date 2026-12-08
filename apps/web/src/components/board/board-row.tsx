@@ -12,10 +12,13 @@ export const BOARD_COLUMNS =
  * What a row needs. A board entry fits; so does a preview of someone who isn't on the board yet,
  * with no rank or time rather than made-up ones.
  */
-export type BoardRowEntry = Omit<LeaderboardEntry, "rank" | "totalSeconds"> & {
+export type BoardRowEntry = Omit<
+  LeaderboardEntry,
+  "rank" | "totalSeconds" | "style" | "title" | "badges"
+> & {
   rank: number | null;
   totalSeconds: number | null;
-};
+} & Partial<Pick<LeaderboardEntry, "style" | "title" | "badges">>;
 
 /**
  * One person on the board, on the LED panel. Ranks 1 to 3 get their medal. Your own row is

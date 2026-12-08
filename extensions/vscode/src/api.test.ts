@@ -46,6 +46,7 @@ describe("ApiClient.me", () => {
         leaderboardHiddenReason: null,
         staffRole: null,
         showMomentBadges: false,
+        row: { style: "plain", title: null, pinnedBadges: [] },
       },
     });
     expect(calls).toHaveLength(1);

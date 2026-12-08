@@ -18,6 +18,7 @@ const ME: MeResponse = {
   leaderboardHiddenReason: null,
   staffRole: null,
   showMomentBadges: false,
+  row: { style: "plain", title: null, pinnedBadges: [] },
   createdAt: "2026-03-01T00:00:00.000Z",
 };
 
@@ -29,6 +30,9 @@ const ENTRY: LeaderboardEntry = {
   totalSeconds: 18 * 3600 + 2 * 60,
   topLanguage: "rust",
   online: false,
+  style: "plain",
+  title: null,
+  badges: [],
 };
 
 /** The "Coding right now" line in the preview, or null when it isn't shown. */

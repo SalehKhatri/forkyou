@@ -132,11 +132,20 @@ Rolling 24 h / 7 d / 30 d windows. Top 100. Cached 30 s. Accounts hidden by the 
       "avatarUrl": null,
       "totalSeconds": 5400,
       "topLanguage": "rust",
-      "online": true
+      "online": true,
+      "style": "ember",
+      "title": "streak-keeper",
+      "badges": [{ "badge": "polyglot", "tier": 2 }]
     }
   ]
 }
 ```
+
+`style`, `title` and `badges` are the row the user chose ([ADR 0015](adr/0015-row-styles.md)): an id
+from `ROW_STYLES`, one from `TITLES` or `null`, and up to three pinned badges at the user's best tier.
+They never change the ranking. Anything that comes from a moment badge is left out while the user
+doesn't show those, so their row falls back to `plain`, no title and their other pins. These fields
+were added after 2.0; treat missing values as `plain`, `null` and `[]`.
 
 ### `GET /v1/me` (API key or cookie)
 
@@ -154,6 +163,7 @@ The current user. Extensions use it to check a key during setup.
   "leaderboardHiddenReason": null,
   "staffRole": null,
   "showMomentBadges": false,
+  "row": { "style": "ember", "title": "streak-keeper", "pinnedBadges": ["kindling", "polyglot"] },
   "createdAt": "…"
 }
 ```
@@ -171,6 +181,27 @@ missing value as `null`.
 `showMomentBadges` says whether others may see your moment badges (Night owl, Early bird, Weekend
 warrior, Marathon). It's off by default ([ADR 0014](adr/0014-badges.md)). Treat a missing value as
 `false`.
+
+`row` is your row on the board as you chose it ([ADR 0015](adr/0015-row-styles.md)). Others may see
+less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
+
+### `PATCH /v1/me/row` (cookie)
+
+Your row on the board: any of `style`, `title` (`null` removes it) and `pinnedBadges` (up to three
+badge ids, each once; `[]` unpins all) → the updated user.
+
+```json
+{ "style": "ember", "title": "streak-keeper", "pinnedBadges": ["kindling", "polyglot"] }
+```
+
+Every choice must be unlocked by a badge you've earned (`ROW_STYLES` and `TITLES` in
+`packages/shared`). Either the whole patch is saved or none of it:
+
+| Error                      | When                                                                    |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `400 locked`               | You haven't earned what unlocks it: "Earn Top 10 to use the Gold style" |
+| `400 moment_badges_hidden` | It comes from a moment badge and "Show my moment badges" is off         |
+| `400 invalid_request`      | An unknown id, more than three pins, or the same badge twice            |
 
 ### `PATCH /v1/me/settings` (cookie)
 
