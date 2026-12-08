@@ -27,6 +27,7 @@ import {
   Tabs,
   TextArea,
   TextField,
+  Toast,
 } from "@/components/ui";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -44,6 +45,7 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
   const [language, setLanguage] = useState(true);
   const [busy, setBusy] = useState(false);
   const [range, setRange] = useState("7d");
+  const [toast, setToast] = useState(true);
 
   return (
     <div
@@ -204,6 +206,17 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
           <Skeleton className="h-11.5 w-32" />
           <Skeleton className="h-4 w-44" />
         </div>
+      </Section>
+
+      <Section title="Toast">
+        <Button variant="secondary" size="sm" onClick={() => setToast(true)}>
+          Show a toast
+        </Button>
+        {toast && (
+          <Toast onDismiss={() => setToast(false)}>
+            <strong className="font-semibold">You earned Bonfire!</strong>
+          </Toast>
+        )}
       </Section>
 
       <Section title="Ember (click her)">

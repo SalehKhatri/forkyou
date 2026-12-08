@@ -6,3 +6,4 @@ export { Skeleton } from "./skeleton";
 export { Card, CardTitle, LedPanel, Notice } from "./surface";
 export { Tab, TabList, TabPanel, Tabs } from "./tabs";
 export { Avatar, Chip, Medal, OnlineDot, Pill, ProgressBar } from "./tags";
+export { Toast } from "./toast";
