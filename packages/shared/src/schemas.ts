@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BADGE_IDS, type BadgeId } from "./badges.js";
 import {
   APPOINTABLE_STAFF_ROLES,
   EDITORS,
@@ -187,6 +188,41 @@ export type ApiKey = z.infer<typeof apiKeySchema>;
 /** Returned once, at creation. The plaintext key is never retrievable again. */
 export const apiKeyCreatedSchema = apiKeySchema.extend({ key: z.string() });
 export type ApiKeyCreated = z.infer<typeof apiKeyCreatedSchema>;
+
+// ---------------------------------------------------------------- badges (ADR 0014)
+
+const badgeId = z.enum(BADGE_IDS as [BadgeId, ...BadgeId[]]);
+
+/** `GET /v1/me/badges`: what you've earned, and how far you are with every badge. */
+export const meBadgesResponseSchema = z.object({
+  /** Every tier earned, oldest first. `seen` stays false until the web has celebrated it. */
+  earned: z.array(
+    z.object({
+      badge: badgeId,
+      tier: z.number().int(),
+      earnedAt: z.iso.datetime(),
+      seen: z.boolean(),
+    }),
+  ),
+  /**
+   * One entry per badge in the catalogue: `value` in the badge's unit (`BADGES[badge].unit`),
+   * and the threshold of the next tier, or null once every tier is earned. Anniversary's value
+   * is the current year's active days, and its next is always the year's threshold.
+   */
+  progress: z.array(
+    z.object({ badge: badgeId, value: z.number(), next: z.number().int().nullable() }),
+  ),
+});
+export type MeBadgesResponse = z.infer<typeof meBadgesResponseSchema>;
+
+/** Body of `POST /v1/me/badges/seen`: the tiers the web has just celebrated. */
+export const badgesSeenSchema = z.object({
+  tiers: z
+    .array(z.object({ badge: badgeId, tier: z.number().int().positive() }))
+    .min(1)
+    .max(100),
+});
+export type BadgesSeen = z.input<typeof badgesSeenSchema>;
 
 // ---------------------------------------------------------------- your data
 

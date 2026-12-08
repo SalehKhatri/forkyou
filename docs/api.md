@@ -234,6 +234,36 @@ returns empty figures. Servers from before the filters ignore them and return un
 These five fields were added after 2.0. `packages/shared` gives them empty defaults, so clients
 also accept responses from older servers.
 
+### `GET /v1/me/badges` (API key or cookie)
+
+Your badges ([ADR 0014](adr/0014-badges.md)): every tier you've earned, oldest first, and how far
+you are with each of the twenty badges in `BADGES` (`packages/shared/src/badges.ts`).
+
+```json
+{
+  "earned": [
+    { "badge": "night-owl", "tier": 2, "earnedAt": "2026-11-16T01:12:00.000Z", "seen": false }
+  ],
+  "progress": [
+    { "badge": "night-owl", "value": 31, "next": 100 },
+    { "badge": "marathon", "value": 12.4, "next": null },
+    { "badge": "anniversary", "value": 41, "next": 100 }
+  ]
+}
+```
+
+- `seen` is `false` until the web has celebrated the tier (`POST /v1/me/badges/seen`).
+- `value` is in the badge's `unit`: days in a row, hours, nights, weeks in the top 10, and so on,
+  rounded down to one decimal. `next` is the threshold of the next tier, or `null` once every tier
+  is earned. Anniversary's `value` is this year's active days, and its `next` is always `100`.
+- Rank progress counts finished UTC calendar weeks, and is at most an hour old.
+
+### `POST /v1/me/badges/seen` (cookie)
+
+`{ "tiers": [{ "badge": "night-owl", "tier": 2 }] }` (1 to 100 tiers) → `204`. Marks those tiers
+as celebrated, so the web shows each one once. A tier that was already seen keeps its time. An id
+that isn't in `BADGES` is a `400`.
+
 ### `DELETE /v1/me` (cookie)
 
 Deletes the account and everything stored for it: coding sessions, the daily rollup, badges, API

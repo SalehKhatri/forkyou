@@ -74,3 +74,11 @@ export function anniversaryYears(activeDays: string[], joined: string, today: st
   }
   return years;
 }
+
+/** Active days so far in the current year on ForkYou, the one Anniversary will count next. */
+export function activeDaysThisYear(activeDays: string[], joined: string, today: string): number {
+  let year = 1;
+  while (addYears(joined, year) <= today) year++;
+  const from = addYears(joined, year - 1);
+  return activeDays.filter((d) => d >= from && d <= today).length;
+}
