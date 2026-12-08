@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
-import type { StatsResponse } from "@forkyou/shared";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  BADGE_IDS,
+  BADGES as BADGES_CATALOGUE,
+  type MeBadgesResponse,
+  type StatsResponse,
+} from "@forkyou/shared";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Profile } from "./profile";
 
@@ -38,6 +43,16 @@ const ME = {
   createdAt: "2026-11-02T09:00:00.000Z",
   leaderboardHidden: false,
 };
+/** Seedling earned and not celebrated yet; 2 of 3 days towards Spark. */
+const BADGES: MeBadgesResponse = {
+  earned: [{ badge: "seedling", tier: 1, earnedAt: "2026-11-20T10:00:00.000Z", seen: false }],
+  progress: BADGE_IDS.map((badge) => ({
+    badge,
+    value: badge === "spark" ? 2 : 0,
+    next: badge === "seedling" ? null : (BADGES_CATALOGUE[badge].tiers[0] ?? null),
+  })),
+};
+
 const RANK = { rank: 12, ahead: { username: "tove", gapSeconds: H + 18 * 60 } };
 
 beforeEach(() => {
@@ -45,11 +60,52 @@ beforeEach(() => {
     .fn()
     .mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
   api.mockReset();
-  api.mockImplementation((path: string) =>
-    Promise.resolve(path.includes("range=30d") ? stats("30d", 3 * H) : stats("7d", H)),
-  );
+  api.mockImplementation((path: string) => {
+    if (path === "/v1/me/badges") return Promise.resolve(BADGES);
+    if (path === "/v1/me/badges/seen") return Promise.resolve(undefined);
+    return Promise.resolve(path.includes("range=30d") ? stats("30d", 3 * H) : stats("7d", H));
+  });
 });
 afterEach(cleanup);
+
+describe("Profile badges", () => {
+  it("shows every badge, with progress and the one closest to next", async () => {
+    render(<Profile me={ME} rank={RANK} />);
+
+    const shelf = await screen.findByRole("list", { name: "Your badges" });
+    expect(within(shelf).getAllByRole("listitem")).toHaveLength(20);
+    expect(within(shelf).getByRole("img", { name: "Seedling, earned: 1 hour" })).toBeDefined();
+    expect(
+      within(shelf).getByRole("img", { name: "Spark, not earned yet, 2 of 3 days" }),
+    ).toBeDefined();
+    expect(screen.getByText("1 of 20 earned")).toBeDefined();
+    expect(screen.getByText("Next: Spark")).toBeDefined();
+  });
+
+  it("celebrates a new badge once, and marks it seen", async () => {
+    render(<Profile me={ME} rank={RANK} />);
+
+    expect(await screen.findByText("You earned Seedling!")).toBeDefined();
+    expect(api).toHaveBeenCalledWith("/v1/me/badges/seen", {
+      method: "POST",
+      body: JSON.stringify({ tiers: [{ badge: "seedling", tier: 1 }] }),
+    });
+  });
+
+  it("says when the badges didn't load, and still shows the stats", async () => {
+    api.mockImplementation((path: string) =>
+      path === "/v1/me/badges"
+        ? Promise.reject(new Error("The API is unreachable."))
+        : Promise.resolve(stats("7d", H)),
+    );
+    render(<Profile me={ME} rank={RANK} />);
+
+    expect(
+      await screen.findByText("Your badges didn't load: The API is unreachable."),
+    ).toBeDefined();
+    expect(await screen.findByText("Coded on all 2 days.")).toBeDefined();
+  });
+});
 
 describe("Profile", () => {
   it("shows who you are straight away, and your stats once loaded", async () => {
@@ -88,7 +144,8 @@ describe("Profile", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "7 days" }), { button: 0 });
 
     expect(await screen.findByText("Last 7 days")).toBeDefined();
-    expect(api).toHaveBeenCalledTimes(2);
+    const statsCalls = api.mock.calls.filter(([path]) => String(path).startsWith("/v1/me/stats"));
+    expect(statsCalls).toHaveLength(2);
   });
 
   it("says when you're not on the board", async () => {
@@ -102,8 +159,8 @@ describe("Profile", () => {
     api.mockRejectedValue(new Error("The API is unreachable."));
     render(<Profile me={ME} rank={RANK} />);
 
-    expect((await screen.findByRole("alert")).textContent).toBe(
-      "Your stats didn't load: The API is unreachable.",
-    );
+    expect(
+      await screen.findByText("Your stats didn't load: The API is unreachable."),
+    ).toBeDefined();
   });
 });

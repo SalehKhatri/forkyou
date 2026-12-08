@@ -199,6 +199,18 @@ a 160 box, so draw tier I at ¾ the size of the others (72 px next to 96 px) and
 same size while the mount around it grows. Anniversary's file has no tag: the web adds the year
 ("2Y") on top, because it keeps counting.
 
+**On the profile**, the Badges card (`BadgesCard` in `src/components/profile/`, its rules in
+`src/lib/badges.ts`) shows the whole shelf in the catalogue's order. Each badge sits at the highest
+tier you've earned, with what it was for ("25 nights") in accent. Badges you haven't earned are
+greyed out, with your progress ("12 of 30"). An amber "Next" panel names the badge you're closest to,
+with a bar and one plain line on what's left ("10 hours to go."). Every number comes from
+`GET /v1/me/badges`. The stickers lean a little, never two neighbours the same way, and grow under the
+pointer.
+
+**When you earn one**, a toast says so once ("You earned Bonfire!", or "… and 2 more!") with the badge
+itself, and the tier is marked seen. Moment badges are on your own shelf either way; "Show my moment
+badges" in Settings → Privacy decides whether others see them.
+
 Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
 Gold. The presets are utilities in `globals.css` (`row-neon`, `row-ember`, `row-night`,
 `row-pixel`, `row-gold`), each setting the row's background, edge and glow and `--row-name` and
@@ -243,7 +255,8 @@ a designer: you pick a card, a size and a style, and that's it.
 A toast confirms something quietly and leaves by itself (`Toast` in `src/components/ui`): an ink pill
 (`bg-fg`, `text-bg`) at the bottom of the screen that pops up once, stays while the pointer or focus is
 on it, and has a dismiss button. It's a polite status, so screen readers hear it without losing their
-place. Never put anything in a toast that the user has to act on; that's a `Notice` or a dialog.
+place. Never put anything in a toast that the user has to act on; that's a `Notice` or a dialog. The
+first one is the "earned" toast for badges.
 
 ## Ember, the mascot
 

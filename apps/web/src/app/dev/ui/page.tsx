@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BadgeSamples } from "./badge-samples";
 import { BoardSamples } from "./board-samples";
 import { ChartSamples } from "./chart-samples";
 import { Showcase } from "./showcase";
@@ -31,6 +32,8 @@ export default function ComponentsPage() {
         <BoardSamples theme="light" />
         <BoardSamples theme="dark" />
       </div>
+      <BadgeSamples theme="light" />
+      <BadgeSamples theme="dark" />
     </div>
   );
 }
