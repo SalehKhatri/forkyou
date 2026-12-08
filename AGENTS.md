@@ -39,6 +39,7 @@ pnpm db:generate      # migration from schema.ts changes (never hand-write migra
 pnpm db:migrate       # apply migrations to DATABASE_URL
 pnpm --filter @forkyou/api db:seed             # demo users; prints an API key and a session cookie
 pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from coding_sessions
+pnpm --filter @forkyou/api db:award-badges     # award the badges everyone's history earned
 pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
 ```
 

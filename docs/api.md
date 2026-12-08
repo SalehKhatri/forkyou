@@ -91,6 +91,9 @@ Response `200`:
 | `overlaps_in_batch` | Overlaps an earlier session in the same batch                    | Drop                         |
 | `overlaps_existing` | Overlaps a session already stored (e.g. another editor was open) | Drop                         |
 
+Once the sessions are stored, the API awards any badges they earned ([ADR 0014](adr/0014-badges.md)).
+That never changes the response or fails the upload.
+
 The whole batch is never rejected for one bad session (apart from schema errors, which are `400`).
 **Clients must drop every id in `accepted`, `duplicates` and `rejected`** and retry only on network
 errors or 5xx.

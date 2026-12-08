@@ -319,6 +319,52 @@ Only staff call these, a handful of times a minute at most, so there's no index 
 accounts grow far past this, an index on `lower(username)` brings the lookup back under a
 millisecond, and one on `last_seen_at` the no-query list.
 
+## 2026-12-08 · Badges awarded after each upload ([ADR 0014](adr/0014-badges.md))
+
+After storing an upload, `POST /v1/sessions` now awards the badges it earned. Each rule runs only
+when the new sessions could change it. The rules on local days (streaks, Perfect week, Weekend
+warrior, Comeback, Anniversary) read the user's sessions in their time zone, but only on the first
+upload of a new local day. Night owl and Early bird recount only when an upload takes a night or
+morning past the hour.
+
+### One heavy user: a year at 6 h/day (32,760 sessions), nothing earned yet
+
+The worst case: no badges stored, so no rule is skipped. Time spent on badges after the upload
+(10 runs after 2 warm-ups), measured from the host:
+
+| Upload                                       | p50    | max    |
+| -------------------------------------------- | ------ | ------ |
+| A day already active, at midday              | 4.6 ms | 5.4 ms |
+| A day already active, at 01:00               | 9.5 ms | 14 ms  |
+| The first of a new day, at midday            | 17 ms  | 23 ms  |
+| The first of a new day, at 01:00             | 18 ms  | 21 ms  |
+| Backfill of this one user (`awardAllBadges`) | 107 ms | 180 ms |
+
+Before the night and morning trigger, every night-time upload recounted all of the user's nights:
+70 ms at p50 for this user.
+
+### Backfill
+
+`db:award-badges` over the seed's 2,001 users (2.4 million sessions) awarded 14,014 tiers in 16 s.
+
+### 800 clients, 10 minutes, after the backfill
+
+13,804 requests, no errors. CPU and memory weren't recorded for this run.
+
+| Endpoint                | n     | p50     | p95    | p99    | max    |
+| ----------------------- | ----- | ------- | ------ | ------ | ------ |
+| POST /v1/presence       | 8,000 | 8.2 ms  | 12 ms  | 17 ms  | 236 ms |
+| POST /v1/sessions       | 2,003 | 19.8 ms | 27 ms  | 37 ms  | 365 ms |
+| GET /v1/me/today        | 2,003 | 3.4 ms  | 5.5 ms | 7.5 ms | 38 ms  |
+| GET /v1/presence/online | 600   | 6.1 ms  | 9.0 ms | 17 ms  | 38 ms  |
+| GET /v1/leaderboard     | 1,198 | 3.6 ms  | 5.5 ms | 9.2 ms | 103 ms |
+
+Uploads take about 7 ms longer at p50 than in the `/me/today` run (13.0 → 19.8 ms, p99 30 → 37 ms),
+which is the badge checks, and the other endpoints are unchanged. The seed's users have 30 days of
+history, so most of the first uploads of the run were a user's first of the day: this is close to
+the busiest case. One spike near the end (365 ms) hit presence, the leaderboard and uploads at the
+same moment, so it was the machine, not one endpoint.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |
@@ -330,6 +376,7 @@ millisecond, and one on `last_seen_at` the no-query list.
 | Layer 2 · 800 clients  | 13,805   | 0      | 29 ms (sessions)           | 5% / 12%                |
 | Layer 2 · 5×           | 34,428   | 0      | 20 ms (sessions, presence) | 14% / 20%               |
 | `/me/today` · 800      | 13,761   | 0      | 30 ms (sessions)           | not recorded            |
+| Badges · 800           | 13,804   | 0      | 37 ms (sessions)           | not recorded            |
 
 **Conclusions:**
 

@@ -86,6 +86,7 @@ SUPER_ADMIN_GITHUB_IDS=9000001
 | `pnpm --filter @forkyou/api test:watch`           | API tests in watch mode                                       |
 | `pnpm --filter @forkyou/api db:studio`            | Drizzle Studio (browse the DB)                                |
 | `pnpm --filter @forkyou/api db:rebuild-rollups`   | Recompute `daily_stats` from `coding_sessions`                |
+| `pnpm --filter @forkyou/api db:award-badges`      | Award everyone the badges their history earned (ADR 0014)     |
 | `pnpm --filter @forkyou/api leaderboard list`     | Accounts hidden from the leaderboard (`hide`, `show` too)     |
 | `pnpm lint:fix`                                   | Format and autofix                                            |
 | `node apps/web/scripts/update-language-logos.mjs` | Recopy the language logos from Devicon (see below)            |
