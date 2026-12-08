@@ -156,21 +156,48 @@ week in `src/lib/sample-week.ts`, so a visitor sees exactly what their profile w
 ## Badges and row styles
 
 Built in issues #39 and #40, and part of the launch: nothing on the site is marked "soon", because
-ForkYou only goes live once every feature is built. The artwork is
-already in `apps/web/public/brand/` (`badge-spark.svg`, `badge-kindling.svg`, `badge-bonfire.svg`,
-`badge-centurion.svg`, `badge-branching-out.svg`, `badge-night-owl.svg`), used by the landing page.
+ForkYou only goes live once every feature is built. The rules are in
+[ADR 0014](adr/0014-badges.md). The artwork is one file per badge in `apps/web/public/brand/`
+(`badge-<name>.svg`, for example `badge-night-owl.svg`): the streak and hours badges are the brand
+board's round 9, the rest are designed on the pages canvas.
 
-| Badge         | For                          | Shape                                        |
-| ------------- | ---------------------------- | -------------------------------------------- |
-| Spark         | 3-day streak                 | Circle                                       |
-| Kindling      | 7-day streak                 | Hexagon with a log                           |
-| Bonfire       | 30-day streak                | Shield with crossed logs                     |
-| Centurion     | 100-day streak               | Gold scalloped seal with a crowned Ember     |
-| Branching out | Hours coded (10 to start)    | A git-branch tree that grows with your hours |
-| Night owl     | A moment: coding after 11 pm | Pin                                          |
+| Family     | Badge           | For                           | Look                                              |
+| ---------- | --------------- | ----------------------------- | ------------------------------------------------- |
+| Streaks    | Spark           | 3 days in a row               | Circle with a flame and sparkles                  |
+|            | Kindling        | 7 days in a row               | Hexagon, the flame on a log                       |
+|            | Bonfire         | 30 days in a row              | Shield with a bonfire on crossed logs             |
+|            | Centurion       | 100 days in a row             | Gold scalloped seal with a crowned Ember          |
+|            | Eternal         | 365 days in a row             | Ember in shades in a laurel wreath                |
+| Hours      | Seedling        | 1 hour coded                  | Hexagon with a sprout: a git graph's first commit |
+|            | Branching out   | 10 hours                      | The graph branches                                |
+|            | Deep roots      | 100 hours                     | A dark hexagon, more branches and commits         |
+|            | Evergreen       | 1,000 hours                   | Gold-edged, a full tree with a star               |
+| Rank       | Top 10          | 1, 10, 50 weeks in the top 10 | Ink pin with a gold trophy                        |
+|            | Podium          | a week in the top 3           | Ink pin with a three-step podium                  |
+|            | Champion        | a week at #1                  | Gold shield with a crown and a trophy             |
+| Moments    | Night owl       | 5, 25, 100 nights             | Indigo pin with a moon                            |
+|            | Early bird      | 5, 25, 100 mornings           | Amber pin with a sun                              |
+|            | Weekend warrior | both days on 10 weekends      | Cyan pin, the week's last two days lit            |
+|            | Marathon        | 6, 9, 12 hours in one day     | Gold pin with a stopwatch                         |
+| Milestones | Polyglot        | 5, 8, 12 languages in a week  | Cyan pin with code brackets                       |
+|            | Perfect week    | 1, 10, 52 weeks of 7 days     | Ink pin with seven lit LEDs                       |
+|            | Comeback        | a 7-day streak after a break  | Round, a flame inside a return arrow              |
+|            | Anniversary     | each year with 100 days       | Ember in a party hat on a rosette                 |
 
 Streak badges grow in shape and size, so the ladder reads at a glance. Badges you haven't earned are
 shown greyed out with your progress ("12 of 30").
+
+**Tiers grow the same way.** A tiered badge keeps one design and is mounted on more as you climb, so
+a gold seal always means the hardest tier:
+
+- **Tier I** is the pin on its own (`badge-night-owl.svg`).
+- **Tier II** sits on a silver star, with sparkles (`badge-night-owl-2.svg`).
+- **Tier III** sits on a gold seal with laurels, a star on top and a glow (`badge-night-owl-3.svg`).
+
+Each carries a tag with its count (5, 25W, 12H). Tier I is drawn in a 120 box and tiers II and III in
+a 160 box, so draw tier I at ¾ the size of the others (72 px next to 96 px) and the pin stays the
+same size while the mount around it grows. Anniversary's file has no tag: the web adds the year
+("2Y") on top, because it keeps counting.
 
 Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
 Gold. The presets are utilities in `globals.css` (`row-neon`, `row-ember`, `row-night`,

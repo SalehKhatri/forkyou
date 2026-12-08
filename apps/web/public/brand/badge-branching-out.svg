@@ -1,12 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Branching out badge, 10 hours coded">
-  <title>Branching out badge, 10 hours coded</title>
-  <defs>
-    <path id="hex" d="M60 8L104 33V87L60 112L16 87V33Z"/>
-  </defs>
-  <use href="#hex" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>
-  <use href="#hex" fill="#cffafe" stroke="#0c1116" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M60 94V42M60 76C60 64 78 66 78 52" stroke="#0c1116" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <circle cx="60" cy="40" r="8" fill="#22d3ee" stroke="#0c1116" stroke-width="3.5"/>
-  <circle cx="78" cy="48" r="8" fill="#fbbf24" stroke="#0c1116" stroke-width="3.5"/>
-  <circle cx="60" cy="94" r="5" fill="#0c1116"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Branching out badge, 10 hours coded"><title>Branching out badge, 10 hours coded</title><defs><path id="hex" d="M60 8L104 33V87L60 112L16 87V33Z" />
+      </defs><use href="#hex" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round" />
+        <use href="#hex" fill="#cffafe" stroke="#0c1116" stroke-width="5" stroke-linejoin="round" />
+        <path d="M60 94V42M60 76C60 64 78 66 78 52" stroke="#0c1116" stroke-width="5" fill="none" stroke-linecap="round" />
+        <circle cx="60" cy="40" r="8" fill="#22d3ee" stroke="#0c1116" stroke-width="3.5" />
+        <circle cx="78" cy="48" r="8" fill="#fbbf24" stroke="#0c1116" stroke-width="3.5" />
+        <circle cx="60" cy="62" r="5" fill="#ffffff" stroke="#0c1116" stroke-width="3" />
+        <circle cx="60" cy="94" r="5" fill="#0c1116" />
+      </svg>
