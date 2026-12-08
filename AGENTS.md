@@ -114,6 +114,9 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
   `src/components/charts/`; their rules and Ember's lines are pure functions in `src/lib/`
   (`day-rows.ts`, `heatmap.ts`, `streak-track.ts`). Reuse them wherever stats are drawn, with
   `src/lib/sample-week.ts` when there's no real data to show (docs/brand.md → Charts).
+- Badge images come from `badgeArt()` in `src/lib/badges.ts`, which picks the tier's file and the
+  size that keeps the pin the same across tiers. Use it wherever a badge is drawn, along with the
+  shelf and progress helpers there (docs/brand.md → Badges and row styles).
 - The board (`Board`, `BoardRow`) lives in `src/components/board/`, with its goals in
   `src/lib/board.ts`. Use `BoardRow` wherever someone's board row is shown, so every board looks
   the same (docs/brand.md → The board).
