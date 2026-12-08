@@ -8,3 +8,12 @@ onlyBuiltDependencies:
   - sharp
   - "@biomejs/biome"
   - "@tailwindcss/oxide"
+
+# Security fixes for dev-only tools whose latest versions still pin vulnerable releases. Scoped to
+# the one package that needs each, so nothing else moves. Remove an entry once its parent ships the
+# fix itself.
+overrides:
+  # @vscode/vsce (extension packaging) uses minimatch 10 (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249).
+  "@vscode/vsce>minimatch": "^11.0.8"
+  # drizzle-kit's @esbuild-kit loader uses esbuild 0.18 (GHSA-67mh-4wv8-2f99).
+  "@esbuild-kit/core-utils>esbuild": "^0.25.0"
