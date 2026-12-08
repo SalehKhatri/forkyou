@@ -121,9 +121,12 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   The column headers stay in view while you scroll. Rows link to public profiles once they exist
   (#94, ADR 0012); until then they're plain rows.
 
+- **Columns follow the board's own width**, not the window's: the top language joins at 512 px and
+  the badges at 672 px (container queries), so a row in a narrow card never squeezes out the name.
+
 The board is `Board` and `BoardRow` in `apps/web/src/components/board/`; the goals and Ember's lines
 are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up people in
-`src/lib/sample-board.ts`.
+`src/lib/sample-board.ts`, four of them in row styles.
 
 ## Charts
 
@@ -212,10 +215,15 @@ itself, and the tier is marked seen. Moment badges are on your own shelf either 
 badges" in Settings → Privacy decides whether others see them.
 
 Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
-Gold. The presets are utilities in `globals.css` (`row-neon`, `row-ember`, `row-night`,
-`row-pixel`, `row-gold`), each setting the row's background, edge and glow and `--row-name` and
-`--row-title` for its text. Each one carries a title (like "Streak keeper") and up to three pinned badges. Row styles are
-the only place the Night indigo appears, and they never affect rank.
+Gold ([ADR 0015](adr/0015-row-styles.md); which badge unlocks which is in
+`packages/shared/src/row-styles.ts`). The presets are utilities in `globals.css` (`row-neon`,
+`row-ember`, `row-night`, `row-pixel`, `row-gold`), each setting the row's background, edge and glow
+and `--row-rank`, `--row-name`, `--row-title` and `--row-time` for its text. Ember adds a small
+flame after the name, Night a moon, and Pixel sets the name in the pixel font. A row also carries a
+title under the name (like "Streak keeper") and up to three pinned badges in the Badges column,
+each at your best tier. On your own row the style replaces the cyan tint, and the ring, "YOU" tag
+and Ember still mark it. Row styles are the only place the Night indigo appears, and they never
+affect rank.
 
 ## Share cards
 

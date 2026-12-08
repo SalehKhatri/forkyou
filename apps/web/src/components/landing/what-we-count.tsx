@@ -35,6 +35,13 @@ const VISIBILITY: Array<{ what: string; everyone: Cell; you: Cell; staff: Cell }
   { what: "Username and avatar", everyone: true, you: true, staff: true },
   { what: "Time and top language this week", everyone: true, you: true, staff: true },
   { what: "“Coding now” dot and language", everyone: "if you allow it", you: true, staff: false },
+  { what: "Pinned badges, row style and title", everyone: true, you: true, staff: true },
+  {
+    what: "Moment badges, like Night owl",
+    everyone: "if you allow it",
+    you: true,
+    staff: "if you allow it",
+  },
   { what: "Every day and hour, lines changed", everyone: false, you: true, staff: true },
   { what: "Project names", everyone: false, you: true, staff: false },
   { what: "Your time zone, for badges", everyone: false, you: true, staff: false },

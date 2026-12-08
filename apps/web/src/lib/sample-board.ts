@@ -1,8 +1,42 @@
 import type { LeaderboardEntry } from "@forkyou/shared";
 
+type Row = Pick<LeaderboardEntry, "style" | "title" | "badges">;
+
+/** The round 8 rows: what a few people chose from the badges they earned. */
+const ROWS: Record<string, Row> = {
+  ada: {
+    style: "gold",
+    title: "top-10-regular",
+    badges: [
+      { badge: "top-10", tier: 2 },
+      { badge: "centurion", tier: 1 },
+      { badge: "polyglot", tier: 3 },
+    ],
+  },
+  linus: {
+    style: "night",
+    title: "night-owl",
+    badges: [
+      { badge: "night-owl", tier: 2 },
+      { badge: "branching-out", tier: 1 },
+    ],
+  },
+  grace: { style: "pixel", title: null, badges: [{ badge: "deep-roots", tier: 1 }] },
+  demo: {
+    style: "ember",
+    title: "streak-keeper",
+    badges: [
+      { badge: "bonfire", tier: 1 },
+      { badge: "kindling", tier: 1 },
+    ],
+  },
+};
+const PLAIN: Row = { style: "plain", title: null, badges: [] };
+
 /**
  * A made-up board for /dev/ui and tests: 16 invented people, "you" at #12 with tove just above
- * and ken just below, as on the leaderboard design. Never shown as real people.
+ * and ken just below, as on the leaderboard design, and four with row styles. Never shown as real
+ * people.
  */
 const PEOPLE: Array<[string, string | null, number, boolean]> = [
   ["ada", "rust", 1868, true],
@@ -31,8 +65,6 @@ export const SAMPLE_BOARD: LeaderboardEntry[] = PEOPLE.map(
     totalSeconds: minutes * 60,
     topLanguage,
     online,
-    style: "plain",
-    title: null,
-    badges: [],
+    ...(ROWS[username] ?? PLAIN),
   }),
 );

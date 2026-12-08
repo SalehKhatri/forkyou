@@ -39,6 +39,29 @@ describe("Board", () => {
     expect(within(rows[1] as HTMLElement).queryByRole("img", { name: "Coding now" })).toBeNull();
   });
 
+  it("shows the style, title and pinned badges each person chose", () => {
+    const { container } = render(<Board entries={SAMPLE_BOARD} label="Leaderboard" />);
+    const ada = screen.getAllByRole("listitem")[0] as HTMLElement;
+
+    expect(ada.querySelector("[data-style]")?.getAttribute("data-style")).toBe("gold");
+    expect(within(ada).getByText("Top-10 regular")).toBeDefined();
+    expect(
+      within(ada)
+        .getAllByRole("img")
+        .map((i) => i.getAttribute("alt"))
+        .filter((name) => name && !name.includes("place")),
+    ).toEqual(["Top 10 II", "Centurion", "Polyglot III"]);
+    expect(container.querySelectorAll('[data-style="plain"]')).toHaveLength(12);
+  });
+
+  it("leaves a plain row without a title or pins", () => {
+    render(<Board entries={SAMPLE_BOARD} label="Leaderboard" />);
+    const rook = screen.getAllByRole("listitem")[4] as HTMLElement;
+
+    expect(rook.querySelector("[data-style]")?.getAttribute("data-style")).toBe("plain");
+    expect(rook.textContent).toBe("Rank 05RrookPython15h 47m");
+  });
+
   it("marks your row, and only yours, as you", () => {
     const { container } = render(<Board entries={SAMPLE_BOARD} you="you" label="Leaderboard" />);
 

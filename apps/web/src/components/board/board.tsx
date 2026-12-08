@@ -24,7 +24,7 @@ type BoardProps = {
  */
 export function Board({ entries, you, label, controls, headers = true, peek = true }: BoardProps) {
   return (
-    <LedPanel className="rounded-[28px] px-4.5 pt-5.5 pb-4.5">
+    <LedPanel className="@container rounded-[28px] px-4.5 pt-5.5 pb-4.5">
       {controls && <div className="mx-2 mb-4.5">{controls}</div>}
       {entries.length === 0 ? (
         <p className="px-3.5 py-10 text-[15px] text-led-fg/80">
@@ -43,7 +43,8 @@ export function Board({ entries, you, label, controls, headers = true, peek = tr
               <span>Rank</span>
               <span />
               <span>Developer</span>
-              <span className="hidden sm:block">Top language</span>
+              <span className="hidden @2xl:block">Badges</span>
+              <span className="hidden @lg:block">Top language</span>
               <span className="text-right">Time</span>
             </div>
           )}
