@@ -272,7 +272,8 @@ export async function loadUser(db: Db, userId: string) {
   return { id: row.id, tz: row.timeZone ?? "UTC", joined: row.createdAt };
 }
 
-async function earnedSoFar(db: Db, userId: string): Promise<Map<BadgeId, number>> {
+/** Your best tier of each badge earned so far. */
+export async function earnedSoFar(db: Db, userId: string): Promise<Map<BadgeId, number>> {
   const rows = await db
     .select({ badge: userBadges.badge, tier: sql<number>`max(${userBadges.tier})::int` })
     .from(userBadges)

@@ -39,6 +39,15 @@ export const users = pgTable(
      */
     timeZone: text("time_zone"),
 
+    /**
+     * Your leaderboard row (ADR 0015): a style, a title and up to three pinned badge ids, each from
+     * the catalogues in packages/shared and checked against `user_badges` when saved. Defaults are
+     * the plain row.
+     */
+    rowStyle: text("row_style").notNull().default("plain"),
+    title: text("title"),
+    pinnedBadges: text("pinned_badges").array().notNull().default(sql`'{}'::text[]`),
+
     // Presence: online = last_seen_at within the window AND not signed off since.
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
     offlineAt: timestamp("offline_at", { withTimezone: true }),

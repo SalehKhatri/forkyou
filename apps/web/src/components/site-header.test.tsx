@@ -25,6 +25,7 @@ const ME: MeResponse = {
   leaderboardHiddenReason: null,
   staffRole: null,
   showMomentBadges: false,
+  row: { style: "plain", title: null, pinnedBadges: [] },
   createdAt: "2026-03-01T00:00:00.000Z",
 };
 

@@ -12,6 +12,9 @@ function entry(rank: number, username: string, minutes: number): LeaderboardEntr
     totalSeconds: minutes * M,
     topLanguage: null,
     online: false,
+    style: "plain",
+    title: null,
+    badges: [],
   };
 }
 

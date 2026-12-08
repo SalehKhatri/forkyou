@@ -31,5 +31,8 @@ export const SAMPLE_BOARD: LeaderboardEntry[] = PEOPLE.map(
     totalSeconds: minutes * 60,
     topLanguage,
     online,
+    style: "plain",
+    title: null,
+    badges: [],
   }),
 );

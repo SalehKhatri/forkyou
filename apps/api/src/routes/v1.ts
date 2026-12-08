@@ -3,9 +3,13 @@ import {
   apiKeyCreateSchema,
   badgesSeenSchema,
   type IngestResult,
+  isBadgeId,
+  isRowStyle,
+  isTitle,
   leaderboardQuerySchema,
   type MeResponse,
   presenceInputSchema,
+  rowUpdateSchema,
   type Session,
   sessionBatchSchema,
   settingsUpdateSchema,
@@ -32,7 +36,15 @@ import { ingestSessions } from "../services/ingest.js";
 import { getLeaderboard } from "../services/leaderboard.js";
 import { listOnlineUsers, recordPresence } from "../services/presence.js";
 import { getRankStandings } from "../services/rank-badges.js";
+import { saveRow } from "../services/row.js";
 import { getTodaySeconds, getUserStats } from "../services/stats.js";
+
+/** Your row as you chose it; ids the catalogues no longer know read as the defaults. */
+const meRow = (u: AppEnv["Variables"]["user"]): MeResponse["row"] => ({
+  style: isRowStyle(u.rowStyle) ? u.rowStyle : "plain",
+  title: u.title !== null && isTitle(u.title) ? u.title : null,
+  pinnedBadges: u.pinnedBadges.filter(isBadgeId),
+});
 
 const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
   id: u.id,
@@ -48,6 +60,7 @@ const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
       : null,
   staffRole: staffRoleOf(u, env),
   showMomentBadges: u.showMomentBadges,
+  row: meRow(u),
   createdAt: u.createdAt.toISOString(),
 });
 
@@ -148,6 +161,11 @@ export const v1Routes = new Hono<AppEnv>()
       return c.json(toMe(updated, c.var.deps.env));
     },
   )
+  .patch("/me/row", requireAuth("session"), validate("json", rowUpdateSchema), async (c) => {
+    const updated = await saveRow(c.var.deps.db, c.var.user, c.req.valid("json"));
+    c.var.deps.leaderboardCache.clear();
+    return c.json(toMe(updated, c.var.deps.env));
+  })
   .get(
     "/me/today",
     requireAuth("apiKey", "session"),

@@ -14,7 +14,17 @@ const H = 3600;
 const M = 60;
 
 function entry(rank: number, username: string, totalSeconds: number): LeaderboardEntry {
-  return { rank, username, avatarUrl: null, totalSeconds, topLanguage: null, online: false };
+  return {
+    rank,
+    username,
+    avatarUrl: null,
+    totalSeconds,
+    topLanguage: null,
+    online: false,
+    style: "plain",
+    title: null,
+    badges: [],
+  };
 }
 
 function stats(overrides: Partial<StatsResponse> = {}): StatsResponse {

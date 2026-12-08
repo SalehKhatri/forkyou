@@ -1,13 +1,21 @@
-import { LEADERBOARD_SIZE, type LeaderboardRange, type LeaderboardResponse } from "@forkyou/shared";
+import {
+  type BadgeId,
+  isBadgeId,
+  LEADERBOARD_SIZE,
+  type LeaderboardRange,
+  type LeaderboardResponse,
+} from "@forkyou/shared";
 import { sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { days } from "../lib/time.js";
 import { isOnline } from "./presence.js";
+import { publicRow } from "./row.js";
 
 /** Rolling windows, so the board never "resets" to empty at midnight UTC. */
 const RANGE_DAYS: Record<LeaderboardRange, number> = { day: 1, week: 7, month: 30 };
 
 type Row = {
+  id: string;
   username: string;
   avatar_url: string | null;
   total: number;
@@ -15,6 +23,10 @@ type Row = {
   show_presence: boolean;
   last_seen_at: string | Date | null;
   offline_at: string | Date | null;
+  row_style: string;
+  title: string | null;
+  pinned_badges: string[];
+  show_moment_badges: boolean;
 };
 
 const toDate = (v: string | Date | null) => (v === null ? null : new Date(v));
@@ -62,13 +74,18 @@ export async function getLeaderboard(
       join totals t on t.user_id = pl.user_id
       order by pl.user_id, pl.s desc, pl.language
     )
-    select u.username, u.avatar_url, t.total, l.language as top_language,
-           u.show_presence, u.last_seen_at, u.offline_at
+    select u.id, u.username, u.avatar_url, t.total, l.language as top_language,
+           u.show_presence, u.last_seen_at, u.offline_at,
+           u.row_style, u.title, u.pinned_badges, u.show_moment_badges
     from totals t
     join users u on u.id = t.user_id
     left join langs l on l.user_id = t.user_id
     order by t.total desc, u.username asc`);
 
+  const tiers = await bestTiers(
+    db,
+    rows.map((r) => r.id),
+  );
   return {
     range,
     entries: rows.map((r, i) => ({
@@ -85,6 +102,31 @@ export async function getLeaderboard(
         },
         now,
       ),
+      ...publicRow(
+        { rowStyle: r.row_style, title: r.title, pinnedBadges: r.pinned_badges },
+        r.show_moment_badges,
+        tiers.get(r.id) ?? new Map(),
+      ),
     })),
   };
+}
+
+/** Each user's best tier of every badge they've earned, for the pins on their rows. */
+async function bestTiers(db: Db, userIds: string[]): Promise<Map<string, Map<BadgeId, number>>> {
+  const byUser = new Map<string, Map<BadgeId, number>>();
+  if (userIds.length === 0) return byUser;
+  const rows = await db.execute<{ user_id: string; badge: string; tier: number }>(sql`
+    select user_id, badge, max(tier)::int as tier from user_badges
+    where user_id in (${sql.join(
+      userIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )})
+    group by 1, 2`);
+  for (const r of rows) {
+    if (!isBadgeId(r.badge)) continue;
+    const mine = byUser.get(r.user_id) ?? new Map<BadgeId, number>();
+    mine.set(r.badge, r.tier);
+    byUser.set(r.user_id, mine);
+  }
+  return byUser;
 }

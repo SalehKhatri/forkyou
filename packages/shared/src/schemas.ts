@@ -9,6 +9,17 @@ import {
   STAFF_ROLES,
   STATS_RANGES,
 } from "./constants.js";
+import {
+  MAX_PINNED_BADGES,
+  ROW_STYLE_IDS,
+  type RowStyle,
+  TITLE_IDS,
+  type TitleId,
+} from "./row-styles.js";
+
+const badgeId = z.enum(BADGE_IDS as [BadgeId, ...BadgeId[]]);
+const rowStyle = z.enum(ROW_STYLE_IDS as [RowStyle, ...RowStyle[]]);
+const titleId = z.enum(TITLE_IDS as [TitleId, ...TitleId[]]);
 
 // ---------------------------------------------------------------- ingestion
 
@@ -125,6 +136,16 @@ export const leaderboardEntrySchema = z.object({
   totalSeconds: z.number().int(),
   topLanguage: z.string().nullable(),
   online: z.boolean(),
+  // Added with ADR 0015. Defaults let clients read responses from servers that predate them.
+  /** The row's look; `plain` unless the user picked one their badges unlocked. */
+  style: rowStyle.default("plain"),
+  /** A title under the name, or null. */
+  title: titleId.nullable().default(null),
+  /** Up to three pinned badges, each at the user's highest tier. */
+  badges: z
+    .array(z.object({ badge: badgeId, tier: z.number().int() }))
+    .max(MAX_PINNED_BADGES)
+    .default([]),
 });
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
 
@@ -161,6 +182,17 @@ export const meResponseSchema = z.object({
    * default (ADR 0014). Defaults to false so clients accept servers that predate it.
    */
   showMomentBadges: z.boolean().default(false),
+  /**
+   * Your row on the board as you chose it (ADR 0015). Others may see less: anything from a moment
+   * badge is left out while `showMomentBadges` is off. Defaults for servers that predate it.
+   */
+  row: z
+    .object({
+      style: rowStyle,
+      title: titleId.nullable(),
+      pinnedBadges: z.array(badgeId).max(MAX_PINNED_BADGES),
+    })
+    .default({ style: "plain", title: null, pinnedBadges: [] }),
   createdAt: z.iso.datetime(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
@@ -171,6 +203,21 @@ export const settingsUpdateSchema = z.object({
   showMomentBadges: z.boolean().optional(),
 });
 export type SettingsUpdate = z.input<typeof settingsUpdateSchema>;
+
+/**
+ * Body of `PATCH /v1/me/row`: any of the three, each one you've unlocked (ADR 0015). `title: null`
+ * removes the title; `pinnedBadges: []` unpins everything.
+ */
+export const rowUpdateSchema = z.object({
+  style: rowStyle.optional(),
+  title: titleId.nullable().optional(),
+  pinnedBadges: z
+    .array(badgeId)
+    .max(MAX_PINNED_BADGES)
+    .refine((ids) => new Set(ids).size === ids.length, "Pin each badge once")
+    .optional(),
+});
+export type RowUpdate = z.input<typeof rowUpdateSchema>;
 
 export const apiKeyCreateSchema = z.object({
   name: z.string().trim().min(1).max(64),
@@ -190,8 +237,6 @@ export const apiKeyCreatedSchema = apiKeySchema.extend({ key: z.string() });
 export type ApiKeyCreated = z.infer<typeof apiKeyCreatedSchema>;
 
 // ---------------------------------------------------------------- badges (ADR 0014)
-
-const badgeId = z.enum(BADGE_IDS as [BadgeId, ...BadgeId[]]);
 
 /** `GET /v1/me/badges`: what you've earned, and how far you are with every badge. */
 export const meBadgesResponseSchema = z.object({

@@ -390,6 +390,23 @@ at p50 for a year at 6 h/day (above), plus one read of `user_badges`. Rank progr
 cached standings, so it adds no query. The profile will ask for it once per visit, beside
 `/v1/me/stats`.
 
+## 2026-12-08 · Row styles on the leaderboard ([ADR 0015](adr/0015-row-styles.md))
+
+Leaderboard entries now carry each user's style, title and pinned badges. The style and title come
+with the `users` row the query already joins. The pins' tiers take one more query over the 100
+users on the board. Measured on the throwaway Postgres with the load-test seed (2,000 users,
+2.4 million sessions, badges backfilled), every user with three pins, 20 warm runs:
+
+| Range | Refresh p50 | Of which, the pins query |
+| ----- | ----------- | ------------------------ |
+| day   | 36 ms       | 2.1 ms                   |
+| week  | 38 ms       | 1.8 ms                   |
+| month | 87 ms       | 1.6 ms                   |
+
+The refresh runs behind the 30-second cache (Layer 1 above), so requests don't wait for it, and
+the extra 2 ms is about 5% of the cheapest refresh. Each entry grows by its three fields, at most a
+few hundred bytes per board.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |

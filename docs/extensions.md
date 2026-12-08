@@ -62,6 +62,10 @@ the badges' local days, nights and mornings; and the badges you earn. Moment bad
 Early bird, Weekend warrior, Marathon) say when and how long you code, so only you see them unless
 you switch on "Show my moment badges" in Settings.
 
+Your row on the leaderboard can carry a style, a title and up to three badges, all presets you pick
+from the badges you've earned ([ADR 0015](adr/0015-row-styles.md)). Everyone who sees the board sees
+them; anything from a moment badge only while you show those.
+
 Users can download everything stored about them, or delete their account and all of it, under
 Settings → Your data on the website (`GET /v1/me/export`, `DELETE /v1/me`).
 

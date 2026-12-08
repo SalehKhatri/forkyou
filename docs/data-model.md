@@ -18,6 +18,9 @@ erDiagram
     bool show_language
     bool show_moment_badges
     text time_zone "IANA, null until known"
+    text row_style "id from ROW_STYLES"
+    text title "id from TITLES, or null"
+    text[] pinned_badges "up to 3 badge ids"
     timestamptz last_seen_at
     timestamptz offline_at
     timestamptz leaderboard_hidden_at
@@ -82,7 +85,10 @@ off the leaderboard ([ADR 0007](adr/0007-leaderboard-moderation.md)); the reason
 overrides this column. `show_moment_badges` (default false) lets others see the user's moment
 badges, and `time_zone` is the IANA zone from their latest `/v1/me/stats?tz=` request, null until
 then. The zone is used only for the badges' local days, nights, mornings and weeks
-([ADR 0014](adr/0014-badges.md)).
+([ADR 0014](adr/0014-badges.md)). `row_style` (default `plain`), `title` and `pinned_badges` (up to
+three badge ids) are the user's leaderboard row ([ADR 0015](adr/0015-row-styles.md)), checked against
+their badges when saved. The ids come from the catalogues in `packages/shared`, so they're never
+renamed; one the catalogue no longer knows reads as the default.
 
 **`user_badges`**: one row per badge tier a user has earned (ADR 0014). `badge` is an id from the
 catalogue in `packages/shared/src/badges.ts`, so ids are never renamed. `tier` counts from 1; for
