@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type LeaderboardEntry,
   type MeResponse,
   STATS_RANGES,
   type StatsRange,
@@ -18,6 +19,7 @@ import {
   TOTAL_LABEL,
   tileNotes,
 } from "@/lib/profile";
+import { earnedTiers } from "@/lib/row-editor";
 import { DayByDay } from "../charts/day-by-day";
 import { Streak } from "../charts/streak-track";
 import { WhenYouCode } from "../charts/when-you-code";
@@ -26,11 +28,24 @@ import { Avatar, Card, LedPanel, Notice, Skeleton, Tab, TabList, TabPanel, Tabs 
 import { BadgesCard, EarnedToast } from "./badges-card";
 import { EditorsAndLines, Languages, Projects } from "./breakdowns";
 import { useMyBadges } from "./use-my-badges";
+import { YourRow } from "./your-row";
 
 type ProfileProps = {
-  me: Pick<MeResponse, "username" | "name" | "avatarUrl" | "createdAt" | "leaderboardHidden">;
+  me: Pick<
+    MeResponse,
+    | "username"
+    | "name"
+    | "avatarUrl"
+    | "createdAt"
+    | "leaderboardHidden"
+    | "row"
+    | "showMomentBadges"
+  >;
   /** Your place on this week's board, from the server; null when you're not on it. */
   rank: Rank | null;
+  /** Your entry on this week's board, and the board, for "Your row on the board". */
+  entry: LeaderboardEntry | null;
+  board: LeaderboardEntry[];
 };
 
 const tileLabel = "text-sm font-semibold";
@@ -44,7 +59,7 @@ const tileValue =
  * Your profile: who you are, then your stats for the chosen range. Stats are fetched in the
  * browser so days are bucketed in your own time zone, and each range is kept once loaded.
  */
-export function Profile({ me, rank }: ProfileProps) {
+export function Profile({ me, rank, entry, board }: ProfileProps) {
   const [range, setRange] = useState<StatsRange>("7d");
   const [loaded, setLoaded] = useState<Partial<Record<StatsRange, StatsResponse>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -173,7 +188,18 @@ export function Profile({ me, rank }: ProfileProps) {
             />
           </div>
 
-          <BadgesCard data={badges.data} error={badges.error} />
+          <BadgesCard
+            data={badges.data}
+            error={badges.error}
+            aside={
+              <YourRow
+                me={me}
+                entry={entry}
+                board={board}
+                tiers={badges.data ? earnedTiers(badges.data) : null}
+              />
+            }
+          />
 
           {stats && today ? (
             <>

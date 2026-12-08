@@ -43,8 +43,8 @@ export function Board({ entries, you, label, controls, headers = true, peek = tr
               <span>Rank</span>
               <span />
               <span>Developer</span>
-              <span className="hidden @2xl:block">Badges</span>
-              <span className="hidden @lg:block">Top language</span>
+              <span className="hidden @md:block">Badges</span>
+              <span className="hidden @2xl:block">Top language</span>
               <span className="text-right">Time</span>
             </div>
           )}

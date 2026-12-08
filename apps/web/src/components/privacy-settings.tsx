@@ -1,8 +1,15 @@
 "use client";
 
-import type { LeaderboardEntry, MeResponse, SettingsUpdate } from "@forkyou/shared";
+import {
+  type LeaderboardEntry,
+  type MeBadgesResponse,
+  type MeResponse,
+  publicRow,
+  type SettingsUpdate,
+} from "@forkyou/shared";
 import { useState } from "react";
 import { api } from "@/lib/api.client";
+import { earnedTiers } from "@/lib/row-editor";
 import { BoardRow } from "./board/board-row";
 import { CodingNowRow } from "./board/coding-now";
 import { Card, LedPanel, Notice, Switch } from "./ui";
@@ -12,7 +19,16 @@ import { Card, LedPanel, Notice, Switch } from "./ui";
  * `entry` is your row on this week's board, so the preview shows your real rank and time; null
  * when you're not on it, and then the preview shows neither.
  */
-export function PrivacySettings({ me, entry }: { me: MeResponse; entry: LeaderboardEntry | null }) {
+export function PrivacySettings({
+  me,
+  entry,
+  badges = null,
+}: {
+  me: MeResponse;
+  entry: LeaderboardEntry | null;
+  /** Your badges, so the preview can show what "Show my moment badges" changes; null if unknown. */
+  badges?: MeBadgesResponse | null;
+}) {
   const [settings, setSettings] = useState({
     showPresence: me.showPresence,
     showLanguage: me.showLanguage,
@@ -87,9 +103,19 @@ export function PrivacySettings({ me, entry }: { me: MeResponse; entry: Leaderbo
               totalSeconds: entry?.totalSeconds ?? null,
               topLanguage: entry?.topLanguage ?? null,
               online: showPresence,
-              style: entry?.style,
-              title: entry?.title,
-              badges: entry?.badges,
+              // Your saved row as others will see it with these switches: the moment parts come
+              // and go with "Show my moment badges". Without your badges, the board's copy.
+              ...(badges
+                ? publicRow(
+                    {
+                      rowStyle: me.row.style,
+                      title: me.row.title,
+                      pinnedBadges: me.row.pinnedBadges,
+                    },
+                    showMomentBadges,
+                    earnedTiers(badges),
+                  )
+                : { style: entry?.style, title: entry?.title, badges: entry?.badges }),
             }}
           />
         </LedPanel>

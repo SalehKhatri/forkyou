@@ -79,6 +79,29 @@ describe("PrivacySettings", () => {
     expect(moments.getAttribute("aria-checked")).toBe("true");
   });
 
+  it("previews what hiding moment badges does to your row", async () => {
+    api.mockResolvedValueOnce(undefined);
+    const me: MeResponse = {
+      ...ME,
+      showMomentBadges: true,
+      row: { style: "night", title: "night-owl", pinnedBadges: ["night-owl"] },
+    };
+    const badges = {
+      earned: [{ badge: "night-owl" as const, tier: 1, earnedAt: ME.createdAt, seen: true }],
+      progress: [],
+    };
+    const { container } = render(<PrivacySettings me={me} entry={ENTRY} badges={badges} />);
+    const previewStyle = () => container.querySelector("[data-style]")?.getAttribute("data-style");
+    expect(previewStyle()).toBe("night");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Show my moment badges" }));
+    });
+
+    expect(previewStyle()).toBe("plain");
+    expect(screen.queryByText("Night owl")).toBeNull();
+  });
+
   it("turns the language switch off and disables it when you hide your online status", async () => {
     api.mockResolvedValueOnce(undefined);
     render(<PrivacySettings me={ME} entry={ENTRY} />);

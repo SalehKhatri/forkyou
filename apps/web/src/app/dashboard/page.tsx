@@ -1,30 +1,30 @@
+import type { LeaderboardEntry } from "@forkyou/shared";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { HiddenNotice } from "@/components/hidden-notice";
 import { Profile } from "@/components/profile/profile";
 import { ButtonLink, Notice } from "@/components/ui";
 import { getApiKeys, getLeaderboard, getMe } from "@/lib/api.server";
-import { findRank, type Rank } from "@/lib/profile";
+import { findRank } from "@/lib/profile";
 
 export const metadata: Metadata = { title: "Profile" };
 
-/** Your place this week, or null if you're hidden, off the top 100, or the board didn't load. */
-async function weekRank(username: string, hidden: boolean): Promise<Rank | null> {
-  if (hidden) return null;
+/** This week's board, or empty if it didn't load: the profile still works without it. */
+async function weekBoard(): Promise<LeaderboardEntry[]> {
   try {
-    return findRank((await getLeaderboard("week")).entries, username);
+    return (await getLeaderboard("week")).entries;
   } catch {
-    return null;
+    return [];
   }
 }
 
 export default async function ProfilePage() {
   const me = await getMe();
   if (!me) redirect("/login");
-  const [keys, rank] = await Promise.all([
-    getApiKeys(),
-    weekRank(me.username, me.leaderboardHidden),
-  ]);
+  const [keys, board] = await Promise.all([getApiKeys(), weekBoard()]);
+  // Hidden accounts aren't on the board; keep them off it here too.
+  const rank = me.leaderboardHidden ? null : findRank(board, me.username);
+  const entry = rank ? (board.find((e) => e.username === me.username) ?? null) : null;
 
   return (
     <div className="flex flex-col gap-5.5 pt-3">
@@ -39,7 +39,7 @@ export default async function ProfilePage() {
           </span>
         </Notice>
       )}
-      <Profile me={me} rank={rank} />
+      <Profile me={me} rank={rank} entry={entry} board={board} />
     </div>
   );
 }
