@@ -24,7 +24,19 @@ import { DayByDay } from "../charts/day-by-day";
 import { Streak } from "../charts/streak-track";
 import { WhenYouCode } from "../charts/when-you-code";
 import { Ember } from "../ember";
-import { Avatar, Card, LedPanel, Notice, Skeleton, Tab, TabList, TabPanel, Tabs } from "../ui";
+import { ShareDialog } from "../share/share-dialog";
+import {
+  Avatar,
+  Button,
+  Card,
+  LedPanel,
+  Notice,
+  Skeleton,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from "../ui";
 import { BadgesCard, EarnedToast } from "./badges-card";
 import { EditorsAndLines, Languages, Projects } from "./breakdowns";
 import { useMyBadges } from "./use-my-badges";
@@ -101,12 +113,23 @@ export function Profile({ me, rank, entry, board }: ProfileProps) {
             <Avatar src={me.avatarUrl} name={me.username} size={80} />
           </span>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1
-              id="profile-name"
-              className="truncate font-display text-[clamp(34px,5vw,48px)] leading-none font-extrabold tracking-[-0.03em]"
-            >
-              {me.username}
-            </h1>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+              <h1
+                id="profile-name"
+                className="truncate font-display text-[clamp(34px,5vw,48px)] leading-none font-extrabold tracking-[-0.03em]"
+              >
+                {me.username}
+              </h1>
+              <ShareDialog
+                entry={me.leaderboardHidden ? null : entry}
+                trigger={
+                  <Button size="sm" aria-label="Share your stats">
+                    <ShareIcon />
+                    Share
+                  </Button>
+                }
+              />
+            </div>
             <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-[15px] text-muted">
               {rank && <span>#{rank.rank} this week</span>}
               <span>Coding since {formatDate(me.createdAt)}</span>
@@ -271,5 +294,21 @@ function TileSkeleton({ dark = false }: { dark?: boolean }) {
         <Skeleton className={cx("h-3.5 w-28", tone)} />
       </span>
     </>
+  );
+}
+
+/** The share arrow from the Share design. */
+function ShareIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
+      <path
+        d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

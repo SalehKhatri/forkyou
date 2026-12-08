@@ -4,8 +4,11 @@ import {
   availableCards,
   CARD_KINDS,
   type CardInput,
+  captionLinks,
   cardContent,
+  cardFileName,
   cardTime,
+  cardUrl,
   lit,
 } from "./share-cards";
 
@@ -178,5 +181,39 @@ describe("cardContent", () => {
     const all = JSON.stringify(CARD_KINDS.map((kind) => cardContent(kind, input())));
 
     expect(all).not.toContain("secret-client-app");
+  });
+});
+
+describe("cardUrl", () => {
+  it("puts every option in the image route's query", () => {
+    const url = cardUrl({
+      card: "streak",
+      size: "story",
+      style: "ember",
+      who: false,
+      languages: true,
+      tz: "Asia/Kolkata",
+    });
+
+    expect(url).toBe(
+      "/share/card?card=streak&size=story&style=ember&who=0&langs=1&tz=Asia%2FKolkata",
+    );
+    expect(cardFileName({ card: "streak", size: "story" })).toBe("forkyou-streak-story.png");
+  });
+});
+
+describe("captionLinks", () => {
+  it("opens X, LinkedIn and Bluesky with the caption filled in", () => {
+    expect(captionLinks("12 days in a row. forkyou.dev")).toEqual([
+      { name: "X", href: "https://x.com/intent/post?text=12%20days%20in%20a%20row.%20forkyou.dev" },
+      {
+        name: "LinkedIn",
+        href: "https://www.linkedin.com/feed/?shareActive=true&text=12%20days%20in%20a%20row.%20forkyou.dev",
+      },
+      {
+        name: "Bluesky",
+        href: "https://bsky.app/intent/compose?text=12%20days%20in%20a%20row.%20forkyou.dev",
+      },
+    ]);
   });
 });
