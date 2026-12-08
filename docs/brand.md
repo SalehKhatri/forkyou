@@ -238,6 +238,13 @@ a designer: you pick a card, a size and a style, and that's it.
 - **Only your numbers.** No project names, and no one else's name or time. That's why the _Rank_
   card blanks the rows around yours, and why there's no "share the leaderboard" card.
 
+## Toasts
+
+A toast confirms something quietly and leaves by itself (`Toast` in `src/components/ui`): an ink pill
+(`bg-fg`, `text-bg`) at the bottom of the screen that pops up once, stays while the pointer or focus is
+on it, and has a dismiss button. It's a polite status, so screen readers hear it without losing their
+place. Never put anything in a toast that the user has to act on; that's a `Notice` or a dialog.
+
 ## Ember, the mascot
 
 A chubby warm flame with a face (working name). Ember lives on the website, never inside the editor:

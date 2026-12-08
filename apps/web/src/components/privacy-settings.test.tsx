@@ -58,6 +58,23 @@ describe("PrivacySettings", () => {
     expect(language().getAttribute("aria-checked")).toBe("false");
   });
 
+  it("keeps moment badges private until you switch them on", async () => {
+    api.mockResolvedValueOnce(undefined);
+    render(<PrivacySettings me={ME} entry={ENTRY} />);
+    const moments = screen.getByRole("switch", { name: "Show my moment badges" });
+    expect(moments.getAttribute("aria-checked")).toBe("false");
+
+    await act(async () => {
+      fireEvent.click(moments);
+    });
+
+    expect(api).toHaveBeenCalledWith("/v1/me/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ showMomentBadges: true }),
+    });
+    expect(moments.getAttribute("aria-checked")).toBe("true");
+  });
+
   it("turns the language switch off and disables it when you hide your online status", async () => {
     api.mockResolvedValueOnce(undefined);
     render(<PrivacySettings me={ME} entry={ENTRY} />);

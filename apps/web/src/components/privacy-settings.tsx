@@ -16,6 +16,7 @@ export function PrivacySettings({ me, entry }: { me: MeResponse; entry: Leaderbo
   const [settings, setSettings] = useState({
     showPresence: me.showPresence,
     showLanguage: me.showLanguage,
+    showMomentBadges: me.showMomentBadges,
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +32,7 @@ export function PrivacySettings({ me, entry }: { me: MeResponse; entry: Leaderbo
     }
   }
 
-  const { showPresence, showLanguage } = settings;
+  const { showPresence, showLanguage, showMomentBadges } = settings;
 
   return (
     <Card id="privacy" aria-labelledby="privacy-title" className="flex flex-col gap-1.5">
@@ -57,6 +58,15 @@ export function PrivacySettings({ me, entry }: { me: MeResponse; entry: Leaderbo
           checked={showPresence && showLanguage}
           disabled={!showPresence}
           onCheckedChange={(v) => update({ showLanguage: v })}
+        />
+      </div>
+
+      <div className="border-t border-border py-4">
+        <Switch
+          label="Show my moment badges"
+          description="Night owl, Early bird, Weekend warrior and Marathon say when and how long you code. Off, only you see them."
+          checked={showMomentBadges}
+          onCheckedChange={(v) => update({ showMomentBadges: v })}
         />
       </div>
 
