@@ -10,6 +10,8 @@ import {
   CardTitle,
   Checkbox,
   Chip,
+  Dialog,
+  DialogClose,
   LanguageLogo,
   LanguageLogos,
   LedPanel,
@@ -206,6 +208,31 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
           <Skeleton className="h-11.5 w-32" />
           <Skeleton className="h-4 w-44" />
         </div>
+      </Section>
+
+      <Section title="Dialog">
+        <Dialog
+          title="Revoke Work laptop?"
+          description="The editor using this key stops uploading until you give it a new one. Time it already sent stays."
+          trigger={
+            <Button variant="secondary" size="sm">
+              Open a dialog
+            </Button>
+          }
+        >
+          <div className="flex justify-end gap-2.5">
+            <DialogClose asChild>
+              <Button variant="quiet" size="sm">
+                Cancel
+              </Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button variant="danger" size="sm">
+                Revoke key
+              </Button>
+            </DialogClose>
+          </div>
+        </Dialog>
       </Section>
 
       <Section title="Toast">

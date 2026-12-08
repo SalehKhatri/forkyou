@@ -4,12 +4,12 @@ import {
   LEADERBOARD_SIZE,
   type LeaderboardRange,
   type LeaderboardResponse,
+  publicRow,
 } from "@forkyou/shared";
 import { sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { days } from "../lib/time.js";
 import { isOnline } from "./presence.js";
-import { publicRow } from "./row.js";
 
 /** Rolling windows, so the board never "resets" to empty at midnight UTC. */
 const RANGE_DAYS: Record<LeaderboardRange, number> = { day: 1, week: 7, month: 30 };

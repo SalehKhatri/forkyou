@@ -1,5 +1,6 @@
 // The shared primitives (docs/brand.md). Pages import from "@/components/ui", never the files.
 export { Button, ButtonLink, buttonClass } from "./button";
+export { Dialog, DialogClose } from "./dialog";
 export { Checkbox, Select, Switch, TextArea, TextField } from "./form";
 export { LanguageLogo, LanguageLogos } from "./language";
 export { Skeleton } from "./skeleton";
