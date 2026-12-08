@@ -163,6 +163,7 @@ The current user. Extensions use it to check a key during setup.
   "leaderboardHiddenReason": null,
   "staffRole": null,
   "showMomentBadges": false,
+  "presenceLanguage": "typescript",
   "row": { "style": "ember", "title": "streak-keeper", "pinnedBadges": ["kindling", "polyglot"] },
   "createdAt": "…"
 }
@@ -181,6 +182,10 @@ missing value as `null`.
 `showMomentBadges` says whether others may see your moment badges (Night owl, Early bird, Weekend
 warrior, Marathon). It's off by default ([ADR 0014](adr/0014-badges.md)). Treat a missing value as
 `false`.
+
+`presenceLanguage` is the language your editor last reported with `POST /v1/presence`, or `null`.
+It's what "Coding right now" shows next to your name while `showLanguage` is on, and it's only
+ever returned for you. Treat a missing value as `null`.
 
 `row` is your row on the board as you chose it ([ADR 0015](adr/0015-row-styles.md)). Others may see
 less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
@@ -325,7 +330,7 @@ Everything ForkYou stores about you, as a JSON file download
 }
 ```
 
-`user` is the `/v1/me` response plus `githubId`, the latest presence and the time zone saved for
+`user` is the `/v1/me` response plus `githubId`, the rest of the latest presence and the time zone saved for
 badges (`null` until a stats request sent one). `badges` lists every tier you've earned, oldest
 first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
 shown on the dashboard (ADR 0008). Never included: API key and login token hashes. Shape:

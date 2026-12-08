@@ -6,15 +6,16 @@ import { languageName } from "@/lib/languages";
 import { Avatar, LanguageLogo, Medal, OnlineDot } from "../ui";
 
 /**
- * The board's columns: rank, avatar, developer, pinned badges (from 672 px wide), top language
- * (from 512 px), time. They follow the width the board has, not the window's (container queries),
- * so a row in a narrow card never squeezes the name out. Put rows inside a `@container`.
+ * The board's columns: rank, avatar, developer, pinned badges and top language (from 448 px wide:
+ * the language's logo, its name too from 672 px), time. The columns follow the width the board
+ * has, not the window's (container queries), so a row in a narrow card never squeezes the name
+ * out.
  */
 export const BOARD_COLUMNS =
-  "grid grid-cols-[44px_30px_minmax(0,1fr)_84px] items-center gap-3 @lg:grid-cols-[52px_34px_minmax(0,1fr)_140px_96px] @lg:gap-3.5 @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_96px]";
+  "grid grid-cols-[44px_30px_minmax(0,1fr)_84px] items-center gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_84px] @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_96px] @2xl:gap-3.5";
 
 /** Each style's utility in globals.css; Plain is the board's own look. */
-const STYLE_CLASS: Record<RowStyle, string> = {
+export const STYLE_CLASS: Record<RowStyle, string> = {
   plain: "",
   neon: "row-neon",
   ember: "row-ember",
@@ -45,11 +46,14 @@ export function BoardRow({
   entry,
   you = false,
   peek = true,
+  anchor = true,
 }: {
   entry: BoardRowEntry;
   you?: boolean;
   /** Ember peeking over your row. Off where she's already nearby, like the landing hero. */
   peek?: boolean;
+  /** Your row is `#me`, the board's "jump to me" target. Off for copies of it, like previews. */
+  anchor?: boolean;
 }) {
   const { rank } = entry;
   const style = entry.style ?? "plain";
@@ -58,7 +62,7 @@ export function BoardRow({
   const badges = entry.badges ?? [];
   return (
     <div
-      id={you ? "me" : undefined}
+      id={you && anchor ? "me" : undefined}
       className={cx(
         "@container relative scroll-mt-24",
         you &&
@@ -143,7 +147,7 @@ export function BoardRow({
             </span>
           )}
         </span>
-        <span className="hidden items-center gap-0.5 @2xl:flex">
+        <span className="hidden items-center gap-0.5 @md:flex">
           {badges.map(({ badge, tier }) => {
             const art = badgeArt(badge, tier);
             return (
@@ -162,14 +166,17 @@ export function BoardRow({
         </span>
         <span
           className={cx(
-            "hidden min-w-0 items-center gap-2 text-sm @lg:flex",
+            "hidden min-w-0 items-center gap-2 text-sm @md:flex",
             styled ? "text-(--row-title)" : "text-led-muted",
           )}
         >
           {entry.topLanguage && (
             <>
               <LanguageLogo language={entry.topLanguage} onDark />
-              <span className="truncate">{languageName(entry.topLanguage)}</span>
+              {/* Only the logo shows until there's room for the name; screen readers get it always. */}
+              <span className="sr-only truncate @2xl:not-sr-only">
+                {languageName(entry.topLanguage)}
+              </span>
             </>
           )}
         </span>

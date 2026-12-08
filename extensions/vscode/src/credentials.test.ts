@@ -13,6 +13,7 @@ const ME = {
   leaderboardHiddenReason: null,
   staffRole: null,
   showMomentBadges: false,
+  presenceLanguage: null,
   row: { style: "plain" as const, title: null, pinnedBadges: [] },
   createdAt: "2026-11-16T10:00:00.000Z",
 };

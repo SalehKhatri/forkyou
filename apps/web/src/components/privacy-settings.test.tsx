@@ -18,6 +18,7 @@ const ME: MeResponse = {
   leaderboardHiddenReason: null,
   staffRole: null,
   showMomentBadges: false,
+  presenceLanguage: null,
   row: { style: "plain", title: null, pinnedBadges: [] },
   createdAt: "2026-03-01T00:00:00.000Z",
 };
@@ -79,6 +80,29 @@ describe("PrivacySettings", () => {
     expect(moments.getAttribute("aria-checked")).toBe("true");
   });
 
+  it("previews what hiding moment badges does to your row", async () => {
+    api.mockResolvedValueOnce(undefined);
+    const me: MeResponse = {
+      ...ME,
+      showMomentBadges: true,
+      row: { style: "night", title: "night-owl", pinnedBadges: ["night-owl"] },
+    };
+    const badges = {
+      earned: [{ badge: "night-owl" as const, tier: 1, earnedAt: ME.createdAt, seen: true }],
+      progress: [],
+    };
+    const { container } = render(<PrivacySettings me={me} entry={ENTRY} badges={badges} />);
+    const previewStyle = () => container.querySelector("[data-style]")?.getAttribute("data-style");
+    expect(previewStyle()).toBe("night");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Show my moment badges" }));
+    });
+
+    expect(previewStyle()).toBe("plain");
+    expect(screen.queryByText("Night owl")).toBeNull();
+  });
+
   it("turns the language switch off and disables it when you hide your online status", async () => {
     api.mockResolvedValueOnce(undefined);
     render(<PrivacySettings me={ME} entry={ENTRY} />);
@@ -91,6 +115,15 @@ describe("PrivacySettings", () => {
     expect(language().hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("img", { name: "Coding now" })).toBeNull();
     expect(codingNowLine()).toBeNull();
+  });
+
+  it("shows the language your editor last reported, even off this week's board", () => {
+    const { container } = render(
+      <PrivacySettings me={{ ...ME, presenceLanguage: "typescript" }} entry={null} />,
+    );
+
+    expect(codingNowLine()?.textContent).toContain("TypeScript");
+    expect(container.querySelector("[data-style]")?.textContent).toContain("TypeScript");
   });
 
   it("previews your real board row, with the dot, and your language while coding", () => {

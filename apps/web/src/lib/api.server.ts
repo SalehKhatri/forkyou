@@ -5,6 +5,7 @@ import type {
   HiddenAccount,
   LeaderboardRange,
   LeaderboardResponse,
+  MeBadgesResponse,
   MeResponse,
   OnlineUser,
   ReviewQueueEntry,
@@ -52,6 +53,12 @@ export async function getOnline(): Promise<{ count: number; users: OnlineUser[] 
   } catch {
     return { count: 0, users: [] };
   }
+}
+
+/** Your badges (ADR 0014), or null if they didn't load: pages that show them work without. */
+export async function getMyBadges(): Promise<MeBadgesResponse | null> {
+  const res = await apiFetch("/v1/me/badges");
+  return res.ok ? ((await res.json()) as MeBadgesResponse) : null;
 }
 
 export async function getApiKeys(): Promise<ApiKey[]> {

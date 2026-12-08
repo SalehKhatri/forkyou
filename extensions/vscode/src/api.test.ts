@@ -46,6 +46,7 @@ describe("ApiClient.me", () => {
         leaderboardHiddenReason: null,
         staffRole: null,
         showMomentBadges: false,
+        presenceLanguage: null,
         row: { style: "plain", title: null, pinnedBadges: [] },
       },
     });

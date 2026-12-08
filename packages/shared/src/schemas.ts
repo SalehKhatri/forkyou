@@ -183,6 +183,11 @@ export const meResponseSchema = z.object({
    */
   showMomentBadges: z.boolean().default(false),
   /**
+   * The language your editor last reported, shown in "Coding right now" while `showLanguage` is on.
+   * Only ever your own. Defaults to null so clients accept servers that predate it.
+   */
+  presenceLanguage: z.string().nullable().default(null),
+  /**
    * Your row on the board as you chose it (ADR 0015). Others may see less: anything from a moment
    * badge is left out while `showMomentBadges` is off. Defaults for servers that predate it.
    */
@@ -295,7 +300,6 @@ export const accountExportSchema = z.object({
   user: meResponseSchema.extend({
     githubId: z.number().int(),
     lastSeenAt: z.iso.datetime().nullable(),
-    presenceLanguage: z.string().nullable(),
     presenceEditor: z.string().nullable(),
     /** The time zone saved from your latest stats request (ADR 0014), or null until then. */
     timeZone: z.string().nullable(),

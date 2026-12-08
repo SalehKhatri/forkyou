@@ -121,8 +121,9 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   The column headers stay in view while you scroll. Rows link to public profiles once they exist
   (#94, ADR 0012); until then they're plain rows.
 
-- **Columns follow the board's own width**, not the window's: the top language joins at 512 px and
-  the badges at 672 px (container queries), so a row in a narrow card never squeezes out the name.
+- **Columns follow the board's own width**, not the window's (container queries): from 448 px a
+  row shows its pinned badges and its top language's logo, and from 672 px the language's name
+  too, so a row in a narrow card never squeezes out the name.
 
 The board is `Board` and `BoardRow` in `apps/web/src/components/board/`; the goals and Ember's lines
 are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up people in
@@ -213,6 +214,16 @@ pointer.
 **When you earn one**, a toast says so once ("You earned Bonfire!", or "… and 2 more!") with the badge
 itself, and the tier is marked seen. Moment badges are on your own shelf either way; "Show my moment
 badges" in Settings → Privacy decides whether others see them.
+
+**Your row on the board** sits beside the shelf on the profile: your row as everyone sees it, one
+line saying what that is ("the Ember style (unlocked by Kindling), the title “Streak keeper” and 2
+pinned badges"), and "Customise your row", which opens the editor (`YourRow` in
+`src/components/profile/`, its rules in `src/lib/row-editor.ts`). The editor is round 8: your row
+updating live among the people around you on this week's board, then the styles as swatches,
+the titles and your badges as chips. What you haven't unlocked is dimmed with a lock and what
+unlocks it ("Earn Top 10"). Moment choices stay locked while your moment badges are hidden, and the
+Settings → Privacy preview shows what switching them changes. Both draw your row with
+`RowPreview` (`src/components/board/`), so it looks the same in each.
 
 Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
 Gold ([ADR 0015](adr/0015-row-styles.md); which badge unlocks which is in

@@ -42,6 +42,9 @@ const ME = {
   avatarUrl: null,
   createdAt: "2026-11-02T09:00:00.000Z",
   leaderboardHidden: false,
+  showMomentBadges: false,
+  presenceLanguage: null,
+  row: { style: "plain" as const, title: null, pinnedBadges: [] },
 };
 /** Seedling earned and not celebrated yet; 2 of 3 days towards Spark. */
 const BADGES: MeBadgesResponse = {
@@ -70,7 +73,7 @@ afterEach(cleanup);
 
 describe("Profile badges", () => {
   it("shows every badge, with progress and the one closest to next", async () => {
-    render(<Profile me={ME} rank={RANK} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
 
     const shelf = await screen.findByRole("list", { name: "Your badges" });
     expect(within(shelf).getAllByRole("listitem")).toHaveLength(20);
@@ -83,7 +86,7 @@ describe("Profile badges", () => {
   });
 
   it("celebrates a new badge once, and marks it seen", async () => {
-    render(<Profile me={ME} rank={RANK} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
 
     expect(await screen.findByText("You earned Seedling!")).toBeDefined();
     expect(api).toHaveBeenCalledWith("/v1/me/badges/seen", {
@@ -98,7 +101,7 @@ describe("Profile badges", () => {
         ? Promise.reject(new Error("The API is unreachable."))
         : Promise.resolve(stats("7d", H)),
     );
-    render(<Profile me={ME} rank={RANK} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
 
     expect(
       await screen.findByText("Your badges didn't load: The API is unreachable."),
@@ -109,7 +112,7 @@ describe("Profile badges", () => {
 
 describe("Profile", () => {
   it("shows who you are straight away, and your stats once loaded", async () => {
-    render(<Profile me={ME} rank={RANK} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "ada" })).toBeDefined();
     expect(screen.getByText("#12 this week")).toBeDefined();
@@ -125,7 +128,7 @@ describe("Profile", () => {
   });
 
   it("asks for the stats in the browser's time zone", async () => {
-    render(<Profile me={ME} rank={RANK} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
     await screen.findByText("Coded on all 2 days.");
 
     const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -133,7 +136,7 @@ describe("Profile", () => {
   });
 
   it("loads another range from the tabs, and keeps the ones it has", async () => {
-    render(<Profile me={ME} rank={RANK} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
     await screen.findByText("Coded on all 2 days.");
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "30 days" }), { button: 0 });
@@ -149,7 +152,7 @@ describe("Profile", () => {
   });
 
   it("says when you're not on the board", async () => {
-    render(<Profile me={ME} rank={null} />);
+    render(<Profile me={ME} rank={null} entry={null} board={[]} />);
 
     expect(await screen.findByText("Not in the top 100 yet.")).toBeDefined();
     expect(screen.queryByText(/^#\d+ this week$/)).toBeNull();
@@ -157,7 +160,7 @@ describe("Profile", () => {
 
   it("says when the stats didn't load", async () => {
     api.mockRejectedValue(new Error("The API is unreachable."));
-    render(<Profile me={ME} rank={RANK} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
 
     expect(
       await screen.findByText("Your stats didn't load: The API is unreachable."),
