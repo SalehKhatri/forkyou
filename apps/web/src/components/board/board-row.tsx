@@ -6,13 +6,13 @@ import { languageName } from "@/lib/languages";
 import { Avatar, LanguageLogo, Medal, OnlineDot } from "../ui";
 
 /**
- * The board's columns: rank, avatar, developer, pinned badges (from 448 px wide), top language
- * (from 672 px), time. Pins come first because they're what you chose to show. The columns follow
- * the width the board has, not the window's (container queries), so a row in a narrow card never
- * squeezes the name out.
+ * The board's columns: rank, avatar, developer, pinned badges and top language (from 448 px wide:
+ * the language's logo, its name too from 672 px), time. The columns follow the width the board
+ * has, not the window's (container queries), so a row in a narrow card never squeezes the name
+ * out.
  */
 export const BOARD_COLUMNS =
-  "grid grid-cols-[44px_30px_minmax(0,1fr)_84px] items-center gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_84px] @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_96px] @2xl:gap-3.5";
+  "grid grid-cols-[44px_30px_minmax(0,1fr)_84px] items-center gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_84px] @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_96px] @2xl:gap-3.5";
 
 /** Each style's utility in globals.css; Plain is the board's own look. */
 export const STYLE_CLASS: Record<RowStyle, string> = {
@@ -166,14 +166,17 @@ export function BoardRow({
         </span>
         <span
           className={cx(
-            "hidden min-w-0 items-center gap-2 text-sm @2xl:flex",
+            "hidden min-w-0 items-center gap-2 text-sm @md:flex",
             styled ? "text-(--row-title)" : "text-led-muted",
           )}
         >
           {entry.topLanguage && (
             <>
               <LanguageLogo language={entry.topLanguage} onDark />
-              <span className="truncate">{languageName(entry.topLanguage)}</span>
+              {/* Only the logo shows until there's room for the name; screen readers get it always. */}
+              <span className="sr-only truncate @2xl:not-sr-only">
+                {languageName(entry.topLanguage)}
+              </span>
             </>
           )}
         </span>

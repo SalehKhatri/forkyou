@@ -44,7 +44,10 @@ export function Board({ entries, you, label, controls, headers = true, peek = tr
               <span />
               <span>Developer</span>
               <span className="hidden @md:block">Badges</span>
-              <span className="hidden @2xl:block">Top language</span>
+              {/* The column is only a logo until 672 px, too narrow for its header. */}
+              <span className="hidden @md:block">
+                <span className="hidden @2xl:inline">Top language</span>
+              </span>
               <span className="text-right">Time</span>
             </div>
           )}

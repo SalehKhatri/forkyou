@@ -40,6 +40,7 @@ type ProfileProps = {
     | "leaderboardHidden"
     | "row"
     | "showMomentBadges"
+    | "presenceLanguage"
   >;
   /** Your place on this week's board, from the server; null when you're not on it. */
   rank: Rank | null;

@@ -18,6 +18,7 @@ const ME: MeResponse = {
   leaderboardHiddenReason: null,
   staffRole: null,
   showMomentBadges: false,
+  presenceLanguage: null,
   row: { style: "plain", title: null, pinnedBadges: [] },
   createdAt: "2026-03-01T00:00:00.000Z",
 };
@@ -114,6 +115,15 @@ describe("PrivacySettings", () => {
     expect(language().hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("img", { name: "Coding now" })).toBeNull();
     expect(codingNowLine()).toBeNull();
+  });
+
+  it("shows the language your editor last reported, even off this week's board", () => {
+    const { container } = render(
+      <PrivacySettings me={{ ...ME, presenceLanguage: "typescript" }} entry={null} />,
+    );
+
+    expect(codingNowLine()?.textContent).toContain("TypeScript");
+    expect(container.querySelector("[data-style]")?.textContent).toContain("TypeScript");
   });
 
   it("previews your real board row, with the dot, and your language while coding", () => {

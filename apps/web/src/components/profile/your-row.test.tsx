@@ -16,6 +16,7 @@ const ME = {
   username: "demo",
   avatarUrl: null,
   showMomentBadges: false,
+  presenceLanguage: null,
   row: { style: "plain" as const, title: null, pinnedBadges: [] as BadgeId[] },
 };
 

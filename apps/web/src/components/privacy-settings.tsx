@@ -10,9 +10,9 @@ import {
 import { useState } from "react";
 import { api } from "@/lib/api.client";
 import { earnedTiers } from "@/lib/row-editor";
-import { BoardRow } from "./board/board-row";
 import { CodingNowRow } from "./board/coding-now";
-import { Card, LedPanel, Notice, Switch } from "./ui";
+import { RowPreview } from "./board/row-preview";
+import { Card, Notice, Switch } from "./ui";
 
 /**
  * What others see of you while you code. Each switch saves at once and undoes itself on error.
@@ -94,31 +94,31 @@ export function PrivacySettings({
           Preview
         </span>
         <span className="text-[13px] text-muted">On the board</span>
-        <LedPanel className="rounded-2xl p-1.5">
-          <BoardRow
-            entry={{
-              rank: entry?.rank ?? null,
-              username: me.username,
-              avatarUrl: me.avatarUrl,
-              totalSeconds: entry?.totalSeconds ?? null,
-              topLanguage: entry?.topLanguage ?? null,
-              online: showPresence,
-              // Your saved row as others will see it with these switches: the moment parts come
-              // and go with "Show my moment badges". Without your badges, the board's copy.
-              ...(badges
-                ? publicRow(
-                    {
-                      rowStyle: me.row.style,
-                      title: me.row.title,
-                      pinnedBadges: me.row.pinnedBadges,
-                    },
-                    showMomentBadges,
-                    earnedTiers(badges),
-                  )
-                : { style: entry?.style, title: entry?.title, badges: entry?.badges }),
-            }}
-          />
-        </LedPanel>
+        <RowPreview
+          entry={{
+            rank: entry?.rank ?? null,
+            username: me.username,
+            avatarUrl: me.avatarUrl,
+            totalSeconds: entry?.totalSeconds ?? null,
+            // Off this week's board there's no top language yet; show the one your editor last
+            // reported, so the preview looks like your row will.
+            topLanguage: entry?.topLanguage ?? me.presenceLanguage,
+            online: showPresence,
+            // Your saved row as others will see it with these switches: the moment parts come
+            // and go with "Show my moment badges". Without your badges, the board's copy.
+            ...(badges
+              ? publicRow(
+                  {
+                    rowStyle: me.row.style,
+                    title: me.row.title,
+                    pinnedBadges: me.row.pinnedBadges,
+                  },
+                  showMomentBadges,
+                  earnedTiers(badges),
+                )
+              : { style: entry?.style, title: entry?.title, badges: entry?.badges }),
+          }}
+        />
         {showPresence && (
           <>
             <span className="text-[13px] text-muted">In “Coding right now”</span>
@@ -126,7 +126,9 @@ export function PrivacySettings({
               <CodingNowRow
                 username={me.username}
                 avatarUrl={me.avatarUrl}
-                language={showLanguage ? (entry?.topLanguage ?? null) : null}
+                // What your editor last reported, as "Coding right now" shows it; your top
+                // language this week if it hasn't reported one.
+                language={showLanguage ? (me.presenceLanguage ?? entry?.topLanguage ?? null) : null}
               />
             </span>
           </>

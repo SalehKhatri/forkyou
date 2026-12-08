@@ -43,6 +43,7 @@ const ME = {
   createdAt: "2026-11-02T09:00:00.000Z",
   leaderboardHidden: false,
   showMomentBadges: false,
+  presenceLanguage: null,
   row: { style: "plain" as const, title: null, pinnedBadges: [] },
 };
 /** Seedling earned and not celebrated yet; 2 of 3 days towards Spark. */

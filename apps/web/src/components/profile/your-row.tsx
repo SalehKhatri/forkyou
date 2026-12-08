@@ -22,12 +22,13 @@ import {
   titleOptions,
 } from "@/lib/row-editor";
 import { BoardRow, type BoardRowEntry, STYLE_CLASS } from "../board/board-row";
+import { RowPreview } from "../board/row-preview";
 import { Button, Dialog, DialogClose, LedPanel, Notice } from "../ui";
 
 type Row = MeResponse["row"];
 
 type YourRowProps = {
-  me: Pick<MeResponse, "username" | "avatarUrl" | "row" | "showMomentBadges">;
+  me: Pick<MeResponse, "username" | "avatarUrl" | "row" | "showMomentBadges" | "presenceLanguage">;
   /** Your entry on this week's board, or null when you're not on it. */
   entry: LeaderboardEntry | null;
   /** This week's board, for the preview around you. */
@@ -54,7 +55,8 @@ export function YourRow({ me, entry, board, tiers }: YourRowProps) {
       totalSeconds: null,
       username: me.username,
       avatarUrl: me.avatarUrl,
-      topLanguage: null,
+      // Off this week's board: the language your editor last reported, as your row will show.
+      topLanguage: me.presenceLanguage,
       online: false,
     }),
     ...shown,
@@ -65,9 +67,7 @@ export function YourRow({ me, entry, board, tiers }: YourRowProps) {
       <h2 id="your-row-title" className="font-display text-2xl font-extrabold tracking-[-0.02em]">
         Your row on the board
       </h2>
-      <LedPanel className="rounded-[18px] p-3.5">
-        <BoardRow entry={mine} you peek={false} anchor={false} />
-      </LedPanel>
+      <RowPreview entry={mine} />
       <p className="m-0 text-[15px] leading-normal text-muted">{describeRow(shown, row)}</p>
       <Dialog
         open={open}
