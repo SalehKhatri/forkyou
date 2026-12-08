@@ -48,6 +48,18 @@ describe("presence", () => {
     expect((await online(makeApp(db, { now: at(2000) }))).count).toBe(1);
   });
 
+  it("tells you, and only you, the language your editor last reported", async () => {
+    const { auth } = await createUserWithKey(db, "ada");
+    const app = makeApp(db);
+    await app.request("/v1/presence", json({ online: true, language: "typescript" }, auth));
+
+    const me = (await (await app.request("/v1/me", { headers: auth })).json()) as {
+      presenceLanguage: string | null;
+    };
+
+    expect(me.presenceLanguage).toBe("typescript");
+  });
+
   it("respects showPresence and showLanguage", async () => {
     const hidden = await createUserWithKey(db, "hidden");
     const quiet = await createUserWithKey(db, "quiet");

@@ -60,6 +60,7 @@ const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
       : null,
   staffRole: staffRoleOf(u, env),
   showMomentBadges: u.showMomentBadges,
+  presenceLanguage: u.presenceLanguage,
   row: meRow(u),
   createdAt: u.createdAt.toISOString(),
 });
