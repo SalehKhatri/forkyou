@@ -1,16 +1,11 @@
 import {
   BADGES,
   type BadgeId,
-  isBadgeId,
   isMomentUnlock,
-  isRowStyle,
-  isTitle,
   meets,
   ROW_STYLES,
-  type RowStyle,
   type RowUpdate,
   TITLES,
-  type TitleId,
   type Unlock,
 } from "@forkyou/shared";
 import { eq } from "drizzle-orm";
@@ -18,43 +13,6 @@ import type { Db } from "../db/client.js";
 import { type User, users } from "../db/schema.js";
 import { AppError, notFound } from "../lib/errors.js";
 import { earnedSoFar } from "./badges.js";
-
-/** A row as others see it on the board (ADR 0015). */
-export type PublicRow = {
-  style: RowStyle;
-  title: TitleId | null;
-  badges: { badge: BadgeId; tier: number }[];
-};
-
-/** A row as stored on `users`; ids the catalogues no longer know are ignored. */
-export type StoredRow = { rowStyle: string; title: string | null; pinnedBadges: string[] };
-
-const styleOf = (id: string): RowStyle => (isRowStyle(id) ? id : "plain");
-const titleOf = (id: string | null): TitleId | null => (id !== null && isTitle(id) ? id : null);
-
-/**
- * What others see of a row. Anything that comes from a moment badge is left out while the user
- * doesn't show those (ADR 0014): the style falls back to Plain, the title to none, and moment pins
- * are dropped. Their choice is kept, so it comes back when they show them again. Pins show the
- * user's best tier; a pin with no tier earned is dropped.
- */
-export function publicRow(
-  row: StoredRow,
-  showMomentBadges: boolean,
-  tiers: Map<BadgeId, number>,
-): PublicRow {
-  const visible = (unlock: Unlock | null) => showMomentBadges || !isMomentUnlock(unlock);
-  const style = styleOf(row.rowStyle);
-  const title = titleOf(row.title);
-  return {
-    style: visible(ROW_STYLES[style].unlock) ? style : "plain",
-    title: title && visible(TITLES[title].unlock) ? title : null,
-    badges: row.pinnedBadges.filter(isBadgeId).flatMap((badge) => {
-      const tier = tiers.get(badge) ?? 0;
-      return tier > 0 && (showMomentBadges || !BADGES[badge].moment) ? [{ badge, tier }] : [];
-    }),
-  };
-}
 
 /** Why an unlock isn't available to this user, or null if it is. */
 function blocked(

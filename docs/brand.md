@@ -258,6 +258,14 @@ a designer: you pick a card, a size and a style, and that's it.
 - **Only your numbers.** No project names, and no one else's name or time. That's why the _Rank_
   card blanks the rows around yours, and why there's no "share the leaderboard" card.
 
+## Dialogs
+
+A dialog is for something that needs your full attention for a moment: confirming what can't be
+undone (name the thing in the button: "Revoke key"), or an editor like "Customise your row" (`Dialog`
+in `src/components/ui`, `size="lg"`). It sits on a dimmed page as a surface card with a title, an
+optional line under it and a close button. Focus stays inside while it's open, Escape closes it,
+and focus goes back to what opened it (the Radix Dialog primitive).
+
 ## Toasts
 
 A toast confirms something quietly and leaves by itself (`Toast` in `src/components/ui`): an ink pill

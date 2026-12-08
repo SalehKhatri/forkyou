@@ -3,6 +3,7 @@ import { BADGES } from "./badges.js";
 import {
   isMomentUnlock,
   meets,
+  publicRow,
   ROW_STYLE_IDS,
   ROW_STYLES,
   TITLE_IDS,
@@ -40,5 +41,38 @@ describe("meets", () => {
     expect(meets(TITLES["top-10-regular"].unlock, { "top-10": 1 })).toBe(false);
     expect(meets(TITLES["top-10-regular"].unlock, { "top-10": 2 })).toBe(true);
     expect(meets(null, {})).toBe(true);
+  });
+});
+
+describe("publicRow", () => {
+  const tiers = new Map([
+    ["night-owl", 2],
+    ["seedling", 1],
+  ] as const);
+  const chosen = { rowStyle: "night", title: "night-owl", pinnedBadges: ["night-owl", "seedling"] };
+
+  it("shows the row as chosen, pins at their best tier, while moment badges are shown", () => {
+    expect(publicRow(chosen, true, tiers)).toEqual({
+      style: "night",
+      title: "night-owl",
+      badges: [
+        { badge: "night-owl", tier: 2 },
+        { badge: "seedling", tier: 1 },
+      ],
+    });
+  });
+
+  it("leaves out everything from a moment badge while they're hidden", () => {
+    expect(publicRow(chosen, false, tiers)).toEqual({
+      style: "plain",
+      title: null,
+      badges: [{ badge: "seedling", tier: 1 }],
+    });
+  });
+
+  it("reads ids the catalogues don't know, and pins never earned, as nothing", () => {
+    const stale = { rowStyle: "retired", title: "gone", pinnedBadges: ["wizard", "bonfire"] };
+
+    expect(publicRow(stale, true, tiers)).toEqual({ style: "plain", title: null, badges: [] });
   });
 });

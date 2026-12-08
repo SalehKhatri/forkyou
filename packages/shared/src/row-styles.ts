@@ -3,7 +3,7 @@
  * badges, each unlocked by a badge, so the API checks exactly what the web offers. Ids are stored
  * on `users`: never rename one. A new style or title is a change here, as long as a badge unlocks it.
  */
-import { BADGES, type BadgeId } from "./badges.js";
+import { BADGES, type BadgeId, isBadgeId } from "./badges.js";
 
 /** A badge, at least at this tier. */
 export type Unlock = { badge: BadgeId; tier: number };
@@ -57,3 +57,41 @@ export const isMomentUnlock = (unlock: Unlock | null): boolean =>
 /** Whether the tiers you've earned (best tier per badge) meet an unlock. */
 export const meets = (unlock: Unlock | null, earned: Partial<Record<BadgeId, number>>): boolean =>
   unlock === null || (earned[unlock.badge] ?? 0) >= unlock.tier;
+
+/** A row as others see it on the board (ADR 0015). */
+export type PublicRow = {
+  style: RowStyle;
+  title: TitleId | null;
+  badges: { badge: BadgeId; tier: number }[];
+};
+
+/** A row as stored on `users`; ids the catalogues no longer know are ignored. */
+export type StoredRow = { rowStyle: string; title: string | null; pinnedBadges: string[] };
+
+const styleOf = (id: string): RowStyle => (isRowStyle(id) ? id : "plain");
+const titleOf = (id: string | null): TitleId | null => (id !== null && isTitle(id) ? id : null);
+
+/**
+ * What others see of a row. Anything that comes from a moment badge is left out while the user
+ * doesn't show those (ADR 0014): the style falls back to Plain, the title to none, and moment pins
+ * are dropped. Their choice is kept, so it comes back when they show them again. Pins show the
+ * user's best tier; a pin with no tier earned is dropped. The API uses it for the board, and the
+ * web for the live preview, so both show the same row.
+ */
+export function publicRow(
+  row: StoredRow,
+  showMomentBadges: boolean,
+  tiers: ReadonlyMap<BadgeId, number>,
+): PublicRow {
+  const visible = (unlock: Unlock | null) => showMomentBadges || !isMomentUnlock(unlock);
+  const style = styleOf(row.rowStyle);
+  const title = titleOf(row.title);
+  return {
+    style: visible(ROW_STYLES[style].unlock) ? style : "plain",
+    title: title && visible(TITLES[title].unlock) ? title : null,
+    badges: row.pinnedBadges.filter(isBadgeId).flatMap((badge) => {
+      const tier = tiers.get(badge) ?? 0;
+      return tier > 0 && (showMomentBadges || !BADGES[badge].moment) ? [{ badge, tier }] : [];
+    }),
+  };
+}
