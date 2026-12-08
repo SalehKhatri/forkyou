@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Evergreen badge, 1,000 hours coded"><title>Evergreen badge, 1,000 hours coded</title><defs><path id="hex" d="M60 8L104 33V87L60 112L16 87V33Z" />
+      </defs><use href="#hex" fill="#ffffff" stroke="#ffffff" stroke-width="14" stroke-linejoin="round" />
+        <use href="#hex" fill="#0c1116" stroke="#fbbf24" stroke-width="5" stroke-linejoin="round" />
+        <path d="M60 98V40M60 86C60 74 40 76 40 62M60 72C60 60 82 62 82 48M40 70C40 62 30 60 30 52M82 56C82 48 92 46 92 40M60 56C60 48 50 46 50 38" stroke="#e8eef2" stroke-width="4" fill="none" stroke-linecap="round" />
+        <path d="M60 20l3.2 7.4 8 .8-6 5.3 1.8 7.8L60 37.2l-7 4.1 1.8-7.8-6-5.3 8-.8z" fill="#fbbf24" stroke="#0c1116" stroke-width="2.5" stroke-linejoin="round" />
+        <circle cx="82" cy="46" r="6" fill="#22d3ee" stroke="#0c1116" stroke-width="2.5" />
+        <circle cx="40" cy="60" r="6" fill="#fbbf24" stroke="#0c1116" stroke-width="2.5" />
+        <circle cx="30" cy="50" r="5" fill="#22d3ee" stroke="#0c1116" stroke-width="2.5" />
+        <circle cx="92" cy="38" r="5" fill="#fbbf24" stroke="#0c1116" stroke-width="2.5" />
+        <circle cx="50" cy="36" r="5" fill="#22d3ee" stroke="#0c1116" stroke-width="2.5" />
+        <circle cx="60" cy="98" r="5" fill="#e8eef2" />
+      </svg>

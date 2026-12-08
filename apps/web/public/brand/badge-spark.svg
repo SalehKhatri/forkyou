@@ -1,14 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Spark badge, a 3-day streak">
-  <title>Spark badge, a 3-day streak</title>
-  <defs>
-    <symbol id="flame" viewBox="0 0 120 120">
-      <path d="M60 108C35 108 22 91 22 71C22 52 35 42 43 20C50 35 56 41 60 51C64 39 71 29 79 16C90 33 98 50 98 70C98 93 84 108 60 108Z" fill="#fbbf24" stroke="#0c1116" stroke-width="6" stroke-linejoin="round"/>
-      <path d="M60 98C48 98 41 90 41 79C41 68 49 62 53 53C57 61 59 64 61 67C65 61 68 57 70 52C76 60 79 69 79 79C79 91 71 98 60 98Z" fill="#22d3ee" stroke="#0c1116" stroke-width="5" stroke-linejoin="round"/>
-    </symbol>
-  </defs>
-  <circle cx="60" cy="58" r="44" fill="#ffffff" stroke="#ffffff" stroke-width="14"/>
-  <circle cx="60" cy="58" r="44" fill="#fef3c7" stroke="#0c1116" stroke-width="5"/>
-  <use href="#flame" x="38" y="22" width="44" height="44"/>
-  <rect x="40" y="86" width="40" height="22" rx="11" fill="#0c1116" stroke="#ffffff" stroke-width="3"/>
-  <text x="60" y="102" text-anchor="middle" font-family="Geist Mono, ui-monospace, monospace" font-size="15" font-weight="700" fill="#fbbf24">3D</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Spark badge, a 3-day streak"><title>Spark badge, a 3-day streak</title><defs><path id="fo" d="M60 108C35 108 22 91 22 71C22 52 35 42 43 20C50 35 56 41 60 51C64 39 71 29 79 16C90 33 98 50 98 70C98 93 84 108 60 108Z" />
+      <path id="fi" d="M60 98C48 98 41 90 41 79C41 68 49 62 53 53C57 61 59 64 61 67C65 61 68 57 70 52C76 60 79 69 79 79C79 91 71 98 60 98Z" />
+      <path id="spark" d="M0 -7L1.8 -1.8L7 0L1.8 1.8L0 7L-1.8 1.8L-7 0L-1.8 -1.8Z" />
+      <symbol id="fl" viewBox="0 0 120 120">
+        <use href="#fo" fill="#fbbf24" stroke="#0c1116" stroke-width="6" stroke-linejoin="round" />
+        <use href="#fi" fill="#22d3ee" stroke="#0c1116" stroke-width="5" stroke-linejoin="round" />
+      </symbol>
+      </defs><circle cx="60" cy="58" r="44" fill="#ffffff" stroke="#ffffff" stroke-width="14" />
+        <circle cx="60" cy="58" r="44" fill="#fef3c7" stroke="#0c1116" stroke-width="5" />
+        <use href="#fl" x="38" y="22" width="44" height="44" />
+        <use href="#spark" transform="translate(36 40) scale(.8)" fill="#fbbf24" stroke="#0c1116" stroke-width="1.8" />
+        <use href="#spark" transform="translate(84 34) scale(.6)" fill="#22d3ee" stroke="#0c1116" stroke-width="2.2" />
+        <rect x="40" y="86" width="40" height="22" rx="11" fill="#0c1116" stroke="#ffffff" stroke-width="3" />
+        <text x="60" y="102" text-anchor="middle" font-family="Geist Pixel, Geist Mono, ui-monospace, monospace" font-size="15" fill="#fbbf24">3D</text>
+      </svg>
