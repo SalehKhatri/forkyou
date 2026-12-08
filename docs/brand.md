@@ -272,8 +272,12 @@ a designer: you pick a card, a size and a style, and that's it.
   in the card's mood as each icon, the sizes as a segmented control, the styles as swatches, two
   checkboxes and the caption. Its preview is the real PNG from `/share/card`, so it can't differ
   from what you post. While a new one is drawn it says "Drawing your card…". Cards you can't make
-  yet stay visible, dimmed, with the reason ("Get on this week's board"). The profile's Share button
-  opens it on _This week_.
+  yet stay visible, dimmed, with the reason ("Get on this week's board").
+- **Where sharing starts:** the profile's Share button (opens on _This week_); "Share your rank" on
+  your spot, on the week's board only, since the card is this week's rank; and a one-time nudge on
+  the profile: an amber strip with Ember partying, "Spark, and 6 days in a row." or "6h 12m, your
+  longest day this year.", and "Share it". A streak badge's nudge comes once, with the badge. The
+  longest day's comes once that day, remembered in the browser.
 - **Built from** `src/lib/share-cards.ts` (what each card says), `ShareCard` in
   `src/components/share/` (how it looks) and the `/share/card` route, which renders the PNG with
   `next/og`. The styles' colours are written out in `ShareCard`, because `next/og` has no CSS

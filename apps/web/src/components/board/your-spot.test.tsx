@@ -47,6 +47,18 @@ describe("YourSpot", () => {
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
+  it("offers to share your rank on this week's board", () => {
+    render(<YourSpot entries={SAMPLE_BOARD} range="week" me={YOU} />);
+
+    expect(screen.getByRole("button", { name: "Share your rank" })).toBeDefined();
+  });
+
+  it("doesn't offer the Rank card for the day or the month, since it's this week's rank", () => {
+    render(<YourSpot entries={SAMPLE_BOARD} range="day" me={YOU} />);
+
+    expect(screen.queryByRole("button", { name: "Share your rank" })).toBeNull();
+  });
+
   it("says when you're not on the board", () => {
     render(
       <YourSpot entries={SAMPLE_BOARD} range="month" me={{ username: "lena", avatarUrl: null }} />,

@@ -3,7 +3,8 @@ import { behindNote, findSpot, offBoardNote, SPOT_HEADING, spotLines } from "@/l
 import { cx } from "@/lib/cx";
 import { formatDuration } from "@/lib/format";
 import { Ember } from "../ember";
-import { Avatar, Card, ProgressBar } from "../ui";
+import { ShareDialog } from "../share/share-dialog";
+import { Avatar, Button, Card, ProgressBar } from "../ui";
 
 type YourSpotProps = {
   entries: LeaderboardEntry[];
@@ -62,9 +63,26 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
               {formatDuration(spot.seconds)}
             </span>
           </p>
-          <a href="#me" className="text-sm font-semibold text-accent underline underline-offset-2">
-            Jump to your row
-          </a>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <a
+              href="#me"
+              className="text-sm font-semibold text-accent underline underline-offset-2"
+            >
+              Jump to your row
+            </a>
+            {/* The Rank card is this week's rank, so it's offered on the week's board only. */}
+            {range === "week" && (
+              <ShareDialog
+                initialCard="rank"
+                entry={entries.find((e) => e.username === me.username) ?? null}
+                trigger={
+                  <Button size="sm" variant="secondary">
+                    Share your rank
+                  </Button>
+                }
+              />
+            )}
+          </span>
         </div>
       </div>
 

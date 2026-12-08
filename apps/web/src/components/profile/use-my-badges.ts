@@ -15,6 +15,8 @@ export function useMyBadges() {
   const [data, setData] = useState<MeBadgesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [unseen, setUnseen] = useState<Unseen>([]);
+  // What was new on this visit, kept after the toast goes, for the share nudge.
+  const [earnedNow, setEarnedNow] = useState<Unseen>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,6 +29,7 @@ export function useMyBadges() {
           .map(({ badge, tier }) => ({ badge, tier }));
         if (fresh.length === 0) return;
         setUnseen(fresh);
+        setEarnedNow(fresh);
         const body: BadgesSeen = { tiers: fresh.slice(0, 100) };
         // If this fails, the toast shows again next visit: better twice than never.
         api("/v1/me/badges/seen", { method: "POST", body: JSON.stringify(body) }).catch(() => {});
@@ -39,5 +42,5 @@ export function useMyBadges() {
     };
   }, []);
 
-  return { data, error, unseen, clearUnseen: () => setUnseen([]) };
+  return { data, error, unseen, earnedNow, clearUnseen: () => setUnseen([]) };
 }
