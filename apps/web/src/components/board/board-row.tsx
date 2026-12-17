@@ -1,5 +1,11 @@
-import { type LeaderboardEntry, type RowStyle, TITLES } from "@forkyou/shared";
+import {
+  type LeaderboardEntry,
+  type LeaderboardRange,
+  type RowStyle,
+  TITLES,
+} from "@forkyou/shared";
 import { badgeArt, tierName } from "@/lib/badges";
+import { type Movement, movementText, rankMovement } from "@/lib/board";
 import { cx } from "@/lib/cx";
 import { formatDuration } from "@/lib/format";
 import { languageName } from "@/lib/languages";
@@ -34,11 +40,11 @@ export const STYLE_CLASS: Record<RowStyle, string> = {
  */
 export type BoardRowEntry = Omit<
   LeaderboardEntry,
-  "rank" | "totalSeconds" | "style" | "title" | "badges"
+  "rank" | "totalSeconds" | "style" | "title" | "badges" | "previousRank"
 > & {
   rank: number | null;
   totalSeconds: number | null;
-} & Partial<Pick<LeaderboardEntry, "style" | "title" | "badges">>;
+} & Partial<Pick<LeaderboardEntry, "style" | "title" | "badges" | "previousRank">>;
 
 /**
  * One person on the board, on the LED panel. Ranks 1 to 3 get their medal. Your own row is
@@ -51,6 +57,7 @@ export function BoardRow({
   you = false,
   peek = true,
   anchor = true,
+  range,
 }: {
   entry: BoardRowEntry;
   you?: boolean;
@@ -58,12 +65,23 @@ export function BoardRow({
   peek?: boolean;
   /** Your row is `#me`, the board's "jump to me" target. Off for copies of it, like previews. */
   anchor?: boolean;
+  /**
+   * The board this row is on, so it can show how the person moved since that board's comparison
+   * point (ADR 0016). Rows shown outside a board, like previews, leave it out and show none.
+   */
+  range?: LeaderboardRange;
 }) {
   const { rank } = entry;
   const style = entry.style ?? "plain";
   const styled = style !== "plain";
   const title = entry.title ? TITLES[entry.title].label : null;
   const badges = entry.badges ?? [];
+  const movement =
+    range && entry.rank !== null ? rankMovement({ ...entry, rank: entry.rank }) : null;
+  // After the name from 512 px, on the line under it on narrower boards; only one shows.
+  const mark = movement && range && (
+    <MovementMark movement={movement} text={movementText(movement, range)} styled={styled} />
+  );
   return (
     <div
       id={you && anchor ? "me" : undefined}
@@ -144,12 +162,22 @@ export function BoardRow({
             )}
             {style === "night" && <Moon />}
             {entry.online && <OnlineDot onDark />}
+            {mark && <span className="hidden @lg:flex">{mark}</span>}
           </span>
-          {title && (
-            <span
-              className={cx("truncate text-xs", styled ? "text-(--row-title)" : "text-led-muted")}
-            >
-              {title}
+          {(title || mark) && (
+            <span className="flex min-w-0 items-center gap-1.5">
+              {title && (
+                <span
+                  className={cx(
+                    "truncate text-xs",
+                    styled ? "text-(--row-title)" : "text-led-muted",
+                  )}
+                >
+                  {title}
+                </span>
+              )}
+              {/* On a narrow board the name needs the room, so the movement drops to this line. */}
+              {mark && <span className="flex @lg:hidden">{mark}</span>}
             </span>
           )}
         </span>
@@ -212,5 +240,60 @@ function Moon() {
     >
       <path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.5 6.5 0 0 0 10 10z" fill="currentColor" />
     </svg>
+  );
+}
+
+/**
+ * How someone moved since the board's comparison point (ADR 0016), after their name with the
+ * other markers (the online dot, Ember's flame, Night's moon), or under it on a narrow board, so
+ * the rank column stays clean: an
+ * arrow and the places in the board's pixel font, amber going up (a win) and muted going down
+ * (never red: dropping isn't failing), or a small "NEW". A styled row draws it in its own rank
+ * colour, so it shows on every style. The arrow is the one on the landing hero's "You passed"
+ * sticker. Screen readers get it in words.
+ */
+function MovementMark({
+  movement,
+  text,
+  styled,
+}: {
+  movement: Movement;
+  text: string;
+  styled: boolean;
+}) {
+  return (
+    <span className="flex shrink-0 items-center">
+      <span className="sr-only">{text}</span>
+      {movement.kind === "new" ? (
+        <span
+          aria-hidden
+          className={cx(
+            "rounded-full px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-[0.06em]",
+            styled ? "border border-current text-(--row-rank)" : "bg-win text-win-fg",
+          )}
+        >
+          NEW
+        </span>
+      ) : (
+        <span
+          aria-hidden
+          className={cx(
+            "inline-flex items-center gap-0.5 font-pixel text-[11px] leading-none font-bold tabular-nums",
+            styled ? "text-(--row-rank)" : movement.kind === "up" ? "text-win" : "text-led-muted",
+          )}
+        >
+          <svg
+            width="8"
+            height="8"
+            viewBox="0 0 24 24"
+            aria-hidden
+            className={movement.kind === "down" ? "rotate-180" : undefined}
+          >
+            <path d="M12 4l8 10h-5v6H9v-6H4z" fill="currentColor" />
+          </svg>
+          {movement.places}
+        </span>
+      )}
+    </span>
   );
 }

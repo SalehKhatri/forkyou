@@ -34,6 +34,20 @@ const ROWS: Record<string, Row> = {
 const PLAIN: Row = { style: "plain", title: null, badges: [] };
 
 /**
+ * Where a few of them were at the comparison point (ADR 0016), so every kind of movement shows:
+ * linus up one, grace down one, demo new, and "you" up from #14 past ken. Everyone else is where
+ * they were.
+ */
+const PREVIOUS: Record<string, number | null> = {
+  linus: 3,
+  grace: 2,
+  demo: null,
+  you: 14,
+  ken: 12,
+  ivo: 13,
+};
+
+/**
  * A made-up board for /dev/ui and tests: 16 invented people, "you" at #12 with tove just above
  * and ken just below, as on the leaderboard design, and four with row styles. Never shown as real
  * people.
@@ -66,5 +80,6 @@ export const SAMPLE_BOARD: LeaderboardEntry[] = PEOPLE.map(
     topLanguage,
     online,
     ...(ROWS[username] ?? PLAIN),
+    previousRank: username in PREVIOUS ? PREVIOUS[username] : k + 1,
   }),
 );

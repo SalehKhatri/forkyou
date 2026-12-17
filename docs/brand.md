@@ -125,10 +125,25 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   row shows the avatar, from 448 px its pinned badges and its top language's logo, and from 672 px
   the language's name too, so a row in a narrow card never squeezes out the name. The time never
   wraps: its column fits a month's "123h 45m", and its LED digits grow with the row.
+- **Movement sits after the name**, with the online dot, Ember's flame and Night's moon, never in
+  the rank column ([ADR 0016](adr/0016-rank-history.md)): an amber arrow and the places going up
+  ("▲2"), a muted one going down ("▼1", never red: dropping a place isn't failing), a small amber
+  "NEW" pill for someone with no time back then, and nothing when unchanged. The digits are the
+  pixel font, the arrow the one on the landing hero's "You passed linus" sticker, and a styled row
+  draws it in its own rank colour. On a board under 512 px the name needs the room, so it drops to
+  the line under the name, beside the title. Screen readers hear "Up 2 places since yesterday".
+  The 24-hour board compares with an hour ago, the others with yesterday. ADR 0016 sketched it
+  "next to the rank" and amber on every row; in design review, marks under the rank or medal
+  cluttered the rank column and amber vanished on the Gold row, so it moved here and styled rows
+  use their own colour. ADR 0016 left the exact drawing to this file.
+- **Passing someone is named only on the board**: your spot says "Up 1 place since yesterday. You
+  passed demo." and Ember leads with "You passed demo. You're #2 this week." The profile's tile
+  says only "Up 1 place since yesterday."
 
 The board is `Board` and `BoardRow` in `apps/web/src/components/board/`; the goals and Ember's lines
 are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up people in
-`src/lib/sample-board.ts`, four of them in row styles.
+`src/lib/sample-board.ts`, four of them in row styles and a few with movement (up, down, new, and
+"you" passing ken).
 
 ## Charts
 

@@ -1,4 +1,4 @@
-import type { LeaderboardEntry } from "@forkyou/shared";
+import type { LeaderboardEntry, LeaderboardRange } from "@forkyou/shared";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { LedPanel } from "../ui";
@@ -16,13 +16,23 @@ type BoardProps = {
   headers?: boolean;
   /** Ember peeking over your row; the landing hero has its own Ember, so it turns this off. */
   peek?: boolean;
+  /** Which board this is, so rows show how people moved (ADR 0016). Left out, they show none. */
+  range?: LeaderboardRange;
 };
 
 /**
  * The board: all of its rows (up to the top 100) as one ordered list on the LED panel, under
  * column headers that stay in view while you scroll. One list, no podium: every rank is a row.
  */
-export function Board({ entries, you, label, controls, headers = true, peek = true }: BoardProps) {
+export function Board({
+  entries,
+  you,
+  label,
+  controls,
+  headers = true,
+  peek = true,
+  range,
+}: BoardProps) {
   return (
     <LedPanel className="@container rounded-[28px] px-4.5 pt-5.5 pb-4.5">
       {controls && <div className="mx-2 mb-4.5">{controls}</div>}
@@ -54,7 +64,7 @@ export function Board({ entries, you, label, controls, headers = true, peek = tr
           <ol aria-label={label} className="m-0 flex list-none flex-col gap-1 p-0">
             {entries.map((e) => (
               <li key={e.username}>
-                <BoardRow entry={e} you={e.username === you} peek={peek} />
+                <BoardRow entry={e} you={e.username === you} peek={peek} range={range} />
               </li>
             ))}
           </ol>

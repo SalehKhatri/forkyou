@@ -1,5 +1,6 @@
 import type { LeaderboardEntry, StatsResponse } from "@forkyou/shared";
 import { describe, expect, it } from "vitest";
+import type { Movement } from "./board";
 import {
   editorName,
   findRank,
@@ -58,7 +59,11 @@ function stats(overrides: Partial<StatsResponse> = {}): StatsResponse {
   };
 }
 
-const TWELFTH: Rank = { rank: 12, ahead: { username: "tove", gapSeconds: H + 18 * M } };
+const TWELFTH: Rank = {
+  rank: 12,
+  ahead: { username: "tove", gapSeconds: H + 18 * M },
+  movement: null,
+};
 
 describe("findRank", () => {
   const board = [entry(1, "ada", 30 * H), entry(2, "linus", 20 * H), entry(3, "demo", 19 * H)];
@@ -67,15 +72,22 @@ describe("findRank", () => {
     expect(findRank(board, "demo")).toEqual({
       rank: 3,
       ahead: { username: "linus", gapSeconds: H },
+      movement: null,
     });
   });
 
   it("has nobody ahead at #1", () => {
-    expect(findRank(board, "ada")).toEqual({ rank: 1, ahead: null });
+    expect(findRank(board, "ada")).toEqual({ rank: 1, ahead: null, movement: null });
   });
 
   it("is null off the board", () => {
     expect(findRank(board, "grace")).toBeNull();
+  });
+
+  it("carries how you moved since yesterday (ADR 0016)", () => {
+    const moved = board.map((e) => (e.username === "demo" ? { ...e, previousRank: 6 } : e));
+
+    expect(findRank(moved, "demo")?.movement).toEqual({ kind: "up", places: 3 });
   });
 });
 
@@ -149,8 +161,22 @@ describe("tileNotes", () => {
   });
 
   it("explains the rank at the top and when hidden", () => {
-    expect(tileNotes(stats(), { rank: 1, ahead: null }, false).rankNote).toBe("Top of the board.");
+    expect(tileNotes(stats(), { rank: 1, ahead: null, movement: null }, false).rankNote).toBe(
+      "Top of the board.",
+    );
     expect(tileNotes(stats(), null, true).rankNote).toBe("You're hidden from the board.");
+  });
+
+  it("starts the rank note with how far you moved, never naming anyone", () => {
+    const ahead = { username: "tove", gapSeconds: 78 * 60 };
+    const note = (movement: Movement) =>
+      tileNotes(stats(), { rank: 12, ahead, movement }, false).rankNote;
+
+    expect(note({ kind: "up", places: 3 })).toBe("Up 3 places since yesterday. 1h 18m behind #11.");
+    expect(note({ kind: "down", places: 1 })).toBe(
+      "Down 1 place since yesterday. 1h 18m behind #11.",
+    );
+    expect(note({ kind: "new" })).toBe("New on the board since yesterday. 1h 18m behind #11.");
   });
 });
 
@@ -181,6 +207,7 @@ describe("headerLines", () => {
     const lines = headerLines("ada", stats({ streak: { current: 19, longest: 19 } }), {
       rank: 1,
       ahead: null,
+      movement: null,
     });
     expect(lines[0]?.text).toBe("19 days in a row, ada! That's your record.");
     expect(lines[2]).toEqual({ mood: "shades", text: "#1 this week. Everyone's chasing you now." });

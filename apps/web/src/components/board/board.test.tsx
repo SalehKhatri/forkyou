@@ -102,6 +102,23 @@ describe("Board", () => {
     );
   });
 
+  it("shows how each person moved after their name, in words for screen readers", () => {
+    render(<Board entries={SAMPLE_BOARD} label="Leaderboard" range="week" />);
+    const row = (name: string) =>
+      screen.getAllByRole("listitem").find((li) => li.textContent?.includes(name));
+
+    expect(row("linus")?.textContent).toContain("Up 1 place since yesterday");
+    expect(row("grace")?.textContent).toContain("Down 1 place since yesterday");
+    expect(row("demo")?.textContent).toContain("New on the board since yesterday");
+    expect(row("rook")?.textContent).not.toMatch(/since yesterday/);
+  });
+
+  it("shows no movement on a board that doesn't say which board it is", () => {
+    render(<Board entries={SAMPLE_BOARD} label="Leaderboard" />);
+
+    expect(screen.queryByText(/since yesterday/)).toBeNull();
+  });
+
   it("says so when the board is empty", () => {
     render(<Board entries={[]} label="Leaderboard" />);
 
