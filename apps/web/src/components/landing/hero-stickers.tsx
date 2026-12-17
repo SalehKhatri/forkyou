@@ -122,8 +122,8 @@ function StickerItem({ sticker, rotate }: { sticker: Sticker; rotate: number }) 
 /**
  * The hero's stickers, spread over its free space in the same arrangement for everyone
  * (`PLACEMENTS`). They never cover the headline, the buttons or the board's numbers, are hidden
- * from screen readers and only appear on wide screens. Place it inside the hero, which must be
- * `relative`.
+ * from screen readers and only appear on wide screens (one that hangs off the hero's edge, only
+ * where the window has room for it). Place it inside the hero, which must be `relative`.
  */
 export function HeroStickers() {
   return (
@@ -133,7 +133,7 @@ export function HeroStickers() {
         return (
           <span
             key={sticker.id}
-            className="absolute z-20 w-max"
+            className={cx("absolute z-20 w-max", p.wideOnly && "hidden min-[1344px]:block")}
             style={{
               left: `${p.left}%`,
               top: `${p.top}%`,

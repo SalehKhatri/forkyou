@@ -356,7 +356,9 @@ live ticker, floating hero stickers, today's flickering streak flame, the gentle
 
 The landing hero's stickers are spread over its free space, on both sides, in one fixed
 arrangement that everyone sees, at different sizes, never straight and leaning the other way from
-their neighbours. They never cover the headline, the buttons or a number on the board. Under the
+their neighbours. They never cover the headline, the buttons or a number on the board, and are
+never cut off by the window's edge: they show from 1280 px, and the one hanging off the board's
+right edge only from 1344 px, where there's room beside the hero for it. Under the
 pointer they pop up, straighten and tilt towards the cursor in 3D; under reduced motion they keep
 their place and only grow a little.
 
