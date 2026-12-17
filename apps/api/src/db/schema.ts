@@ -66,6 +66,11 @@ export const users = pgTable(
       .notNull()
       .default(false),
 
+    // Friend requests sent on one UTC day (ADR 0017), for FRIEND_REQUESTS_PER_DAY. A counter rather
+    // than a count of rows, because a cancelled or declined request deletes its row.
+    friendRequestsDay: date("friend_requests_day", { mode: "string" }),
+    friendRequestsSent: integer("friend_requests_sent").notNull().default(0),
+
     // Staff (ADR 0009): appointed by a super admin. Super admins aren't stored; they come from
     // SUPER_ADMIN_GITHUB_IDS, which overrides this column.
     staffRole: text("staff_role", { enum: ["moderator", "admin"] }),
@@ -202,6 +207,39 @@ export const userBadges = pgTable(
   (t) => [
     primaryKey({ columns: [t.userId, t.badge, t.tier] }),
     check("user_badges_tier_positive", sql`${t.tier} > 0`),
+  ],
+);
+
+/**
+ * Friendships and friend requests (ADR 0017), one row per pair: `user_a` is always the smaller id,
+ * so a pair can't be stored twice. `requested_by` is whoever asked. A declined or cancelled request,
+ * and a removed friend, deletes the row; both accounts' rows go with either account.
+ */
+export const friendships = pgTable(
+  "friendships",
+  {
+    userA: uuid("user_a")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    userB: uuid("user_b")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    requestedBy: uuid("requested_by").notNull(),
+    status: text("status", { enum: ["pending", "accepted"] }).notNull(),
+    ...timestamps,
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userA, t.userB] }),
+    check("friendships_ordered", sql`${t.userA} < ${t.userB}`),
+    check("friendships_requester", sql`${t.requestedBy} in (${t.userA}, ${t.userB})`),
+    check("friendships_status_valid", sql`${t.status} in ('pending', 'accepted')`),
+    check(
+      "friendships_accepted_at",
+      sql`(${t.status} = 'accepted') = (${t.acceptedAt} is not null)`,
+    ),
+    // The primary key finds a user's rows as `user_a`; this finds them as `user_b`.
+    index("friendships_user_b_idx").on(t.userB),
   ],
 );
 

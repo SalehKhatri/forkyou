@@ -2,6 +2,7 @@ import {
   accountDeleteSchema,
   apiKeyCreateSchema,
   badgesSeenSchema,
+  friendRequestSchema,
   type IngestResult,
   isBadgeId,
   isRowStyle,
@@ -35,6 +36,13 @@ import { requireAuth, sessionCookieName } from "../middleware/auth.js";
 import { deleteAccount, exportAccount, saveTimeZone } from "../services/account.js";
 import { createApiKey, listApiKeys, revokeApiKey } from "../services/auth.js";
 import { awardBadgesForUpload, getMyBadges, markBadgesSeen } from "../services/badges.js";
+import {
+  acceptFriendRequest,
+  deleteFriendRequest,
+  listFriends,
+  removeFriend,
+  sendFriendRequest,
+} from "../services/friends.js";
 import { ingestSessions } from "../services/ingest.js";
 import { getLeaderboard } from "../services/leaderboard.js";
 import { listOnlineUsers, recordPresence } from "../services/presence.js";
@@ -177,6 +185,35 @@ export const v1Routes = new Hono<AppEnv>()
       return c.json(toMe(updated, c.var.deps.env));
     },
   )
+  // ------------------------------------------------------------ friends (ADR 0017)
+  // Web only: editors have no business with friends, so API keys can't read or change them.
+  .get("/friends", requireAuth("session"), async (c) =>
+    c.json(await listFriends(c.var.deps.db, c.var.user)),
+  )
+  .post(
+    "/friends/requests",
+    requireAuth("session"),
+    validate("json", friendRequestSchema),
+    async (c) => {
+      const { db, now } = c.var.deps;
+      const result = await sendFriendRequest(db, c.var.user, c.req.valid("json").username, now());
+      return c.json(result, result.status === "pending" ? 201 : 200);
+    },
+  )
+  .post("/friends/requests/:username/accept", requireAuth("session"), async (c) => {
+    const { db, now } = c.var.deps;
+    await acceptFriendRequest(db, c.var.user, c.req.param("username"), now());
+    return c.body(null, 204);
+  })
+  .delete("/friends/requests/:username", requireAuth("session"), async (c) => {
+    await deleteFriendRequest(c.var.deps.db, c.var.user, c.req.param("username"));
+    return c.body(null, 204);
+  })
+  .delete("/friends/:username", requireAuth("session"), async (c) => {
+    await removeFriend(c.var.deps.db, c.var.user, c.req.param("username"));
+    return c.body(null, 204);
+  })
+
   .patch("/me/row", requireAuth("session"), validate("json", rowUpdateSchema), async (c) => {
     const updated = await saveRow(c.var.deps.db, c.var.user, c.req.valid("json"));
     c.var.deps.leaderboardCache.clear();

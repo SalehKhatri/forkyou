@@ -64,6 +64,13 @@
       "when": 1797539673732,
       "tag": "0008_public_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797549009466,
+      "tag": "0009_friendships",
+      "breakpoints": true
     }
   ]
 }

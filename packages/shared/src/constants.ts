@@ -12,6 +12,12 @@ export const LIMITS = {
   maxLinesPerSession: 100_000,
 } as const;
 
+/**
+ * Friend requests one person can send per UTC day (ADR 0017). There's no cap on friends or on
+ * pending requests; this only stops someone flooding strangers.
+ */
+export const FRIEND_REQUESTS_PER_DAY = 20;
+
 export const PRESENCE = {
   /** Clients send a heartbeat this often while the user is active. */
   heartbeatSeconds: 60,

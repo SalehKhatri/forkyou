@@ -200,6 +200,37 @@ export const publicProfileSchema = z.object({
 });
 export type PublicProfile = z.infer<typeof publicProfileSchema>;
 
+// ---------------------------------------------------------------- friends (ADR 0017)
+
+/** `POST /v1/friends/requests`: ask someone to be your friend, by their username. */
+export const friendRequestSchema = z.object({ username: z.string().trim().min(1).max(39) });
+export type FriendRequest = z.infer<typeof friendRequestSchema>;
+
+/** Someone in your friends list, or on either end of a request. */
+const friendPersonSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+  /** When you became friends, or when the request was sent. */
+  since: z.iso.datetime(),
+});
+
+/** `GET /v1/friends`: your friends and the requests waiting on either side, newest first. */
+export const friendsResponseSchema = z.object({
+  friends: z.array(friendPersonSchema),
+  /** Requests others sent you, for you to accept or decline. */
+  incoming: z.array(friendPersonSchema),
+  /** Requests you sent that haven't been answered. */
+  outgoing: z.array(friendPersonSchema),
+});
+export type FriendsResponse = z.infer<typeof friendsResponseSchema>;
+
+/**
+ * `POST /v1/friends/requests`: `pending` once your request is waiting for them, `friends` if they
+ * had already asked you, so your request accepted theirs.
+ */
+export const friendRequestResultSchema = z.object({ status: z.enum(["pending", "friends"]) });
+export type FriendRequestResult = z.infer<typeof friendRequestResultSchema>;
+
 export const meResponseSchema = z.object({
   id: z.uuid(),
   username: z.string(),
@@ -366,6 +397,19 @@ export const accountExportSchema = z.object({
   ),
   apiKeys: z.array(apiKeySchema.extend({ revokedAt: z.iso.datetime().nullable() })),
   sessions: z.array(exportedSessionSchema),
+  /**
+   * Your friends and the requests on either side (ADR 0017). Defaults to empty so exports from
+   * servers that predate it still parse.
+   */
+  friends: z
+    .array(
+      z.object({
+        username: z.string(),
+        status: z.enum(["friends", "incoming", "outgoing"]),
+        since: z.iso.datetime(),
+      }),
+    )
+    .default([]),
 });
 export type AccountExport = z.infer<typeof accountExportSchema>;
 
