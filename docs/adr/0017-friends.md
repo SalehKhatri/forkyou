@@ -38,15 +38,28 @@ says **friend requests** and **friend links**, so the two never get confused in 
     one working, or turn it off. The link carries a random token; the API stores only its SHA-256
     hash, like every other token (`src/lib/crypto.ts`). A friend link never gets anyone past the
     invite-only test site (ADR 0011).
-- **Requests wait for the other person.** They see incoming requests, and accept or decline. There
-  are no emails or other notifications outside the site: a count of incoming requests shows in the
-  account menu, and the requests are listed in a Friends section in Settings.
+- **Requests wait for the other person.** They see incoming requests, and accept or decline them
+  (see Notifications).
 - **Declining is quiet.** The request disappears for both people; the person who asked isn't told
   it was declined. They can ask again later.
 - **Blocking ends it.** Blocking someone removes any friendship or request between you, and stops
   them sending you requests (from your profile or your link). They aren't told. You can unblock.
 - **Removing a friend** is immediate, from either side, and quiet.
 - **If both people ask each other,** the second request accepts the first.
+
+### Notifications
+
+Both events show on the site, and nowhere else for now:
+
+- **A request for you:** a count of incoming requests on the account menu, and the requests
+  themselves in Settings → Friends, where you accept or decline them.
+- **Your request accepted:** a one-time line the next time you open ForkYou ("ada accepted your
+  friend request"), and the new friend on your friends board. Each accepted request is marked seen
+  once it's shown, so the line appears once.
+
+ForkYou keeps no email address today, and the landing page promises it never sees your GitHub email.
+Email notifications would change that, so they're a separate, opt-in decision with their own ADR,
+not part of this one.
 
 ### What a friend sees
 
@@ -85,7 +98,8 @@ heatmap, lines changed, editors, the name or email from GitHub, and anything abo
 ### Where it lives
 
 - **Data:** a `friendships` table holding each pair once (the two user ids in a fixed order), with
-  who asked, a status (`pending` or `accepted`) and when; a `friend_blocks` table (who blocked
+  who asked, a status (`pending` or `accepted`), when, and whether the asker has seen the
+  acceptance; a `friend_blocks` table (who blocked
   whom); and a nullable friend link hash on `users`. Deleting an account deletes its rows in all
   three.
 - **API:** cookie only (`requireAuth("session")`). Editors have no business here, so API keys can't
