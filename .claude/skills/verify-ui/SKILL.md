@@ -46,6 +46,14 @@ screenshots plus `report.json` in a new temp folder (`--out <dir>` to choose one
 `--reduced-motion reduce` to see the pages as someone with reduced motion turned on does. Add every page
 that renders a changed component, and `/dev/ui`, which shows each shared component in both themes.
 
+Two options for looking closely:
+
+- `--select '<css selector>'` screenshots only the first visible match (a board, a card) instead of
+  the whole page. Smaller images are easier to compare, and cheaper for an agent to read.
+- `--css <file>` injects a stylesheet after each page loads, so you can try a fix live. The
+  screenshots end in `-css.png`, and every check runs on the changed page, so the run tells you
+  whether the fix cuts anything off.
+
 Read the output:
 
 - `✗` lines are problems: console errors and failed requests, a trackpad swipe scrolling the page

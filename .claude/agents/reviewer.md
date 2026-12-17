@@ -19,8 +19,8 @@ checked.
 
 A target: the current branch (default: `git diff main...HEAD`, plus uncommitted changes), a PR
 (`gh pr view <n>`, `gh pr diff <n>`), or a commit range. Read the linked issue or PR description
-for the intent, then read every changed file in full, not just the diff, and the code that calls
-into the changed parts.
+for the intent. Start from `git diff --stat`, then read every changed file in full, not just the
+diff, and the code that calls into the changed parts. Skip generated files (`drizzle/meta`).
 
 ## 1. Does it do what it claims, in every case?
 
@@ -53,6 +53,8 @@ Reading isn't enough. Run what's affected and look at the output.
 - **Tests:** the changed test files first
   (`pnpm --filter @forkyou/api exec vitest run test/ingest.test.ts`), then the full suite of each
   touched package (`pnpm --filter @forkyou/web test`). API tests need Postgres; if it's down, say so.
+  Keep the output short, since everything you read stays in your context: add `--reporter=dot`, or
+  pipe through `tail -30`, and read a full log only to understand a failure.
 - **Types and lint:** `pnpm --filter <package> typecheck`, and
   `pnpm exec biome ci <changed files>`.
 - **Shared:** after `packages/shared` changes, `pnpm --filter @forkyou/shared build` before

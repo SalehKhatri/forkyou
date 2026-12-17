@@ -42,7 +42,8 @@ inconsistencies are invisible until you've seen the rest of the site.
   `apps/web/src/components/ui/`.
 - Screenshot the reference pages, both themes, at 390 and 1280 px, with the `verify-ui` sweep:
   `/dev/ui` (every shared component), `/`, `/leaderboard`, and whichever of `/dashboard`,
-  `/settings` or `/admin` the change sits next to. Open them. Note the patterns: how headings,
+  `/settings` or `/admin` the change sits next to. Crop to the parts that matter with
+  `--select <css selector>` rather than opening whole pages, and open them. Note the patterns: how headings,
   cards, panels, chips, empty states, numbers and buttons are drawn, the spacing rhythm, which
   surfaces are dark LED panels.
 - Read the components the change sits beside, so you know what it should reuse.
@@ -50,9 +51,10 @@ inconsistencies are invisible until you've seen the rest of the site.
 ## 2. Look at the change
 
 Run the `verify-ui` skill on every page that renders the change, plus `/dev/ui` if it touches a
-shared component. Open the screenshots of the changed parts in both themes at 360, 390, 768 and
-1280 px. Then resize through the widths in between with the Playwright tools (every 40 px from 320
-to 1440 is a good sweep): container queries switch at the component's own width (`@2xs` 288,
+shared component. If the author passes a sweep they already ran, read its `report.json` instead of
+running the same sweep again. Open the screenshots of the changed parts in both themes at 360, 390,
+768 and 1280 px. Then check the widths in between (every 40 px from 320 to 1440 is a good sweep,
+`--widths 320,360,…` on the sweep, which also reports anything cut off): container queries switch at the component's own width (`@2xs` 288,
 `@md` 448, `@lg` 512, `@2xl` 672), so breakage often sits between the four standard widths.
 A container query measures its container's content box, inside the padding: before a finding
 about where a breakpoint falls, measure the width the query actually sees (`clientWidth` minus
@@ -76,10 +78,14 @@ width in both themes, before checking any rule:
 - **Finish:** does it look designed and deliberate, as if it was always there, or bolted on?
 
 **Show your suggestions, don't only describe them.** For each finding about how it looks, try the
-change live: inject CSS into the running page (`browser_evaluate`, or a throwaway script over the
-DevTools protocol like `verify-ui/sweep.mjs` if the Playwright tools aren't loaded) and screenshot
-it beside the current version at the same width and theme. Write both paths in the finding. This
-changes only the page in your browser, never the repo.
+change live: write the CSS to a temp file and run the sweep again with `--css <file>` and the
+same `--select`, widths and themes, which saves the try beside the current version (`…-css.png`)
+and checks it the same way. Write both paths in the finding. This changes only the page in the
+browser, never the repo. Use the Playwright tools for what CSS can't show: clicks, typing, focus.
+
+**Keep images few and small.** Every screenshot you open stays in your context for the rest of the
+review. Open crops of the changed part (`--select`), not full pages, unless the question is the
+page's layout; open each width and theme you need once; and stop at about a dozen.
 
 **Does it look like ForkYou?**
 
