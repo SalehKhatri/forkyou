@@ -136,8 +136,14 @@ What the page designs settled, for anything new:
   Ember.
 - **The whole top 100, as one list.** No paging or loading on scroll: the API sends all 100 at once,
   so the list stays findable with the browser's search and its length is clear to screen readers.
-  The column headers stay in view while you scroll. Rows link to public profiles once they exist
-  (#94, ADR 0012); until then they're plain rows.
+  The column headers stay in view while you scroll.
+- **A row is one link, to the person's public profile** ([ADR 0012](adr/0012-public-profiles.md)),
+  when the board says they have one (`hasProfile`). The name is the link, and its `::after` covers
+  the whole row, so a click anywhere opens `/u/<username>`, the focus ring goes round the row, and
+  nothing in the row is a second control. The pinned badges sit above it so their names still show
+  on hover; that small spot isn't clickable. A plain row lights up on hover like an LED tile
+  (`led-off` with a `led-line` border); a styled one keeps its colours. Copies of a row (the
+  previews in Settings and on the profile, the rows on someone's own profile) never link.
 
 - **Columns follow the board's own width**, not the window's (container queries): from 288 px a
   row shows the avatar, from 448 px its pinned badges and its top language's logo, and from 672 px
@@ -162,6 +168,31 @@ The board is `Board` and `BoardRow` in `apps/web/src/components/board/`; the goa
 are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up people in
 `src/lib/sample-board.ts`, four of them in row styles and a few with movement (up, down, new, and
 "you" passing ken).
+
+### Someone's profile
+
+`/u/<username>` is built from your own profile's parts, showing only what ADR 0012 makes public,
+and says each thing once. The header has their name, top language (board rows under 448 px hide
+it) and whether they're coding now, with Ember; the rank is on the board panel right under it.
+
+Then their row on each board they're in the top 100 of, on a full-width LED panel, so the rows keep
+their avatars and names on a phone. Each board's name links to that board. The rows show no top
+language: the header names the week's, the API sends only that one, and on the other boards it
+could differ, so a row would disagree with its board. There are no tiles: they only repeated the board. Then the
+streak, then the badges they've earned, never progress.
+
+Ember talks about them in the third person, from the response's numbers: a place in the top 3
+first, then coding now, then their week. A place further down, and the streak, she leaves to the
+panel and the card that show them. That card shows the number and that many flames, on a track to
+the next ten, so a short streak doesn't look like it fell short. There's no start date, record,
+"Today" or flickering last flame: which days someone coded stays theirs. A streak of 0 is muted, not
+amber. If it's your own page, a notice says everyone sees it like this and links to the switch. It's
+`PublicProfile` in `apps/web/src/components/profile/`, its words in `src/lib/public-profile.ts`.
+
+In Settings → Privacy, the "Public profile" switch shows its result in the preview: the address to
+share (this site's host and `/u/<username>`; on a narrow screen the host gives way, never the name)
+as a live link marked "Public", or struck through with "404 not found" while it's off or while staff
+hide the account, since its profile answers 404 then too.
 
 ## Charts
 

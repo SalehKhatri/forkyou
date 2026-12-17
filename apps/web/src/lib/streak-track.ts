@@ -26,6 +26,8 @@ export type StreakTrack = {
 
 const SLOT_SIZES = [1, 2, 5, 10, 20, 50, 100];
 const MAX_SLOTS = 30;
+/** The public track has no Ember over it and fits a phone without scrolling, so it's narrower. */
+const MAX_PUBLIC_SLOTS = 15;
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -41,6 +43,63 @@ function dayBefore(today: string, back: number): string {
 }
 
 /**
+ * The slots for a streak of `current` days on a track `days` long, at most `maxSlots` wide. With
+ * `pill`, the record gets its pill: ahead of today, or on today's slot once you're on it.
+ */
+function trackSlots(
+  current: number,
+  longest: number,
+  { days, maxSlots, pill }: { days: number; maxSlots: number; pill: boolean },
+) {
+  const daysPerSlot = SLOT_SIZES.find((size) => days / size <= maxSlots) ?? 100;
+  const count = Math.ceil(days / daysPerSlot);
+  const slotOf = (day: number) => Math.ceil(day / daysPerSlot) - 1;
+
+  const lit = current > 0 ? slotOf(current) : -1;
+  const record = longest > 0 ? slotOf(longest) : -1;
+  const pillSlot = !pill ? -1 : longest > current ? record : lit;
+  const slots = Array.from({ length: count }, (_, k): StreakSlot => {
+    const day = (k + 1) * daysPerSlot;
+    if (k === pillSlot) return { day, state: "record" };
+    if (k <= lit) return { day, state: "lit" };
+    if (k < record) return { day, state: "ghost" };
+    return { day, state: "off" };
+  });
+
+  const ticks = [{ slot: 0, day: 1 }];
+  for (let k = 4; k < count; k += 5) ticks.push({ slot: k, day: (k + 1) * daysPerSlot });
+  return { slots, daysPerSlot, lit, ticks };
+}
+
+/**
+ * Someone's streak on their public profile (ADR 0012), where only the number is public: lit
+ * flames for the days in a row, on a track to the next ten, and nothing more. No record to race,
+ * no start date, no "today", since which days they coded, and their longest run, stay theirs.
+ */
+export function buildPublicStreakTrack(
+  current: number,
+  username: string,
+): Pick<StreakTrack, "slots" | "todaySlot" | "ticks" | "label"> {
+  // Ends at the next ten past the streak: there's no record to run on to, so a short streak
+  // fills most of its track instead of sitting at the start of an empty one.
+  const days = Math.max(10, Math.ceil((current + 1) / 10) * 10);
+  const { slots, lit, ticks } = trackSlots(current, current, {
+    days,
+    maxSlots: MAX_PUBLIC_SLOTS,
+    pill: false,
+  });
+  return {
+    slots,
+    todaySlot: Math.max(0, lit),
+    ticks,
+    label:
+      current === 0
+        ? `${username} has no streak right now.`
+        : `${username} has coded ${daysLabel(current)} in a row.`,
+  };
+}
+
+/**
  * The streak track from the stats API's streak. Lit flames run to today; a ghost run continues to
  * your record, so there's something to race. `codedToday` matters because a streak still counts
  * on a day you haven't coded yet (see countStreaks in the API).
@@ -53,24 +112,11 @@ export function buildStreakTrack(
   const { current } = streak;
   const longest = Math.max(streak.longest, current);
   const days = Math.max(10, Math.ceil((longest + 5) / 10) * 10);
-  const daysPerSlot = SLOT_SIZES.find((size) => days / size <= MAX_SLOTS) ?? 100;
-  const count = Math.ceil(days / daysPerSlot);
-  const slotOf = (day: number) => Math.ceil(day / daysPerSlot) - 1;
-
-  const lit = current > 0 ? slotOf(current) : -1;
-  const record = longest > 0 ? slotOf(longest) : -1;
-  // The pill marks your record: ahead of today, or on today's slot once you're on it.
-  const pill = longest > current ? record : lit;
-  const slots = Array.from({ length: count }, (_, k): StreakSlot => {
-    const day = (k + 1) * daysPerSlot;
-    if (k === pill) return { day, state: "record" };
-    if (k <= lit) return { day, state: "lit" };
-    if (k < record) return { day, state: "ghost" };
-    return { day, state: "off" };
+  const { slots, daysPerSlot, lit, ticks } = trackSlots(current, longest, {
+    days,
+    maxSlots: MAX_SLOTS,
+    pill: true,
   });
-
-  const ticks = [{ slot: 0, day: 1 }];
-  for (let k = 4; k < count; k += 5) ticks.push({ slot: k, day: (k + 1) * daysPerSlot });
 
   // The streak ends today if you've coded, otherwise yesterday, with today still to come.
   const lastDay = codedToday ? 0 : 1;

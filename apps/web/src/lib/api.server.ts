@@ -8,6 +8,7 @@ import type {
   MeBadgesResponse,
   MeResponse,
   OnlineUser,
+  PublicProfile,
   ReviewQueueEntry,
   StaffMember,
   StaffOverview,
@@ -45,6 +46,22 @@ export async function getLeaderboard(range: LeaderboardRange): Promise<Leaderboa
   const res = await fetch(`${API_URL}/v1/leaderboard?range=${range}`, { next: { revalidate: 30 } });
   if (!res.ok) throw new Error(`leaderboard: ${res.status}`);
   return (await res.json()) as LeaderboardResponse;
+}
+
+/**
+ * Someone's public profile (ADR 0012), or null when there's none to show: no such account, the
+ * profile is switched off, staff hid them (all one 404), or a name too long to be a username (400).
+ * Public, so no cookies are sent. Never kept in Next's cache: when a revalidation answers 404 it
+ * goes on serving its last good copy, and a profile switched off would stay up. The API caches it
+ * for 30 s already.
+ */
+export async function getPublicProfile(username: string): Promise<PublicProfile | null> {
+  const res = await fetch(`${API_URL}/v1/users/${encodeURIComponent(username)}`, {
+    cache: "no-store",
+  });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`public profile: ${res.status}`);
+  return (await res.json()) as PublicProfile;
 }
 
 export async function getOnline(): Promise<{ count: number; users: OnlineUser[] }> {

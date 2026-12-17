@@ -100,6 +100,9 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Server components fetch through `src/lib/api.server.ts` (forwards cookies). Client components
   call `api()` from `src/lib/api.client.ts`, which goes through `/api`.
 - Next 16: `cookies()`, `headers()`, `params` and `searchParams` are async, so `await` them.
+- Don't give a server fetch `revalidate` if its answer can turn into a 404 (a profile switched off
+  or hidden): Next only stores 200s, so it would go on serving the old page. Use
+  `cache: "no-store"` and rely on the API's own cache, as `getPublicProfile` does.
 - Styling: Tailwind using the design tokens in `src/app/globals.css` (`bg-surface`, `text-muted`,
   `bg-accent`, `text-win`, `font-display`, `font-pixel`, `led-matrix`, …). Don't hardcode colours;
   both light and dark must work. How and when to use each is in `docs/brand.md`: for example,

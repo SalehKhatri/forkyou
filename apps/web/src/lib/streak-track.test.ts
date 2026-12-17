@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStreakTrack } from "./streak-track";
+import { buildPublicStreakTrack, buildStreakTrack } from "./streak-track";
 
 const TODAY = "2026-11-20";
 
@@ -82,5 +82,39 @@ describe("buildStreakTrack", () => {
       { slot: 14, day: 150 },
       { slot: 19, day: 200 },
     ]);
+  });
+});
+
+describe("buildPublicStreakTrack", () => {
+  it("lights one flame per day, on a track to the next ten, with no record pill or ghost run", () => {
+    const track = buildPublicStreakTrack(6, "ada");
+
+    expect(track.slots).toHaveLength(10);
+    expect(track.slots.filter((s) => s.state === "lit")).toHaveLength(6);
+    expect(track.slots.some((s) => s.state === "record" || s.state === "ghost")).toBe(false);
+    expect(track.todaySlot).toBe(5);
+    expect(track.label).toBe("ada has coded 6 days in a row.");
+  });
+
+  it("always leaves room past the streak, so a round number isn't a full track", () => {
+    const track = buildPublicStreakTrack(10, "ada");
+
+    expect(track.slots).toHaveLength(10);
+    expect(track.slots.map((s) => s.day)).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
+    expect(track.slots.filter((s) => s.state === "lit")).toHaveLength(5);
+  });
+
+  it("says when there's no streak right now, with nothing lit", () => {
+    const track = buildPublicStreakTrack(0, "ada");
+
+    expect(track.slots.every((s) => s.state === "off")).toBe(true);
+    expect(track.label).toBe("ada has no streak right now.");
+  });
+
+  it("groups a long streak into at most 15 slots", () => {
+    const track = buildPublicStreakTrack(120, "ada");
+
+    expect(track.slots).toHaveLength(13);
+    expect(track.slots.filter((s) => s.state === "lit")).toHaveLength(12);
   });
 });

@@ -90,12 +90,7 @@ export function shelf(data: MeBadgesResponse): ShelfBadge[] {
     const tier = best.get(badge) ?? 0;
     const art = badgeArt(badge, Math.max(tier, 1));
     const p = progress.get(badge);
-    if (tier > 0) {
-      const name = tierName(badge, tier);
-      const status = earnedFor(badge, tier);
-      const yearTag = badge === "anniversary" ? `${tier}Y` : null;
-      return { badge, tier, name, ...art, status, label: `${name}, earned: ${status}`, yearTag };
-    }
+    if (tier > 0) return earnedItem(badge, tier);
     const target = p?.next ?? BADGES[badge].tiers[0] ?? 0;
     const status = `${Math.floor(p?.value ?? 0).toLocaleString("en-US")} of ${target.toLocaleString("en-US")}`;
     const name = BADGES[badge].name;
@@ -109,6 +104,30 @@ export function shelf(data: MeBadgesResponse): ShelfBadge[] {
       yearTag: null,
     };
   });
+}
+
+/** An earned tier on a shelf: its name, artwork and what it was for. */
+function earnedItem(badge: BadgeId, tier: number): ShelfBadge {
+  const name = tierName(badge, tier);
+  const status = earnedFor(badge, tier);
+  const yearTag = badge === "anniversary" ? `${tier}Y` : null;
+  return {
+    badge,
+    tier,
+    name,
+    ...badgeArt(badge, tier),
+    status,
+    label: `${name}, earned: ${status}`,
+    yearTag,
+  };
+}
+
+/**
+ * Someone else's shelf on their public profile (ADR 0012): only what they've earned, as the API
+ * sends it (each badge at its highest tier, in catalogue order). Never progress: that's theirs.
+ */
+export function earnedShelf(badges: ReadonlyArray<{ badge: BadgeId; tier: number }>): ShelfBadge[] {
+  return badges.filter((b) => b.tier > 0).map((b) => earnedItem(b.badge, b.tier));
 }
 
 export type NextBadge = {

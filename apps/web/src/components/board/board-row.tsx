@@ -4,6 +4,7 @@ import {
   type RowStyle,
   TITLES,
 } from "@forkyou/shared";
+import Link from "next/link";
 import { badgeArt, tierName } from "@/lib/badges";
 import { type Movement, movementText, rankMovement } from "@/lib/board";
 import { cx } from "@/lib/cx";
@@ -20,6 +21,9 @@ import { Avatar, LanguageLogo, Medal, OnlineDot } from "../ui";
  */
 export const BOARD_COLUMNS =
   "grid grid-cols-[36px_minmax(0,1fr)_68px] items-center gap-2.5 @2xs:grid-cols-[44px_30px_minmax(0,1fr)_88px] @2xs:gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_88px] @md:gap-2.5 @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_104px] @2xl:gap-3.5";
+
+/** The name, a link or not. */
+const NAME = "truncate font-bold";
 
 /** The time's font at each width, matched to the time column in BOARD_COLUMNS. */
 const TIME_SIZE = "text-sm @2xs:text-lg @2xl:text-xl";
@@ -50,7 +54,8 @@ export type BoardRowEntry = Omit<
  * One person on the board, on the LED panel. Ranks 1 to 3 get their medal. Your own row is
  * unmistakable whatever happens around it: a cyan ring and glow, a "YOU" tag on its top edge, and
  * Ember peeking over the corner (docs/brand.md → The board). The time is the pixel font, as on
- * every LED panel.
+ * every LED panel. When the person has a public profile (ADR 0012), the name is a link to it that
+ * covers the whole row, so the row is one link and nothing in it is a second control.
  */
 export function BoardRow({
   entry,
@@ -58,6 +63,7 @@ export function BoardRow({
   peek = true,
   anchor = true,
   range,
+  link = true,
 }: {
   entry: BoardRowEntry;
   you?: boolean;
@@ -70,12 +76,19 @@ export function BoardRow({
    * point (ADR 0016). Rows shown outside a board, like previews, leave it out and show none.
    */
   range?: LeaderboardRange;
+  /** Link to their profile if they have one. Off for copies of a row, like previews. */
+  link?: boolean;
 }) {
   const { rank } = entry;
+  const href = link && entry.hasProfile ? `/u/${encodeURIComponent(entry.username)}` : null;
   const style = entry.style ?? "plain";
   const styled = style !== "plain";
   const title = entry.title ? TITLES[entry.title].label : null;
   const badges = entry.badges ?? [];
+  const nameStyle = cx(
+    style === "pixel" && "font-pixel text-lg font-normal",
+    styled ? "text-(--row-name)" : you ? "text-white" : "text-led-fg",
+  );
   const movement =
     range && entry.rank !== null ? rankMovement({ ...entry, rank: entry.rank }) : null;
   // After the name from 512 px, on the line under it on narrower boards; only one shows.
@@ -113,12 +126,14 @@ export function BoardRow({
         data-style={style}
         className={cx(
           BOARD_COLUMNS,
-          "rounded-[14px] border px-2.5 py-2.5 @2xs:px-3.5",
+          "relative rounded-[14px] border px-2.5 py-2.5 @2xs:px-3.5",
           styled
             ? STYLE_CLASS[style]
             : you
               ? "border-led-accent/60 bg-led-accent/10"
               : "border-transparent",
+          // Hovering anywhere on a linked row raises it like an LED tile; a style keeps its colours.
+          href && !styled && !you && "has-[a:hover]:border-led-line has-[a:hover]:bg-led-off",
         )}
       >
         <span className="flex items-center">
@@ -141,15 +156,22 @@ export function BoardRow({
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span
-              className={cx(
-                "truncate font-bold",
-                style === "pixel" && "font-pixel text-lg font-normal",
-                styled ? "text-(--row-name)" : you ? "text-white" : "text-led-fg",
-              )}
-            >
-              {entry.username}
-            </span>
+            {href ? (
+              // The link's ::after covers the row, so a click anywhere on it opens the profile and
+              // the focus ring goes round the whole row.
+              <Link
+                href={href}
+                className={cx(
+                  NAME,
+                  nameStyle,
+                  "underline-offset-3 outline-none after:absolute after:inset-0 after:rounded-[14px] hover:underline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-led-accent",
+                )}
+              >
+                {entry.username}
+              </Link>
+            ) : (
+              <span className={cx(NAME, nameStyle)}>{entry.username}</span>
+            )}
             {style === "ember" && (
               // biome-ignore lint/performance/noImgElement: a small SVG sticker
               <img
@@ -181,7 +203,8 @@ export function BoardRow({
             </span>
           )}
         </span>
-        <span className="hidden items-center gap-0.5 @md:flex">
+        {/* Above the row's link, so each badge's name still shows on hover. */}
+        <span className="relative z-10 hidden items-center gap-0.5 justify-self-start @md:flex">
           {badges.map(({ badge, tier }) => {
             const art = badgeArt(badge, tier);
             return (
