@@ -37,11 +37,11 @@ export function Board({ entries, you, label, controls, headers = true, peek = tr
               aria-hidden
               className={cx(
                 BOARD_COLUMNS,
-                "sticky top-0 z-20 mb-1.5 border-b border-led-line bg-led px-3.5 pt-2 pb-2.5 font-mono text-xs text-led-muted",
+                "sticky top-0 z-20 mb-1.5 border-b border-led-line bg-led px-2.5 pt-2 pb-2.5 font-mono @2xs:px-3.5 text-xs text-led-muted",
               )}
             >
               <span>Rank</span>
-              <span />
+              <span data-cell="avatar-header" className="hidden @2xs:block" />
               <span>Developer</span>
               <span className="hidden @md:block">Badges</span>
               {/* The column is only a logo until 672 px, too narrow for its header. */}

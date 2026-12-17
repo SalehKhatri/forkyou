@@ -89,7 +89,7 @@ export function PrivacySettings({
       {/* Shows rather than tells: the real board row and "Coding right now" line, changing as the
           switches do. The board shows your top language either way; the switch is about the
           language next to your name while you code. */}
-      <div className="flex flex-col gap-2.5 rounded-2xl bg-bg px-4 py-3.5">
+      <div className="flex flex-col gap-2.5 rounded-2xl bg-bg px-3 py-3.5 sm:px-4">
         <span className="text-xs font-semibold tracking-[0.04em] text-muted uppercase">
           Preview
         </span>

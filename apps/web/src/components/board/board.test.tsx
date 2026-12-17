@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { LeaderboardEntry } from "@forkyou/shared";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SAMPLE_BOARD } from "@/lib/sample-board";
@@ -80,6 +81,25 @@ describe("Board", () => {
     rerender(<Board entries={SAMPLE_BOARD} you="you" label="Leaderboard" peek={false} />);
     expect(container.querySelector('#me img[src="/brand/ember-happy.svg"]')).toBeNull();
     expect(container.querySelector("#me")?.textContent).toContain("YOU");
+  });
+
+  // jsdom doesn't lay anything out, so these check the rules that keep a row readable at any
+  // width: the browser checks are in the PR that added them.
+  it("keeps a long time like 123h 45m on one line", () => {
+    const entry = { ...(SAMPLE_BOARD[0] as LeaderboardEntry), totalSeconds: 123 * 3600 + 45 * 60 };
+    render(<Board entries={[entry]} label="Leaderboard" />);
+
+    expect(screen.getByText("123h 45m").className).toContain("whitespace-nowrap");
+  });
+
+  it("drops the picture, not the name, when the board is very narrow", () => {
+    render(<Board entries={SAMPLE_BOARD.slice(0, 1)} label="Leaderboard" />);
+    const row = screen.getByRole("listitem");
+
+    expect(row.querySelector("[data-cell='avatar']")?.className).toContain("hidden @2xs:flex");
+    expect(document.querySelector("[data-cell='avatar-header']")?.className).toContain(
+      "hidden @2xs:block",
+    );
   });
 
   it("says so when the board is empty", () => {

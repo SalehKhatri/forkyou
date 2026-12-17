@@ -6,13 +6,17 @@ import { languageName } from "@/lib/languages";
 import { Avatar, LanguageLogo, Medal, OnlineDot } from "../ui";
 
 /**
- * The board's columns: rank, avatar, developer, pinned badges and top language (from 448 px wide:
- * the language's logo, its name too from 672 px), time. The columns follow the width the board
- * has, not the window's (container queries), so a row in a narrow card never squeezes the name
- * out.
+ * The board's columns: rank, avatar (from 288 px wide), developer, pinned badges and top language
+ * (from 448 px: the language's logo, its name too from 672 px), time. The columns follow the width
+ * the board has, not the window's (container queries), so a row in a narrow card never squeezes
+ * the name out. Every row and the header share these widths so the columns line up, which is why
+ * the time column is fixed: wide enough for a month's "123h 45m" at each size's font (TIME_SIZE).
  */
 export const BOARD_COLUMNS =
-  "grid grid-cols-[44px_30px_minmax(0,1fr)_84px] items-center gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_84px] @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_96px] @2xl:gap-3.5";
+  "grid grid-cols-[36px_minmax(0,1fr)_68px] items-center gap-2.5 @2xs:grid-cols-[44px_30px_minmax(0,1fr)_88px] @2xs:gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_88px] @md:gap-2.5 @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_104px] @2xl:gap-3.5";
+
+/** The time's font at each width, matched to the time column in BOARD_COLUMNS. */
+const TIME_SIZE = "text-sm @2xs:text-lg @2xl:text-xl";
 
 /** Each style's utility in globals.css; Plain is the board's own look. */
 export const STYLE_CLASS: Record<RowStyle, string> = {
@@ -91,7 +95,7 @@ export function BoardRow({
         data-style={style}
         className={cx(
           BOARD_COLUMNS,
-          "rounded-[14px] border px-3.5 py-2.5",
+          "rounded-[14px] border px-2.5 py-2.5 @2xs:px-3.5",
           styled
             ? STYLE_CLASS[style]
             : you
@@ -105,7 +109,7 @@ export function BoardRow({
           ) : (
             <span
               className={cx(
-                "pl-2 font-pixel text-xl tabular-nums",
+                "font-pixel text-lg tabular-nums @2xs:pl-2 @2xs:text-xl",
                 styled ? "text-(--row-rank)" : you ? "text-led-accent" : "text-led-muted",
               )}
             >
@@ -114,7 +118,9 @@ export function BoardRow({
             </span>
           )}
         </span>
-        <Avatar src={entry.avatarUrl} name={entry.username} size={32} onDark />
+        <span data-cell="avatar" className="hidden @2xs:flex">
+          <Avatar src={entry.avatarUrl} name={entry.username} size={32} onDark />
+        </span>
         <span className="flex min-w-0 flex-col">
           <span className="flex min-w-0 items-center gap-1.5">
             <span
@@ -182,7 +188,8 @@ export function BoardRow({
         </span>
         <span
           className={cx(
-            "text-right font-pixel text-xl",
+            "text-right font-pixel whitespace-nowrap",
+            TIME_SIZE,
             styled ? "text-(--row-time)" : "glow-accent",
           )}
         >
