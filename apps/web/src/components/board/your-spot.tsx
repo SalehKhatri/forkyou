@@ -73,13 +73,12 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
           {spot.movement && (
             <p
               className={cx(
-                "m-0 text-sm font-semibold",
+                "m-0 text-sm font-semibold text-balance",
                 spot.movement.kind === "down" ? "text-muted" : "text-win-text",
               )}
             >
-              {movementText(spot.movement, range)}
-              {/* The one place a pass names someone (ADR 0016, docs/brand.md → Voice). */}
-              {spot.passed && `. You passed ${spot.passed}.`}
+              {/* Who you passed is Ember's first line, right beside this, so it isn't said twice. */}
+              {movementText(spot.movement, range)}.
             </p>
           )}
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2">

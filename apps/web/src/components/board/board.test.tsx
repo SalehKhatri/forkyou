@@ -113,6 +113,14 @@ describe("Board", () => {
     expect(row("rook")?.textContent).not.toMatch(/since yesterday/);
   });
 
+  it("keeps the screen-reader movement apart from the name and the title", () => {
+    render(<Board entries={SAMPLE_BOARD} label="Leaderboard" range="week" />);
+    const linus = screen.getAllByRole("listitem").find((li) => li.textContent?.includes("linus"));
+
+    expect(linus?.textContent).toContain(" Up 1 place since yesterday.");
+    expect(linus?.textContent).not.toMatch(/linusUp/);
+  });
+
   it("shows no movement on a board that doesn't say which board it is", () => {
     render(<Board entries={SAMPLE_BOARD} label="Leaderboard" />);
 

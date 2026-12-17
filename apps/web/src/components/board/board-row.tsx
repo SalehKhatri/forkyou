@@ -165,7 +165,7 @@ export function BoardRow({
             {mark && <span className="hidden @lg:flex">{mark}</span>}
           </span>
           {(title || mark) && (
-            <span className="flex min-w-0 items-center gap-1.5">
+            <span className="flex min-w-0 items-center gap-1">
               {title && (
                 <span
                   className={cx(
@@ -246,11 +246,11 @@ function Moon() {
 /**
  * How someone moved since the board's comparison point (ADR 0016), after their name with the
  * other markers (the online dot, Ember's flame, Night's moon), or under it on a narrow board, so
- * the rank column stays clean: an
- * arrow and the places in the board's pixel font, amber going up (a win) and muted going down
- * (never red: dropping isn't failing), or a small "NEW". A styled row draws it in its own rank
- * colour, so it shows on every style. The arrow is the one on the landing hero's "You passed"
- * sticker. Screen readers get it in words.
+ * the rank column stays clean: an arrow and the places, or "NEW", all three in the board's pixel
+ * font at its 14 px floor so they read as one family. Amber going up (a win) or new, muted going
+ * down (never red: dropping isn't failing); a styled row draws it in its own rank colour, so it
+ * shows on every style. The arrow is the one on the landing hero's "You passed" sticker. Screen
+ * readers get it in words, spaced and stopped so it doesn't run into the name or the title.
  */
 function MovementMark({
   movement,
@@ -263,13 +263,13 @@ function MovementMark({
 }) {
   return (
     <span className="flex shrink-0 items-center">
-      <span className="sr-only">{text}</span>
+      <span className="sr-only">{` ${text}.`}</span>
       {movement.kind === "new" ? (
         <span
           aria-hidden
           className={cx(
-            "rounded-full px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-[0.06em]",
-            styled ? "border border-current text-(--row-rank)" : "bg-win text-win-fg",
+            "font-pixel text-[14px] leading-none",
+            styled ? "text-(--row-rank)" : "text-win",
           )}
         >
           NEW
@@ -278,13 +278,13 @@ function MovementMark({
         <span
           aria-hidden
           className={cx(
-            "inline-flex items-center gap-0.5 font-pixel text-[11px] leading-none font-bold tabular-nums",
+            "inline-flex items-center gap-[3px] font-pixel text-[14px] leading-none tabular-nums",
             styled ? "text-(--row-rank)" : movement.kind === "up" ? "text-win" : "text-led-muted",
           )}
         >
           <svg
-            width="8"
-            height="8"
+            width="10"
+            height="10"
             viewBox="0 0 24 24"
             aria-hidden
             className={movement.kind === "down" ? "rotate-180" : undefined}
