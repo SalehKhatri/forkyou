@@ -30,7 +30,7 @@ hot-reload. For day-to-day development, use the setup below.
 ## First-time setup
 
 ```bash
-pnpm install
+pnpm install        # also points git at the commit hooks in .githooks/ (see below)
 
 # Databases (native Postgres). With Docker, `docker compose up -d postgres` creates both;
 # use the forkyou:forkyou URLs from docker-compose.yml in your .env.
@@ -120,6 +120,53 @@ the `/share/card` route.
   components in `src/components/ui/` and `src/components/charts/`, rendered in jsdom with Testing
   Library. While `pnpm dev` runs, <http://localhost:3000/dev/ui> shows every component and chart in
   both themes (it's a 404 in production).
+
+- **Repo scripts** (`scripts/*.test.mjs`): Node's own test runner, `pnpm test:scripts`.
+
+## Commit hooks
+
+`pnpm install` runs `git config core.hooksPath .githooks`, so every commit goes through
+`scripts/check-private.mjs`. It blocks a commit whose added lines or message contain something that
+looks like a secret (a `fy_…` API key, a GitHub token, a private key, a password in a non-local
+URL) or one of your own private details. The project is public, and a secret that reaches GitHub
+has to be rotated, not just deleted.
+
+Your private details stay on your machine, never in the repo. Put one per line in
+`.git/info/private-terms` (your handle, your name, an internal hostname); your git email is
+always checked. If the hook blocks text that is fine to publish, such as the repository's own URL,
+add that exact text to `.git/info/private-allow`:
+
+```bash
+echo "Ada Lovelace" >> .git/info/private-terms
+echo "github.com/ada/forkyou" >> .git/info/private-allow
+```
+
+The hooks run `node`, so it must be on your PATH; git apps that don't load your shell (nvm) may
+not find it. Don't skip the hook with `--no-verify`. If it's wrong, fix
+`scripts/check-private.mjs` and its tests.
+
+## Checking UI changes
+
+Tests don't show you the page. With `pnpm dev` running, the `verify-ui` sweep loads pages in
+headless Chrome in both themes at 360, 390, 768 and 1280 px. It reports console errors, failed
+requests, sideways scrolling, anything cut off at the window's edge, text spilling out or broken
+onto two lines, broken images and controls without a name, and saves a screenshot of each:
+
+```bash
+node .claude/skills/verify-ui/sweep.mjs --pages '/,/leaderboard' --session-file <file with an fy_session token>
+```
+
+`db:seed` prints a session token for `demo`. `.claude/skills/verify-ui/SKILL.md` is the full
+checklist, including driving dialogs and forms by hand; AI agents follow it as the `verify-ui`
+skill, and the `reviewer` agent (`.claude/agents/reviewer.md`) uses it when it reviews a change.
+
+Driving dialogs and forms needs the [Playwright MCP server](https://github.com/microsoft/playwright-mcp)
+(Apache-2.0) in your Claude Code. It isn't a project dependency; add it once for all your projects,
+then start a new session so its tools load:
+
+```bash
+claude mcp add --scope user playwright -- npx @playwright/mcp@latest
+```
 
 ## Making changes
 

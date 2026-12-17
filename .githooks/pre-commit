@@ -1,0 +1,7 @@
+#!/bin/sh
+# Blocks commits that add a secret or a private detail. See scripts/check-private.mjs.
+command -v node >/dev/null 2>&1 || {
+  echo "The commit hooks need Node.js on PATH (GUI git clients may not load nvm). See docs/development.md → Commit hooks." >&2
+  exit 1
+}
+exec node scripts/check-private.mjs --staged

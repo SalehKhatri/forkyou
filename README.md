@@ -57,7 +57,7 @@ Full setup, including the GitHub OAuth app: [docs/development.md](docs/developme
 | Command                       | What it does                                                   |
 | ----------------------------- | -------------------------------------------------------------- |
 | `pnpm dev`                    | Run API and web in watch mode                                  |
-| `pnpm check`                  | Everything CI runs: lint, typecheck, test, build               |
+| `pnpm check`                  | Everything CI runs: lint, typecheck, tests, build              |
 | `pnpm test`                   | Unit and integration tests (needs the test database)           |
 | `pnpm lint` / `pnpm lint:fix` | Biome lint and format check / autofix                          |
 | `pnpm db:generate`            | Create a migration from changes to `apps/api/src/db/schema.ts` |

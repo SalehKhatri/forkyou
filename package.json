@@ -16,8 +16,10 @@
     "lint:fix": "biome check --write .",
     "db:generate": "pnpm --filter @forkyou/api db:generate",
     "db:migrate": "pnpm --filter @forkyou/api db:migrate",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "lint:ci": "biome ci ."
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:scripts && pnpm build",
+    "lint:ci": "biome ci .",
+    "test:scripts": "node --test \"scripts/*.test.mjs\"",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6",
