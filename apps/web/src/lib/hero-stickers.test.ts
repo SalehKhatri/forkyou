@@ -24,6 +24,12 @@ describe("PLACEMENTS", () => {
     });
   });
 
+  it("only shows a sticker that hangs past the hero's right edge on windows with room for it", () => {
+    for (const id of LOOP) {
+      expect(PLACEMENTS[id].wideOnly ?? false).toBe(PLACEMENTS[id].left >= 90);
+    }
+  });
+
   it("keeps sizes in range: badges 0.85× to 1.25×, chips 0.9× to 1.12×", () => {
     for (const id of LOOP) {
       const [lo, hi] = BADGES.has(id) ? [0.85, 1.25] : [0.9, 1.12];

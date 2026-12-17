@@ -1,5 +1,15 @@
-/** Where a hero sticker sits: percentages of the hero's width and height, a tilt and a size. */
-export type Placement = { left: number; top: number; rotate: number; scale: number };
+/**
+ * Where a hero sticker sits: percentages of the hero's width and height, a tilt and a size.
+ * `wideOnly` marks a sticker that hangs past the hero's right edge: it shows only on windows with
+ * room beside the hero for it (1344 px and up), so it's never cut off at the window's edge.
+ */
+export type Placement = {
+  left: number;
+  top: number;
+  rotate: number;
+  scale: number;
+  wideOnly?: true;
+};
 
 export type StickerId = "kindling" | "passed" | "owl" | "best" | "idle" | "streak";
 
@@ -13,7 +23,7 @@ export type StickerId = "kindling" | "passed" | "owl" | "best" | "idle" | "strea
 export const PLACEMENTS: Record<StickerId, Placement> = {
   kindling: { left: 29, top: -3, rotate: -8, scale: 1.15 },
   passed: { left: 73, top: 1, rotate: 6, scale: 1 },
-  owl: { left: 100, top: 36, rotate: -9, scale: 0.95 },
+  owl: { left: 100, top: 36, rotate: -9, scale: 0.95, wideOnly: true },
   best: { left: 81, top: 93, rotate: 7, scale: 1.05 },
   idle: { left: 54.5, top: 94, rotate: -5, scale: 0.95 },
   streak: { left: 35.5, top: 80, rotate: 10, scale: 1.08 },
