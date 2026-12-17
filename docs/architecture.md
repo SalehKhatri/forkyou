@@ -98,7 +98,13 @@ sessions can't both pass the overlap check.
 - **Leaderboard** (`/v1/leaderboard`): rolling 1/7/30-day windows, top 100. The query is the most
   expensive read, so requests never wait for it: the API caches each range in-process for 30 s,
   serves the stale copy while one background refresh runs, and warms all ranges at startup. The
-  web app caches it for another 30 s. Measurements: [performance.md](performance.md).
+  web app caches it for another 30 s. Each refresh also ranks the same board at its comparison
+  point (an hour or a day earlier) for the entries' `previousRank`, recomputed from the stored
+  sessions rather than snapshotted ([ADR 0016](adr/0016-rank-history.md)). One query reads both
+  windows in a single pass over `daily_stats`, and each partial day from raw sessions on its
+  shorter side: the part inside the window, or the day's total minus the part outside it. That
+  relies on `daily_stats` equalling the sum of the sessions (ADR 0006). Measurements:
+  [performance.md](performance.md).
 
 ## Security summary
 

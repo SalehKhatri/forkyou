@@ -119,8 +119,8 @@ Up to 100 users, most recent first. Respects each user's privacy settings. Cache
 
 ### `GET /v1/leaderboard?range=day|week|month` (public)
 
-Rolling 24 h / 7 d / 30 d windows. Top 100. Cached 30 s. Accounts hidden by the maintainer
-(ADR 0007) are left out.
+Rolling 24 h / 7 d / 30 d windows. Top 100, ties broken by username. Cached 30 s. Accounts hidden
+by the maintainer (ADR 0007) are left out.
 
 ```json
 {
@@ -135,7 +135,8 @@ Rolling 24 h / 7 d / 30 d windows. Top 100. Cached 30 s. Accounts hidden by the 
       "online": true,
       "style": "ember",
       "title": "streak-keeper",
-      "badges": [{ "badge": "polyglot", "tier": 2 }]
+      "badges": [{ "badge": "polyglot", "tier": 2 }],
+      "previousRank": 4
     }
   ]
 }
@@ -146,6 +147,21 @@ from `ROW_STYLES`, one from `TITLES` or `null`, and up to three pinned badges at
 They never change the ranking. Anything that comes from a moment badge is left out while the user
 doesn't show those, so their row falls back to `plain`, no title and their other pins. These fields
 were added after 2.0; treat missing values as `plain`, `null` and `[]`.
+
+`previousRank` is where the person ranked on the same board at its comparison point
+([ADR 0016](adr/0016-rank-history.md)): an hour ago for `day`, 24 hours ago for `week` and `month`
+(`RANK_CHANGE_HOURS`). It's recomputed from the stored sessions, with the same rules, among everyone
+visible, so it can be above 100 for someone who climbed onto the board. Keep its three meanings
+apart:
+
+| Value    | Meaning                                      | Show        |
+| -------- | -------------------------------------------- | ----------- |
+| a number | their rank at the comparison point           | the change  |
+| `null`   | no time in that window, so new to the board  | "new"       |
+| missing  | a server that predates the field, so unknown | no movement |
+
+A late upload (editors may send sessions up to 7 days late) can change a `previousRank` after the
+fact, since it reflects the sessions as stored now.
 
 ### `GET /v1/me` (API key or cookie)
 

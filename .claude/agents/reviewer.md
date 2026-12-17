@@ -66,6 +66,10 @@ Reading isn't enough. Run what's affected and look at the output.
 - **Edge cases you suspect:** confirm them. Call a pure function with `pnpm --filter <pkg> exec tsx -e`
   or a `node -e` snippet, run a read-only SQL query against the dev database, or try the input in
   the browser. A suspicion you couldn't confirm is reported as one, not as a bug.
+- **The author's own evidence:** re-run every measurement or check the author cites (benchmarks,
+  brute-force comparisons, load tests, screenshots) yourself, with your own script where you can.
+  Never report the author's numbers as verified; if you couldn't reproduce one, say so under "What I
+  couldn't check".
 
 Never run `next build` while `pnpm dev` is running (both write `apps/web/.next`): check
 `lsof -iTCP:3000 -sTCP:LISTEN` first, and leave the build to CI if it is.

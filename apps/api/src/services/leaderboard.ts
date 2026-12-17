@@ -5,11 +5,13 @@ import {
   type LeaderboardRange,
   type LeaderboardResponse,
   publicRow,
+  RANK_CHANGE_HOURS,
 } from "@forkyou/shared";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { days } from "../lib/time.js";
 import { isOnline } from "./presence.js";
+import { utcDay } from "./rollups.js";
 
 /** Rolling windows, so the board never "resets" to empty at midnight UTC. */
 const RANGE_DAYS: Record<LeaderboardRange, number> = { day: 1, week: 7, month: 30 };
@@ -27,59 +29,147 @@ type Row = {
   title: string | null;
   pinned_badges: string[];
   show_moment_badges: boolean;
+  previous_rank: number | null;
 };
 
 const toDate = (v: string | Date | null) => (v === null ? null : new Date(v));
 
+const HALF_DAY = 12 * 3_600_000;
+const utcMidnight = (t: Date) =>
+  new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()));
+
+/** Raw sessions that started in [from, to), added (1) or taken away (-1). */
+type RawPart = { from: Date; to: Date; sign: 1 | -1 };
+
+/*
+ * A window's partial first and last days are read from raw sessions, on whichever side of the cut
+ * is shorter: the part inside the window, or the day's daily_stats total minus the part outside
+ * it. daily_stats always equals the sum of its sessions (ADR 0006), so both give the same answer,
+ * and a raw read is never more than half a day. Windows are at least a day long, so their first
+ * and last days are never the same day.
+ */
+
+/** Where a window starting at `since` begins in daily_stats, and the raw part that corrects it. */
+function firstDay(since: Date): { fromDay: Date; raw: RawPart } {
+  const start = utcMidnight(since);
+  const end = new Date(start.getTime() + days(1));
+  return since.getTime() - start.getTime() <= HALF_DAY
+    ? { fromDay: start, raw: { from: start, to: since, sign: -1 } } // whole day, minus before
+    : { fromDay: end, raw: { from: since, to: end, sign: 1 } }; // only what came after
+}
+
+/** Where a window ending at `until` stops in daily_stats, and the raw part that corrects it. */
+function lastDay(until: Date): { toDay: Date; raw: RawPart } {
+  const start = utcMidnight(until);
+  const end = new Date(start.getTime() + days(1));
+  return until.getTime() - start.getTime() <= HALF_DAY
+    ? { toDay: start, raw: { from: start, to: until, sign: 1 } } // only what came before
+    : { toDay: end, raw: { from: until, to: end, sign: -1 } }; // whole day, minus after
+}
+
+/**
+ * Rows of (user_id, language, now, earlier) whose sums are exactly each user's seconds in the
+ * live window (since `liveSince`, with no end) and in the earlier one ([since, until)). The two
+ * windows overlap almost entirely, so daily_stats is scanned once for both, and each row counts
+ * towards whichever windows its day is in.
+ */
+function windowRows(liveSince: Date, earlier: { since: Date; until: Date }): SQL {
+  const live = firstDay(liveSince);
+  const from = firstDay(earlier.since);
+  const to = lastDay(earlier.until);
+  const first = new Date(Math.min(live.fromDay.getTime(), from.fromDay.getTime()));
+  // Grouped here, before the raw rows join it: grouped together with them, Postgres sorts every
+  // daily_stats row instead of hashing them, and the sort spills to disk. Summing the int column
+  // (not a bigint cast) keeps the sums in fast 64-bit integers (docs/performance.md).
+  const stats = sql`
+    select ds.user_id, ds.language,
+           sum(case when ds.day >= ${utcDay(live.fromDay)}::date
+                    then ds.seconds else 0 end) as now,
+           sum(case when ds.day >= ${utcDay(from.fromDay)}::date
+                     and ds.day < ${utcDay(to.toDay)}::date
+                    then ds.seconds else 0 end) as earlier
+    from daily_stats ds
+    where ds.day >= ${utcDay(first)}::date
+    group by 1, 2`;
+  const raw = ({ from, to, sign }: RawPart, column: "now" | "earlier") => {
+    const seconds = sql`${sign}::bigint * cs.duration_seconds`;
+    return sql`
+      select cs.user_id, cs.language,
+             ${column === "now" ? seconds : sql`0::bigint`} as now,
+             ${column === "earlier" ? seconds : sql`0::bigint`} as earlier
+      from coding_sessions cs
+      where cs.started_at >= ${from.toISOString()}::timestamptz
+        and cs.started_at < ${to.toISOString()}::timestamptz`;
+  };
+  return sql.join(
+    [stats, raw(live.raw, "now"), raw(from.raw, "earlier"), raw(to.raw, "earlier")],
+    sql` union all `,
+  );
+}
+
+/**
+ * The board for `range` at `now`: the top 100 visible users by exact time in the rolling window,
+ * ties broken by username, each with `previousRank`, their place among everyone visible on the
+ * same board at its comparison point (`RANK_CHANGE_HOURS` earlier; null if they had no time then).
+ * Both windows are read in one pass, mostly from daily_stats, so correctness depends on
+ * daily_stats equalling the sum of the sessions (ADR 0006): if it ever drifts, run
+ * `db:rebuild-rollups`. Hidden accounts (ADR 0007) are left out of both rankings.
+ */
 export async function getLeaderboard(
   db: Db,
   range: LeaderboardRange,
   now: Date = new Date(),
 ): Promise<LeaderboardResponse> {
-  const since = new Date(now.getTime() - days(RANGE_DAYS[range])).toISOString();
+  const liveSince = new Date(now.getTime() - days(RANGE_DAYS[range]));
+  // The same board at its comparison point, for each entry's previousRank (ADR 0016).
+  const then = new Date(now.getTime() - RANK_CHANGE_HOURS[range] * 3_600_000);
+  const earlier = { since: new Date(then.getTime() - days(RANGE_DAYS[range])), until: then };
 
-  // Whole UTC days come from the daily_stats rollup; only the partial day the window starts in
-  // is read from raw sessions. Same totals as summing every session since `since`, but the work
-  // grows with users × days instead of with sessions (ADR 0006, docs/performance.md).
+  // Exact totals for both windows in one pass, mostly from the daily_stats rollup (see
+  // `windowRows`): the work grows with users × days instead of with sessions (ADR 0006,
+  // docs/performance.md).
   const rows = await db.execute<Row>(sql`
-    with bounds as (
-      select ${since}::timestamptz as since,
-             (${since}::timestamptz at time zone 'UTC')::date as first_day
-    ),
-    windowed as (
-      select ds.user_id, ds.language, ds.seconds::bigint as seconds
-      from daily_stats ds, bounds b
-      where ds.day > b.first_day
-      union all
-      select cs.user_id, cs.language, cs.duration_seconds::bigint
-      from coding_sessions cs, bounds b
-      where cs.started_at >= b.since
-        and cs.started_at < (b.first_day + 1)::timestamp at time zone 'UTC'
-    ),
+    with windowed as (${windowRows(liveSince, earlier)}),
     per_language as (
-      select user_id, language, sum(seconds) as s from windowed group by 1, 2
+      select user_id, language, sum(now) as s, sum(earlier) as earlier
+      from windowed group by 1, 2
     ),
     totals as (
-      -- Hidden accounts (ADR 0007) are dropped before the limit, so they can't take a slot.
+      -- Hidden accounts (ADR 0007) are dropped before the limit, so they can't take a slot. Rows
+      -- can net to 0 for a language with no time in the window (see windowRows), so it's left out.
       select pl.user_id, sum(pl.s)::int as total
       from per_language pl
       join users u on u.id = pl.user_id and u.leaderboard_hidden_at is null
-      group by pl.user_id
-      order by total desc
+      where pl.s > 0
+      group by pl.user_id, u.username
+      -- The username breaks ties before the cut too, so the last place never depends on chance.
+      order by total desc, u.username asc
       limit ${LEADERBOARD_SIZE}
     ),
     langs as (
       select distinct on (pl.user_id) pl.user_id, pl.language
       from per_language pl
       join totals t on t.user_id = pl.user_id
+      where pl.s > 0
       order by pl.user_id, pl.s desc, pl.language
+    ),
+    earlier_ranks as (
+      -- Everyone visible, not just the top 100, so a climber from off the board gets a number.
+      select pl.user_id,
+             row_number() over (order by sum(pl.earlier) desc, u.username asc)::int as rank
+      from per_language pl
+      join users u on u.id = pl.user_id and u.leaderboard_hidden_at is null
+      group by pl.user_id, u.username
+      having sum(pl.earlier) > 0
     )
     select u.id, u.username, u.avatar_url, t.total, l.language as top_language,
            u.show_presence, u.last_seen_at, u.offline_at,
-           u.row_style, u.title, u.pinned_badges, u.show_moment_badges
+           u.row_style, u.title, u.pinned_badges, u.show_moment_badges,
+           e.rank as previous_rank
     from totals t
     join users u on u.id = t.user_id
     left join langs l on l.user_id = t.user_id
+    left join earlier_ranks e on e.user_id = t.user_id
     order by t.total desc, u.username asc`);
 
   const tiers = await bestTiers(
@@ -107,6 +197,7 @@ export async function getLeaderboard(
         r.show_moment_badges,
         tiers.get(r.id) ?? new Map(),
       ),
+      previousRank: r.previous_rank,
     })),
   };
 }

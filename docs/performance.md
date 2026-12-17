@@ -438,6 +438,67 @@ No cache yet (ADR 0010: measure first). If it's needed, cache per user, card, si
 day. The share dialog previews the real PNG, so it should wait for one render before asking for
 the next.
 
+## 2026-12-16 · Rank movement on the leaderboard ([ADR 0016](adr/0016-rank-history.md))
+
+Each refresh now also ranks the same board at its comparison point (an hour earlier for `day`, a
+day earlier for `week` and `month`) for the entries' `previousRank`, exactly, without a cache or a
+snapshot. Measured on the throwaway stack (Postgres and the API at 1 CPU each) with the load-test
+seed, 2,000 users and 2.8 million sessions, session lengths randomised so the totals vary (the
+seed alone gives every user the same history, so every board would be one big tie).
+
+**What made the exact version affordable.** The first version ran the earlier ranking as a second
+query, which read its partial first and last days from raw sessions: up to 156,000 rows for one
+partial day, and 113 / 140 / 139 ms per refresh (day / week / month). Three changes, each kept
+exact:
+
+- **Each partial day on its shorter side.** A partial day is read either as the raw sessions
+  inside the window or as the day's `daily_stats` total minus the raw sessions outside it, which
+  is the same number because `daily_stats` equals the sum of its sessions (ADR 0006). A raw read
+  is never more than half a day, and often almost nothing. The board's own query uses it too.
+- **One pass for both windows.** The live and earlier windows overlap for all but a day or an
+  hour, so one scan of `daily_stats` adds each row to whichever windows its day is in, and one
+  query returns the board with every entry's earlier rank.
+- **`daily_stats` grouped before the raw rows join it.** Grouped together with them, Postgres
+  sorted all 344,000 rows instead of hashing them, and the sort spilled to disk: 170 of 279 ms.
+
+**The refresh, p50 in ms,** 15 to 30 warm runs, `main` → this change. The cost moves with the time
+of day: before about 07:00 UTC the cuts fall where there's little activity and the board is
+faster than before; at 12:00 every partial day is half a day of raw sessions (the seed's activity
+is 09:00 to 16:30 UTC), the worst case.
+
+| UTC   | Last 24 hours | Last 7 days | Last 30 days |
+| ----- | ------------- | ----------- | ------------ |
+| 00:30 | 38 → 18       | 66 → 31     | 68 → 57      |
+| 06:00 | 40 → 21       | 67 → 36     | 67 → 56      |
+| 12:00 | 19 → 64       | 45 → 95     | 57 → 72      |
+| 18:00 | 9 → 19        | 20 → 33     | 66 → 56      |
+
+These are the reviewer's independent runs; the author's own runs at 06:00, 12:00, 16:00 and 22:00
+UTC agreed within a few milliseconds.
+
+**Under load.** `run.ts` against `main` and against this change, each API alone on the same data,
+800 clients, p50 / p99 in ms over the whole run, every request a 200 or 204:
+
+| Endpoint                  | 1×, 5 min: `main` | 1×: this change | 5×, 3 min: `main` | 5×: this change |
+| ------------------------- | ----------------- | --------------- | ----------------- | --------------- |
+| `GET /v1/leaderboard`     | 3.7 / 11.1        | 4.2 / 8.3       | 1.6 / 8.7         | 1.8 / 12.1      |
+| `GET /v1/me/today`        | 3.2 / 9.4         | 3.3 / 6.9       | 2.0 / 5.4         | 2.2 / 7.1       |
+| `GET /v1/presence/online` | 6.2 / 22.4        | 6.8 / 14.1      | 2.8 / 14.4        | 3.1 / 21.0      |
+| `POST /v1/presence`       | 8.1 / 23.9        | 9.1 / 16.2      | 3.6 / 15.7        | 3.9 / 19.5      |
+| `POST /v1/sessions`       | 23.3 / 61.4       | 23.1 / 32.8     | 9.8 / 26.0        | 10.2 / 32.6     |
+
+Requests are served from the 30-second cache, so none waits for the refresh: the leaderboard's
+p50 stays under 5 ms. At 5× the other endpoints' tails rise by a few milliseconds, the refresh
+sharing the database's one CPU with uploads, and nothing fails. The first request after the cache
+is cleared (a settings change, a staff hide) waits for one refresh, up to about 95 ms at noon UTC.
+
+**Exactness.** Every `rank`, `previousRank`, total and board size was compared with a brute-force
+ranking of the raw sessions: 1,500 entries at five moments by the author, and 2,400 entries at
+eight more by the reviewer with their own script, including 00:00, 11:59:59.999, 12:00,
+12:00:00.001 and 23:59:59.999 UTC and a day board whose comparison point falls on midnight. None
+differed. The shorter-side read depends on `daily_stats` matching the sessions; if it ever
+drifts, `db:rebuild-rollups` restores it.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |
