@@ -56,7 +56,7 @@ const BADGES: MeBadgesResponse = {
   })),
 };
 
-const RANK = { rank: 12, ahead: { username: "tove", gapSeconds: H + 18 * 60 } };
+const RANK = { rank: 12, ahead: { username: "tove", gapSeconds: H + 18 * 60 }, movement: null };
 
 beforeEach(() => {
   window.matchMedia = vi
