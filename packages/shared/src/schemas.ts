@@ -146,6 +146,12 @@ export const leaderboardEntrySchema = z.object({
     .array(z.object({ badge: badgeId, tier: z.number().int() }))
     .max(MAX_PINNED_BADGES)
     .default([]),
+  /**
+   * Added with ADR 0016, with three meanings a client must keep apart: the person's place at the
+   * board's comparison point (`RANK_CHANGE_HOURS` ago), which can be beyond the board's size; null
+   * if they had no time then (new); missing if the server predates it (unknown: show no movement).
+   */
+  previousRank: z.number().int().min(1).nullable().optional(),
 });
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
 

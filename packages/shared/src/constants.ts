@@ -31,6 +31,12 @@ export type LeaderboardRange = (typeof LEADERBOARD_RANGES)[number];
 export const LEADERBOARD_SIZE = 100;
 
 /**
+ * How far back each board looks for rank movement (ADR 0016): the 24-hour board compares with an
+ * hour ago, the 7- and 30-day boards with yesterday. The API ranks that moment; the web labels it.
+ */
+export const RANK_CHANGE_HOURS: Record<LeaderboardRange, number> = { day: 1, week: 24, month: 24 };
+
+/**
  * Staff roles, least trusted first (ADR 0009). Admins and moderators are appointed; super admins
  * come from the server's configuration and can't be appointed.
  */

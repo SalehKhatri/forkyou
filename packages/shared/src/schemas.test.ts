@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "./constants.js";
 import {
+  leaderboardEntrySchema,
   meResponseSchema,
   presenceInputSchema,
   sessionBatchSchema,
@@ -131,5 +132,26 @@ describe("staffUserSearchSchema", () => {
     expect(staffUserSearchSchema.safeParse({ limit: "0" }).success).toBe(false);
     expect(staffUserSearchSchema.safeParse({ limit: "51" }).success).toBe(false);
     expect(staffUserSearchSchema.safeParse({ q: "x".repeat(40) }).success).toBe(false);
+  });
+});
+
+describe("leaderboardEntrySchema: previousRank (ADR 0016)", () => {
+  const entry = {
+    rank: 3,
+    username: "ada",
+    avatarUrl: null,
+    totalSeconds: 3600,
+    topLanguage: null,
+    online: false,
+  };
+
+  it("keeps a number and null apart, and leaves a missing one missing", () => {
+    expect(leaderboardEntrySchema.parse({ ...entry, previousRank: 140 }).previousRank).toBe(140);
+    expect(leaderboardEntrySchema.parse({ ...entry, previousRank: null }).previousRank).toBeNull();
+    expect("previousRank" in leaderboardEntrySchema.parse(entry)).toBe(false);
+  });
+
+  it("rejects a rank below 1", () => {
+    expect(leaderboardEntrySchema.safeParse({ ...entry, previousRank: 0 }).success).toBe(false);
   });
 });
