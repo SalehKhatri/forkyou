@@ -1,0 +1,99 @@
+import {
+  BADGE_IDS,
+  BADGES,
+  type BadgeId,
+  LEADERBOARD_RANGES,
+  type LeaderboardRange,
+  type LeaderboardResponse,
+  type PublicProfile,
+  publicRow,
+} from "@forkyou/shared";
+import { sql } from "drizzle-orm";
+import type { Db } from "../db/client.js";
+import { users } from "../db/schema.js";
+import { usernameIs } from "../db/username.js";
+import { days } from "../lib/time.js";
+import { dayIn, dayTotals, earnedSoFar } from "./badges.js";
+import { isOnline } from "./presence.js";
+import { countStreaks } from "./stats.js";
+
+/**
+ * Someone's public profile (ADR 0012), or null when there's no page to show: no account by that
+ * name in any case, the profile switched off, or the account hidden from the board (ADR 0007). The
+ * three look the same to the caller, so a 404 never says someone was moderated.
+ *
+ * Guarantees:
+ * - Only what's already public, plus the current streak: never projects, days, hours, lines,
+ *   editors, or the name or email from GitHub.
+ * - Ranks are the entries of `boards`, the boards everyone sees, so a profile never disagrees
+ *   with them. This week's time comes from the week's board when they're on it, and otherwise from
+ *   their sessions over the same window.
+ * - The streak counts local days in their saved time zone, UTC until it's known: the days their
+ *   streak badges count, whoever is looking.
+ * - Badges and the row hide anything from a moment badge while they keep those private.
+ */
+export async function getPublicProfile(
+  db: Db,
+  username: string,
+  boards: Record<LeaderboardRange, LeaderboardResponse>,
+  now: Date,
+): Promise<PublicProfile | null> {
+  const [user] = await db.select().from(users).where(usernameIs(username)).limit(1);
+  if (!user?.profilePublic || user.leaderboardHiddenAt !== null) return null;
+
+  const onBoard = LEADERBOARD_RANGES.flatMap((range) => {
+    const entry = boards[range].entries.find((e) => e.username === user.username);
+    return entry ? [{ range, entry }] : [];
+  });
+  const weekEntry = onBoard.find((b) => b.range === "week")?.entry;
+  const tz = user.timeZone ?? "UTC";
+  const [week, active, earned] = await Promise.all([
+    weekEntry
+      ? { totalSeconds: weekEntry.totalSeconds, topLanguage: weekEntry.topLanguage }
+      : lastWeek(db, user.id, now),
+    dayTotals(db, user.id, tz),
+    earnedSoFar(db, user.id),
+  ]);
+  const shown = (badge: BadgeId) => user.showMomentBadges || !BADGES[badge].moment;
+
+  return {
+    username: user.username,
+    avatarUrl: user.avatarUrl,
+    boards: onBoard.map(({ range, entry }) => ({
+      range,
+      rank: entry.rank,
+      totalSeconds: entry.totalSeconds,
+      ...(entry.previousRank !== undefined && { previousRank: entry.previousRank }),
+    })),
+    week,
+    codingNow: isOnline(user, now)
+      ? { language: user.showLanguage ? user.presenceLanguage : null }
+      : null,
+    streak: countStreaks(
+      active.map((d) => d.day),
+      dayIn(now, tz),
+    ).current,
+    badges: BADGE_IDS.filter((badge) => shown(badge) && earned.has(badge)).map((badge) => ({
+      badge,
+      tier: earned.get(badge) ?? 0,
+    })),
+    row: publicRow(user, user.showMomentBadges, earned),
+  };
+}
+
+/** Time and top language over the week's board window, for someone who isn't on that board. */
+async function lastWeek(db: Db, userId: string, now: Date): Promise<PublicProfile["week"]> {
+  const since = new Date(now.getTime() - days(7));
+  const rows = await db.execute<{ language: string; seconds: number }>(sql`
+    select language, sum(duration_seconds)::int as seconds
+    from coding_sessions
+    where user_id = ${userId}
+      and started_at >= ${since.toISOString()}::timestamptz
+      and started_at < ${now.toISOString()}::timestamptz
+    group by language
+    order by seconds desc, language`);
+  return {
+    totalSeconds: rows.reduce((sum, r) => sum + r.seconds, 0),
+    topLanguage: rows[0]?.language ?? null,
+  };
+}

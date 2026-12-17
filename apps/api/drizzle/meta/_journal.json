@@ -57,6 +57,13 @@
       "when": 1796707449033,
       "tag": "0007_row_styles",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797539673732,
+      "tag": "0008_public_profiles",
+      "breakpoints": true
     }
   ]
 }

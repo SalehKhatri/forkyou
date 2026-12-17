@@ -91,6 +91,16 @@ describe("GitHub login", () => {
     expect(stale.username).toBe("renamed-away");
   });
 
+  it("moves a stale account aside even when its name differs only in case", async () => {
+    await upsertGithubUser(db, { githubId: 10, username: "Taken", name: null, avatarUrl: null });
+
+    await upsertGithubUser(db, { githubId: 11, username: "taken", name: null, avatarUrl: null });
+    const rows = await db.select({ username: users.username }).from(users).orderBy(users.githubId);
+
+    // GitHub names are unique regardless of case, so only one account may answer to "taken".
+    expect(rows.map((u) => u.username)).toEqual(["Taken~10", "taken"]);
+  });
+
   it("logs out by deleting the session", async () => {
     const token = cookiesOf(await login()).fy_session;
     const headers = { Cookie: `fy_session=${token}` };

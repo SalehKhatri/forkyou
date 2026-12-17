@@ -6,6 +6,11 @@ export interface TtlCacheOptions {
   maxStaleMs?: number;
   /** Called when a background refresh fails; the stale value keeps being served. */
   onError?: (key: string, error: unknown) => void;
+  /**
+   * The most keys kept; storing one more drops the least recently stored. Set it when callers
+   * choose the keys (a username in a URL), so requests for many made-up keys can't grow memory.
+   */
+  maxEntries?: number;
 }
 
 /**
@@ -49,15 +54,25 @@ export class TtlCache<T> {
     this.generation++;
   }
 
+  private store(key: string, value: T, now: number) {
+    // Re-inserting moves the key to the end, so the first key is always the least recently stored.
+    this.entries.delete(key);
+    this.entries.set(key, { value, freshUntil: now + this.ttlMs });
+    const max = this.options.maxEntries;
+    if (max === undefined) return;
+    for (const oldest of this.entries.keys()) {
+      if (this.entries.size <= max) break;
+      this.entries.delete(oldest);
+    }
+  }
+
   private refresh(key: string, load: () => Promise<T>, now: number): Promise<T> {
     const running = this.loading.get(key);
     if (running) return running;
     const generation = this.generation;
     const promise = load()
       .then((value) => {
-        if (generation === this.generation) {
-          this.entries.set(key, { value, freshUntil: now + this.ttlMs });
-        }
+        if (generation === this.generation) this.store(key, value, now);
         return value;
       })
       .finally(() => {

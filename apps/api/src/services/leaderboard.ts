@@ -29,6 +29,7 @@ type Row = {
   title: string | null;
   pinned_badges: string[];
   show_moment_badges: boolean;
+  profile_public: boolean;
   previous_rank: number | null;
 };
 
@@ -164,7 +165,7 @@ export async function getLeaderboard(
     )
     select u.id, u.username, u.avatar_url, t.total, l.language as top_language,
            u.show_presence, u.last_seen_at, u.offline_at,
-           u.row_style, u.title, u.pinned_badges, u.show_moment_badges,
+           u.row_style, u.title, u.pinned_badges, u.show_moment_badges, u.profile_public,
            e.rank as previous_rank
     from totals t
     join users u on u.id = t.user_id
@@ -198,6 +199,7 @@ export async function getLeaderboard(
         tiers.get(r.id) ?? new Map(),
       ),
       previousRank: r.previous_rank,
+      hasProfile: r.profile_public,
     })),
   };
 }

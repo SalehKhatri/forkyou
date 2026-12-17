@@ -105,6 +105,11 @@ sessions can't both pass the overlap check.
   shorter side: the part inside the window, or the day's total minus the part outside it. That
   relies on `daily_stats` equalling the sum of the sessions (ADR 0006). Measurements:
   [performance.md](performance.md).
+- **Profiles** (`/v1/users/:username`, [ADR 0012](adr/0012-public-profiles.md)): public, so a
+  person's ranks are read from the cached boards rather than ranked again, and the rest (the week,
+  the streak, badges) is a few indexed queries for that one user. Each profile is cached for 30 s,
+  at most 5,000 of them since anyone can pick the names, and the cache is cleared whenever the
+  leaderboard's is, so switching a profile off or a staff hide shows at once.
 
 ## Security summary
 

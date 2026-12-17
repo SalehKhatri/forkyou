@@ -6,6 +6,9 @@ import {
   isBadgeId,
   isRowStyle,
   isTitle,
+  LEADERBOARD_RANGES,
+  type LeaderboardRange,
+  type LeaderboardResponse,
   leaderboardQuerySchema,
   type MeResponse,
   presenceInputSchema,
@@ -35,9 +38,18 @@ import { awardBadgesForUpload, getMyBadges, markBadgesSeen } from "../services/b
 import { ingestSessions } from "../services/ingest.js";
 import { getLeaderboard } from "../services/leaderboard.js";
 import { listOnlineUsers, recordPresence } from "../services/presence.js";
+import { getPublicProfile } from "../services/profile.js";
 import { getRankStandings } from "../services/rank-badges.js";
 import { saveRow } from "../services/row.js";
 import { getTodaySeconds, getUserStats } from "../services/stats.js";
+
+/** A board from the shared cache, as everyone sees it: the profile's ranks come from here too. */
+const cachedBoard = (c: Context<AppEnv>, range: LeaderboardRange): Promise<LeaderboardResponse> => {
+  const { db, leaderboardCache, now } = c.var.deps;
+  return leaderboardCache.getOrSet(range, () =>
+    getLeaderboard(db, range, now()),
+  ) as Promise<LeaderboardResponse>;
+};
 
 /** Your row as you chose it; ids the catalogues no longer know read as the defaults. */
 const meRow = (u: AppEnv["Variables"]["user"]): MeResponse["row"] => ({
@@ -60,6 +72,7 @@ const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
       : null,
   staffRole: staffRoleOf(u, env),
   showMomentBadges: u.showMomentBadges,
+  profilePublic: u.profilePublic,
   presenceLanguage: u.presenceLanguage,
   row: meRow(u),
   createdAt: u.createdAt.toISOString(),
@@ -134,6 +147,7 @@ export const v1Routes = new Hono<AppEnv>()
     }
     await deleteAccount(db, c.var.user.id);
     leaderboardCache.clear();
+    c.var.deps.profileCache.clear();
     deleteCookie(c, sessionCookieName(env), { path: "/", secure: env.NODE_ENV === "production" });
     return c.body(null, 204);
   })
@@ -159,12 +173,14 @@ export const v1Routes = new Hono<AppEnv>()
         .returning();
       if (!updated) throw notFound("User");
       c.var.deps.leaderboardCache.clear();
+      c.var.deps.profileCache.clear();
       return c.json(toMe(updated, c.var.deps.env));
     },
   )
   .patch("/me/row", requireAuth("session"), validate("json", rowUpdateSchema), async (c) => {
     const updated = await saveRow(c.var.deps.db, c.var.user, c.req.valid("json"));
     c.var.deps.leaderboardCache.clear();
+    c.var.deps.profileCache.clear();
     return c.json(toMe(updated, c.var.deps.env));
   })
   .get(
@@ -233,11 +249,31 @@ export const v1Routes = new Hono<AppEnv>()
   // ------------------------------------------------------------ public
   .get("/leaderboard", validate("query", leaderboardQuerySchema), async (c) => {
     const { range } = c.req.valid("query");
-    const { db, leaderboardCache, now } = c.var.deps;
-    const board = await leaderboardCache.getOrSet(range, () => getLeaderboard(db, range, now()));
     c.header("Cache-Control", "public, max-age=30");
-    return c.json(board as Awaited<ReturnType<typeof getLeaderboard>>);
+    return c.json(await cachedBoard(c, range));
   })
+  // GitHub usernames are at most 39 characters.
+  .get(
+    "/users/:username",
+    validate("param", z.object({ username: z.string().min(1).max(39) })),
+    async (c) => {
+      const { username } = c.req.valid("param");
+      const { db, profileCache, now } = c.var.deps;
+      const profile = await profileCache.getOrSet(username.toLowerCase(), async () => {
+        const boards = await Promise.all(LEADERBOARD_RANGES.map((range) => cachedBoard(c, range)));
+        const byRange = Object.fromEntries(
+          LEADERBOARD_RANGES.map((range, i) => [range, boards[i]]),
+        ) as Record<LeaderboardRange, LeaderboardResponse>;
+        return getPublicProfile(db, username, byRange, now());
+      });
+      // Unknown, switched off and hidden by staff all answer alike (ADR 0012).
+      if (!profile) throw notFound("User");
+      c.header("Cache-Control", "public, max-age=30");
+      // The page carries noindex (ADR 0012); so does the data behind it, reachable via /api.
+      c.header("X-Robots-Tag", "noindex");
+      return c.json(profile);
+    },
+  )
   .get("/presence/online", async (c) => {
     const { db, now } = c.var.deps;
     c.header("Cache-Control", "public, max-age=15");

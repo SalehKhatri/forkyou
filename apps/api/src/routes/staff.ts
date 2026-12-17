@@ -100,6 +100,7 @@ export const staffRoutes = new Hono<AppEnv>()
       const result = await hideAccount(db, env, actor(c), c.req.param("username"), body, now());
       if (!result.ok) refused(result.refusal);
       leaderboardCache.clear();
+      c.var.deps.profileCache.clear();
       c.var.deps.reviewQueueCache.clear();
       return c.body(null, 204);
     },
@@ -109,6 +110,7 @@ export const staffRoutes = new Hono<AppEnv>()
     const result = await showAccount(db, env, actor(c), c.req.param("username"), now());
     if (!result.ok) refused(result.refusal);
     leaderboardCache.clear();
+    c.var.deps.profileCache.clear();
     return c.body(null, 204);
   })
 

@@ -50,6 +50,7 @@ export function makeApp(db: Deps["db"], overrides: Partial<Deps> = {}) {
     github: fakeGithub(),
     // No caching in tests: every request reads the database.
     leaderboardCache: new TtlCache(0, { maxStaleMs: 0 }),
+    profileCache: new TtlCache(0, { maxStaleMs: 0 }),
     overviewCache: new TtlCache(0, { maxStaleMs: 0 }),
     reviewQueueCache: new TtlCache(0, { maxStaleMs: 0 }),
     rankCache: new TtlCache(0, { maxStaleMs: 0 }),

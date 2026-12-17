@@ -57,14 +57,22 @@ Send only what's in the schema. Never send file paths, file contents or anything
 files beyond the project (workspace folder) name.
 
 Besides the sessions, ForkYou stores two things about you that come from the website, not the
-extension ([ADR 0014](adr/0014-badges.md)): your time zone, from the stats page, used only to work out
-the badges' local days, nights and mornings; and the badges you earn. Moment badges (Night owl,
+extension ([ADR 0014](adr/0014-badges.md)): your time zone, from the stats page, and the badges you
+earn. The time zone is never shown to anyone; it's used only to work out the badges' local days,
+nights and mornings, and which days count towards your streak. Moment badges (Night owl,
 Early bird, Weekend warrior, Marathon) say when and how long you code, so only you see them unless
 you switch on "Show my moment badges" in Settings.
 
 Your row on the leaderboard can carry a style, a title and up to three badges, all presets you pick
 from the badges you've earned ([ADR 0015](adr/0015-row-styles.md)). Everyone who sees the board sees
 them; anything from a moment badge only while you show those.
+
+Your public profile at `/u/<username>` ([ADR 0012](adr/0012-public-profiles.md)) shows what the
+board already does (your ranks, this week's time and top language, your row, whether you're coding
+now if you allow it), your badges, and one more figure: your current streak, as a number of days.
+Never which days, your hours, projects, lines or editors. Search engines are asked not to index it,
+and "Public profile" in Settings → Privacy turns it off: it then answers "not found", as for an
+account that doesn't exist.
 
 Users can download everything stored about them, or delete their account and all of it, under
 Settings → Your data on the website (`GET /v1/me/export`, `DELETE /v1/me`).

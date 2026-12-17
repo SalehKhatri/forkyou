@@ -2,6 +2,7 @@ import type { ApiKey, ApiKeyCreated } from "@forkyou/shared";
 import { and, eq, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { apiKeys, authSessions, type User, users } from "../db/schema.js";
+import { usernameIs } from "../db/username.js";
 import { generateApiKey, generateToken, sha256 } from "../lib/crypto.js";
 import { days } from "../lib/time.js";
 
@@ -21,8 +22,9 @@ export type GithubProfile = {
 /**
  * Create or refresh the user for a GitHub account. GitHub ids are stable; usernames are not.
  *
- * If another account still holds this username (they renamed on GitHub and someone else took the
- * old name), that stale row is moved to `<username>~<githubId>` first. Its real username is
+ * If another account still holds this username in any case (they renamed on GitHub and someone
+ * else took the old name; GitHub names are unique regardless of case), that stale row is moved to
+ * `<username>~<githubId>` first, so a name never finds two accounts. Its real username is
  * restored the next time that person logs in.
  */
 export async function upsertGithubUser(db: Db, profile: GithubProfile): Promise<User> {
@@ -30,7 +32,7 @@ export async function upsertGithubUser(db: Db, profile: GithubProfile): Promise<
     await tx
       .update(users)
       .set({ username: sql`${users.username} || '~' || ${users.githubId}` })
-      .where(and(eq(users.username, profile.username), ne(users.githubId, profile.githubId)));
+      .where(and(usernameIs(profile.username), ne(users.githubId, profile.githubId)));
 
     const [user] = await tx
       .insert(users)

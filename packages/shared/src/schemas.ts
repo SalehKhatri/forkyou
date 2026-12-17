@@ -152,6 +152,11 @@ export const leaderboardEntrySchema = z.object({
    * if they had no time then (new); missing if the server predates it (unknown: show no movement).
    */
   previousRank: z.number().int().min(1).nullable().optional(),
+  /**
+   * Added with ADR 0012: they have a public profile at `/u/<username>`, so the row can link to it.
+   * Missing (a server that predates it) means no link, the same as false.
+   */
+  hasProfile: z.boolean().optional(),
 });
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
 
@@ -160,6 +165,40 @@ export const leaderboardResponseSchema = z.object({
   entries: z.array(leaderboardEntrySchema).max(LEADERBOARD_SIZE),
 });
 export type LeaderboardResponse = z.infer<typeof leaderboardResponseSchema>;
+
+/**
+ * `GET /v1/users/:username`, someone's public profile (ADR 0012): only what's already public, plus
+ * their current streak. Never projects, days, hours, lines, editors, or their name or email.
+ */
+export const publicProfileSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+  /** Each board they're in the top 100 of, exactly as that board has them. */
+  boards: z.array(
+    z.object({
+      range: z.enum(LEADERBOARD_RANGES),
+      rank: z.number().int(),
+      totalSeconds: z.number().int(),
+      /** As on the board's entry (ADR 0016): null if new, missing if unknown. */
+      previousRank: z.number().int().min(1).nullable().optional(),
+    }),
+  ),
+  /** The last 7 days, on the board or not: the same window as the week's board. */
+  week: z.object({ totalSeconds: z.number().int(), topLanguage: z.string().nullable() }),
+  /** Coding right now, if they show their presence; the language only if they show that too. */
+  codingNow: z.object({ language: z.string().nullable() }).nullable(),
+  /** Consecutive days with any coding, in their own saved time zone (UTC until it's known). */
+  streak: z.number().int(),
+  /** Every badge they've earned, at its highest tier; moment badges only while they show them. */
+  badges: z.array(z.object({ badge: badgeId, tier: z.number().int() })),
+  /** Their row as the board draws it (ADR 0015). */
+  row: z.object({
+    style: rowStyle,
+    title: titleId.nullable(),
+    badges: z.array(z.object({ badge: badgeId, tier: z.number().int() })).max(MAX_PINNED_BADGES),
+  }),
+});
+export type PublicProfile = z.infer<typeof publicProfileSchema>;
 
 export const meResponseSchema = z.object({
   id: z.uuid(),
@@ -189,6 +228,11 @@ export const meResponseSchema = z.object({
    */
   showMomentBadges: z.boolean().default(false),
   /**
+   * Your public profile at `/u/<username>` is on (ADR 0012); on by default. Defaults to true so
+   * clients accept servers that predate it.
+   */
+  profilePublic: z.boolean().default(true),
+  /**
    * The language your editor last reported, shown in "Coding right now" while `showLanguage` is on.
    * Only ever your own. Defaults to null so clients accept servers that predate it.
    */
@@ -212,6 +256,7 @@ export const settingsUpdateSchema = z.object({
   showPresence: z.boolean().optional(),
   showLanguage: z.boolean().optional(),
   showMomentBadges: z.boolean().optional(),
+  profilePublic: z.boolean().optional(),
 });
 export type SettingsUpdate = z.input<typeof settingsUpdateSchema>;
 
