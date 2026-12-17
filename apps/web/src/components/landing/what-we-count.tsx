@@ -7,8 +7,9 @@ const PRIVACY = "https://github.com/SalehKhatri/forkyou/blob/main/docs/extension
 
 /*
  * Every claim here must stay true to the code: the session schema in packages/shared,
- * docs/extensions.md → Privacy, and what each endpoint returns (/v1/leaderboard and
- * /v1/presence/online for everyone, /v1/me/* for you, /v1/staff/users/:username for staff).
+ * docs/extensions.md → Privacy, and what each endpoint returns (/v1/leaderboard,
+ * /v1/presence/online and /v1/users/:username for everyone, /v1/me/* for you,
+ * /v1/staff/users/:username for staff).
  * Change them together.
  */
 
@@ -37,6 +38,12 @@ const VISIBILITY: Array<{ what: string; everyone: Cell; you: Cell; staff: Cell }
   { what: "“Coding now” dot and language", everyone: "if you allow it", you: true, staff: false },
   { what: "Pinned badges, row style and title", everyone: true, you: true, staff: true },
   {
+    what: "Your streak, in days, and every badge",
+    everyone: "unless you turn it off",
+    you: true,
+    staff: true,
+  },
+  {
     what: "Moment badges, like Night owl",
     everyone: "if you allow it",
     you: true,
@@ -44,7 +51,7 @@ const VISIBILITY: Array<{ what: string; everyone: Cell; you: Cell; staff: Cell }
   },
   { what: "Every day and hour, lines changed", everyone: false, you: true, staff: true },
   { what: "Project names", everyone: false, you: true, staff: false },
-  { what: "Your time zone, for badges", everyone: false, you: true, staff: false },
+  { what: "Your time zone, for badges and your streak", everyone: false, you: true, staff: false },
   { what: "API keys", everyone: false, you: true, staff: "how many" },
 ];
 

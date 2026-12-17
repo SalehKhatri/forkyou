@@ -17,6 +17,7 @@ erDiagram
     bool show_presence
     bool show_language
     bool show_moment_badges
+    bool profile_public
     text time_zone "IANA, null until known"
     text row_style "id from ROW_STYLES"
     text title "id from TITLES, or null"
@@ -83,11 +84,14 @@ off the leaderboard ([ADR 0007](adr/0007-leaderboard-moderation.md)); the reason
 `staff_role` is `moderator`, `admin` or null, set by a super admin
 ([ADR 0009](adr/0009-staff-roles.md)). Super admins aren't stored: `SUPER_ADMIN_GITHUB_IDS`
 overrides this column. `show_moment_badges` (default false) lets others see the user's moment
-badges, and `time_zone` is the IANA zone from their latest `/v1/me/stats?tz=` request, null until
-then. The zone is used only for the badges' local days, nights, mornings and weeks
-([ADR 0014](adr/0014-badges.md)). `row_style` (default `plain`), `title` and `pinned_badges` (up to
-three badge ids) are the user's leaderboard row ([ADR 0015](adr/0015-row-styles.md)), checked against
-their badges when saved. The ids come from the catalogues in `packages/shared`, so they're never
+badges, and `profile_public` (default true) turns their public profile on
+([ADR 0012](adr/0012-public-profiles.md)). `time_zone` is the IANA zone from their latest
+`/v1/me/stats?tz=` request, null until then. The zone is used only for the badges' local days,
+nights, mornings and weeks ([ADR 0014](adr/0014-badges.md)) and the days of the public profile's
+streak; it's never shown to anyone. Profiles and staff routes find an account by name in any case,
+so `users_username_lower_idx` indexes `lower(username)`. `row_style` (default `plain`), `title` and
+`pinned_badges` (up to three badge ids) are the user's leaderboard row
+([ADR 0015](adr/0015-row-styles.md)), checked against their badges when saved. The ids come from the catalogues in `packages/shared`, so they're never
 renamed; one the catalogue no longer knows reads as the default.
 
 **`user_badges`**: one row per badge tier a user has earned (ADR 0014). `badge` is an id from the

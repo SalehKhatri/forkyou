@@ -499,6 +499,63 @@ eight more by the reviewer with their own script, including 00:00, 11:59:59.999,
 differed. The shorter-side read depends on `daily_stats` matching the sessions; if it ever
 drifts, `db:rebuild-rollups` restores it.
 
+## 2026-12-17 · Public profiles (`GET /v1/users/:username`, [ADR 0012](adr/0012-public-profiles.md))
+
+A new public endpoint, cached per lowercased username for 30 s and at most 5,000 names. A miss
+finds the account through the new index on `lower(username)`, reads the three cached boards, and
+runs three queries: the user's sessions by local day for the all-time streak, their badges, and
+(only for someone off the week board) their last 7 days. Measured on the throwaway stack (1 CPU
+each) with the load-test seed, session lengths randomised to 60–240 s so totals differ, badges
+backfilled, and one heavy user with a year at 6 h/day (32,850 sessions, `Europe/Berlin`): 2,001
+users, 2.78 million sessions.
+
+**The endpoint** over HTTP, 30 requests each, the boards already cached, p50 / p95:
+
+| User                                   | Cache miss   | Cached       |
+| -------------------------------------- | ------------ | ------------ |
+| On the week board                      | 21 / 30 ms   | 2.0 / 2.5 ms |
+| On no board (adds the last-7-days sum) | 22 / 26 ms   | 1.9 / 2.8 ms |
+| Heavy, a year at 6 h/day               | 41 / 45 ms   | 1.5 / 4.5 ms |
+| A name nobody has (404)                | 6.1 / 8.2 ms | 1.8 / 2.7 ms |
+
+**In Postgres** (warm, p50): the lookup is an index scan on `users_username_lower_idx` (0.06 ms;
+the sequential scan it replaces took 0.24 ms at 2,000 users and 6.2 ms at 100,000, 2026-12-05).
+Sessions by local day take 0.6 ms for a seeded user and 12.5 ms for the heavy one, which grows
+with history; on a miss, a user whose pages aren't in shared buffers takes 2–6 ms. The last 7 days
+take 0.14 ms at any time of day; badges 0.07 ms.
+
+**The leaderboard** now also selects `profile_public`. Each build was measured twice, alternating,
+on the same data: p50 19–20 / 61 / 90–98 ms (day / week / month) on both.
+
+**Under load.** `run.ts` plus about 2 profile requests per second to random seeded names and 1 per
+second to names nobody has, p50 / p99 in ms (on `main` the profile route doesn't exist, so it's a
+404 there):
+
+| Endpoint                       | 1×, 5 min: `main` | 1×: this change | 5×, 3 min: `main` | 5×: this change |
+| ------------------------------ | ----------------- | --------------- | ----------------- | --------------- |
+| `GET /v1/leaderboard`          | 3.3 / 11.7        | 3.1 / 6.5       | 1.3 / 6.8         | 1.3 / 4.3       |
+| `GET /v1/me/today`             | 2.9 / 7.0         | 3.0 / 7.7       | 1.8 / 6.0         | 1.8 / 5.3       |
+| `GET /v1/presence/online`      | 5.4 / 10.9        | 5.1 / 9.9       | 2.5 / 14.0        | 2.4 / 7.0       |
+| `POST /v1/presence`            | 7.3 / 16.0        | 7.0 / 11.5      | 3.3 / 16.2        | 3.2 / 13.7      |
+| `POST /v1/sessions`            | 21.9 / 36.1       | 18.5 / 29.0     | 9.0 / 25.3        | 8.9 / 25.0      |
+| `GET /v1/users/:username`      | 2.8 / 9.1 (404)   | 11.6 / 23.6     | 1.6 / 3.8 (404)   | 5.5 / 19.8      |
+| `GET /v1/users/:username`, 404 | 2.9 / 5.6         | 4.3 / 9.7       | 1.6 / 6.5         | 2.1 / 6.6       |
+
+Every other request was a 200 or 204. CPU average / peak at 1×: API 7.6 / 22% → 8.0 / 21%,
+Postgres 7.2 / 22% → 7.9 / 14%; at 5×: API 15 / 27% → 14 / 20%, Postgres 14 / 23% → 15 / 24%. At
+1× almost every profile request was a miss (2,001 names, 30 s cache); the 5× run followed it and
+some were stale hits.
+
+**Memory.** 100,000 distinct 39-character names nobody has, 20 at a time (about 6,400 requests a
+second, all 404): the API's resident memory went 85 → 132 MB in the first 5,000 and only to 142 MB
+by 100,000, then back to 100 MB 40 s later. `main` serving the same requests (route not found)
+went 83 → 98 MB.
+
+The profile adds no measurable cost to the other endpoints or to the leaderboard refresh, a miss
+costs about 20 ms (40 ms for a year of heavy history), and the bound keeps made-up names from
+growing memory. The heavy user's cost is the all-time days query, so it grows with history; the
+cache absorbs repeat visits.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |
@@ -511,6 +568,8 @@ drifts, `db:rebuild-rollups` restores it.
 | Layer 2 · 5×           | 34,428   | 0      | 20 ms (sessions, presence) | 14% / 20%               |
 | `/me/today` · 800      | 13,761   | 0      | 30 ms (sessions)           | not recorded            |
 | Badges · 800           | 13,804   | 0      | 37 ms (sessions)           | not recorded            |
+| Profiles · 800         | 7,755    | 0      | 29 ms (sessions)           | 7.9% / 14%              |
+| Profiles · 5×          | 19,100   | 0      | 25 ms (sessions)           | 15% / 24%               |
 
 **Conclusions:**
 

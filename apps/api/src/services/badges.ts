@@ -35,11 +35,14 @@ const FROM_ACTIVE_DAYS = [
 ] as const;
 
 /** Calendar day (YYYY-MM-DD) of `date` in `tz`. */
-const dayIn = (date: Date, tz: string) =>
+export const dayIn = (date: Date, tz: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(date);
 
-/** Seconds coded per local day, oldest first; only days that start in [from, to) if given. */
-async function dayTotals(
+/**
+ * Seconds coded per local day, oldest first; only days that start in [from, to) if given. The
+ * public profile's streak counts these same days (ADR 0012).
+ */
+export async function dayTotals(
   db: Db,
   userId: string,
   tz: string,

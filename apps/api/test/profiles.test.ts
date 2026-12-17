@@ -1,0 +1,320 @@
+import {
+  type LeaderboardRange,
+  type LeaderboardResponse,
+  leaderboardResponseSchema,
+  meResponseSchema,
+} from "@forkyou/shared";
+import { eq } from "drizzle-orm";
+import { describe, expect, it } from "vitest";
+import { userBadges, users } from "../src/db/schema.js";
+import { TtlCache } from "../src/lib/cache.js";
+import { getPublicProfile } from "../src/services/profile.js";
+import {
+  codedAt,
+  createUserWithKey,
+  createUserWithSession,
+  json,
+  makeApp,
+  NOW,
+  session,
+  setupTestDb,
+} from "./helpers.js";
+
+const db = setupTestDb();
+
+const NOT_FOUND = { error: { code: "not_found", message: "User not found" } };
+
+const patch = (body: unknown, headers: Record<string, string>) => ({
+  method: "PATCH",
+  headers: { "Content-Type": "application/json", ...headers },
+  body: JSON.stringify(body),
+});
+
+async function profile(username: string, app = makeApp(db)) {
+  const res = await app.request(`/v1/users/${username}`);
+  return { status: res.status, body: (await res.json()) as unknown };
+}
+
+async function upload(auth: Record<string, string>, ...sessions: ReturnType<typeof session>[]) {
+  const res = await makeApp(db).request("/v1/sessions", json({ sessions }, auth));
+  expect(res.status, JSON.stringify(await res.clone().json())).toBe(200);
+}
+
+async function earned(userId: string, ...tiers: [string, number][]) {
+  await db
+    .insert(userBadges)
+    .values(tiers.map(([badge, tier]) => ({ userId, badge, tier, earnedAt: NOW })));
+}
+
+/** An app that caches profiles and boards for a minute, as production does for 30 s. */
+const cachingApp = () =>
+  makeApp(db, { profileCache: new TtlCache(60_000), leaderboardCache: new TtlCache(60_000) });
+
+const setUser = (userId: string, values: Partial<typeof users.$inferInsert>) =>
+  db.update(users).set(values).where(eq(users.id, userId));
+
+describe("GET /v1/users/:username", () => {
+  it("shows what's public: boards, the week, coding now, the streak, badges and the row", async () => {
+    const { user, auth } = await createUserWithKey(db, "ada");
+    await upload(
+      auth,
+      session({ minutes: 15, language: "rust" }),
+      session({ endsMinutesAgo: 20, minutes: 15, language: "rust" }),
+      // A day ago: in the week, and in the day's board as it stood an hour ago.
+      session({ endsMinutesAgo: 60 * 24, minutes: 15, language: "go" }),
+    );
+    await makeApp(db).request("/v1/presence", json({ online: true, language: "rust" }, auth));
+    await earned(user.id, ["kindling", 1], ["seedling", 1], ["seedling", 2]);
+    await setUser(user.id, {
+      rowStyle: "ember",
+      title: "streak-keeper",
+      pinnedBadges: ["kindling"],
+      avatarUrl: "https://example.com/ada.png",
+    });
+
+    const { status, body } = await profile("ada");
+
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      username: "ada",
+      avatarUrl: "https://example.com/ada.png",
+      boards: [
+        { range: "day", rank: 1, totalSeconds: 1800, previousRank: 1 },
+        { range: "week", rank: 1, totalSeconds: 2700, previousRank: 1 },
+        { range: "month", rank: 1, totalSeconds: 2700, previousRank: 1 },
+      ],
+      week: { totalSeconds: 2700, topLanguage: "rust" },
+      codingNow: { language: "rust" },
+      streak: 2,
+      badges: [
+        { badge: "kindling", tier: 1 },
+        { badge: "seedling", tier: 2 },
+      ],
+      row: { style: "ember", title: "streak-keeper", badges: [{ badge: "kindling", tier: 1 }] },
+    });
+  });
+
+  it("finds the account whatever the case of the name", async () => {
+    await createUserWithKey(db, "Ada");
+
+    const { status, body } = await profile("aDA");
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ username: "Ada" });
+  });
+
+  it("answers an unknown name with 404", async () => {
+    expect(await profile("nobody")).toEqual({ status: 404, body: NOT_FOUND });
+  });
+
+  it("answers 404, exactly as for an unknown name, when the profile is switched off", async () => {
+    const { user } = await createUserWithKey(db, "ada");
+    await setUser(user.id, { profilePublic: false });
+
+    expect(await profile("ada")).toEqual({ status: 404, body: NOT_FOUND });
+  });
+
+  it("answers 404, exactly as for an unknown name, for an account hidden by staff", async () => {
+    const { user } = await createUserWithKey(db, "ada");
+    await setUser(user.id, { leaderboardHiddenAt: NOW, leaderboardHiddenReason: "spam" });
+
+    expect(await profile("ada")).toEqual({ status: 404, body: NOT_FOUND });
+  });
+
+  it("refuses a name longer than GitHub allows", async () => {
+    const { status, body } = await profile("a".repeat(40));
+
+    expect(status).toBe(400);
+    expect(body).toMatchObject({ error: { code: "invalid_request" } });
+  });
+
+  it("asks search engines not to index the data, as the page doesn't", async () => {
+    await createUserWithKey(db, "ada");
+
+    const res = await makeApp(db).request("/v1/users/ada");
+
+    expect(res.headers.get("X-Robots-Tag")).toBe("noindex");
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=30");
+  });
+
+  it("never shows projects, editors, lines, the GitHub name or the hidden reason", async () => {
+    const { user, auth } = await createUserWithKey(db, "ada");
+    await upload(
+      auth,
+      session({
+        project: "secret-client-app",
+        editor: "vscode",
+        linesAdded: 4321,
+        linesRemoved: 1234,
+      }),
+    );
+    await setUser(user.id, { name: "Ada Example", timeZone: "Pacific/Auckland" });
+
+    const { body } = await profile("ada");
+    const text = JSON.stringify(body);
+
+    expect(Object.keys(body as object).sort()).toEqual([
+      "avatarUrl",
+      "badges",
+      "boards",
+      "codingNow",
+      "row",
+      "streak",
+      "username",
+      "week",
+    ]);
+    for (const secret of ["secret-client-app", "vscode", "4321", "1234", "Ada Example", "Pacific"])
+      expect(text).not.toContain(secret);
+  });
+
+  it("says they're coding without the language when they hide their language", async () => {
+    const { user, auth } = await createUserWithKey(db, "ada");
+    await makeApp(db).request("/v1/presence", json({ online: true, language: "rust" }, auth));
+    await setUser(user.id, { showLanguage: false });
+
+    expect((await profile("ada")).body).toMatchObject({ codingNow: { language: null } });
+  });
+
+  it("doesn't say they're coding when they hide their presence", async () => {
+    const { user, auth } = await createUserWithKey(db, "ada");
+    await makeApp(db).request("/v1/presence", json({ online: true, language: "rust" }, auth));
+    await setUser(user.id, { showPresence: false });
+
+    expect((await profile("ada")).body).toMatchObject({ codingNow: null });
+  });
+
+  it("leaves out moment badges, and a row's moment parts, until they show them", async () => {
+    const { user } = await createUserWithKey(db, "ada");
+    await earned(user.id, ["night-owl", 1], ["seedling", 1]);
+    await setUser(user.id, { title: "night-owl", rowStyle: "night", pinnedBadges: ["night-owl"] });
+
+    const hidden = await profile("ada");
+    await setUser(user.id, { showMomentBadges: true });
+    const shown = await profile("ada");
+
+    expect(hidden.body).toMatchObject({
+      badges: [{ badge: "seedling", tier: 1 }],
+      row: { style: "plain", title: null, badges: [] },
+    });
+    expect(shown.body).toMatchObject({
+      badges: [
+        { badge: "seedling", tier: 1 },
+        { badge: "night-owl", tier: 1 },
+      ],
+      row: { style: "night", title: "night-owl", badges: [{ badge: "night-owl", tier: 1 }] },
+    });
+  });
+
+  it("counts the streak in their saved time zone, not UTC", async () => {
+    const { user } = await createUserWithKey(db, "ada");
+    // 10:30 and 11:30 UTC on consecutive days: two days in a row in UTC, but in Auckland (UTC+13)
+    // 23:30 on the 15th and 00:30 on the 17th, with the 16th missed.
+    await codedAt(db, user.id, "2026-11-15T10:30:00.000Z", 15);
+    await codedAt(db, user.id, "2026-11-16T11:30:00.000Z", 15);
+
+    const inUtc = await profile("ada");
+    await setUser(user.id, { timeZone: "Pacific/Auckland" });
+    const inAuckland = await profile("ada");
+
+    expect(inUtc.body).toMatchObject({ streak: 2 });
+    expect(inAuckland.body).toMatchObject({ streak: 1 });
+  });
+
+  it("shows the profile switched off at once, even while profiles are cached", async () => {
+    const { cookie } = await createUserWithSession(db, "ada");
+    const app = cachingApp();
+    const before = await profile("ada", app);
+
+    await app.request("/v1/me/settings", patch({ profilePublic: false }, cookie));
+    const after = await profile("ada", app);
+
+    expect(before.status).toBe(200);
+    expect(after).toEqual({ status: 404, body: NOT_FOUND });
+  });
+
+  it("stops showing an account staff hide, even while profiles are cached", async () => {
+    await createUserWithKey(db, "ada");
+    const mod = await createUserWithSession(db, "mod");
+    await setUser(mod.user.id, { staffRole: "moderator" });
+    const app = cachingApp();
+    const before = await profile("ada", app);
+
+    await app.request("/v1/staff/users/ada/leaderboard-hidden", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...mod.cookie },
+      body: JSON.stringify({ reason: "spam" }),
+    });
+    const after = await profile("ada", app);
+
+    expect(before.status).toBe(200);
+    expect(after).toEqual({ status: 404, body: NOT_FOUND });
+  });
+
+  it("stops showing a deleted account, even while profiles are cached", async () => {
+    const { cookie } = await createUserWithSession(db, "ada");
+    const app = cachingApp();
+    const before = await profile("ada", app);
+
+    await app.request("/v1/me", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", ...cookie },
+      body: JSON.stringify({ confirm: "ada" }),
+    });
+    const after = await profile("ada", app);
+
+    expect(before.status).toBe(200);
+    expect(after).toEqual({ status: 404, body: NOT_FOUND });
+  });
+});
+
+describe("getPublicProfile", () => {
+  const noBoards = {
+    day: { range: "day", entries: [] },
+    week: { range: "week", entries: [] },
+    month: { range: "month", entries: [] },
+  } satisfies Record<LeaderboardRange, LeaderboardResponse>;
+
+  it("adds up the week from their sessions when they're not on the week's board", async () => {
+    const { user } = await createUserWithKey(db, "ada");
+    await codedAt(db, user.id, "2026-11-14T09:00:00.000Z", 45, "go");
+    await codedAt(db, user.id, "2026-11-15T09:00:00.000Z", 30, "rust");
+    // Eight days before NOW: outside the week.
+    await codedAt(db, user.id, "2026-11-08T11:00:00.000Z", 60, "rust");
+
+    const result = await getPublicProfile(db, "ada", noBoards, NOW);
+
+    expect(result?.boards).toEqual([]);
+    expect(result?.week).toEqual({ totalSeconds: 75 * 60, topLanguage: "go" });
+  });
+});
+
+describe("Public profile setting", () => {
+  it("is on by default, and PATCH /v1/me/settings switches it off", async () => {
+    const { cookie } = await createUserWithSession(db, "ada");
+    const app = makeApp(db);
+
+    const before = meResponseSchema.parse(
+      await (await app.request("/v1/me", { headers: cookie })).json(),
+    );
+    const res = await app.request("/v1/me/settings", patch({ profilePublic: false }, cookie));
+
+    expect(before.profilePublic).toBe(true);
+    expect(meResponseSchema.parse(await res.json()).profilePublic).toBe(false);
+  });
+
+  it("tells the board which rows have a profile to link to", async () => {
+    const ada = await createUserWithKey(db, "ada");
+    const linus = await createUserWithKey(db, "linus");
+    await upload(ada.auth, session());
+    await upload(linus.auth, session({ endsMinutesAgo: 30 }));
+    await setUser(linus.user.id, { profilePublic: false });
+
+    const res = await makeApp(db).request("/v1/leaderboard?range=day");
+    const board = leaderboardResponseSchema.parse(await res.json());
+
+    expect(board.entries.map((e) => [e.username, e.hasProfile])).toEqual([
+      ["ada", true],
+      ["linus", false],
+    ]);
+  });
+});

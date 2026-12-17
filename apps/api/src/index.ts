@@ -1,4 +1,9 @@
-import { LEADERBOARD_RANGES, type ReviewQueueEntry, type StaffOverview } from "@forkyou/shared";
+import {
+  LEADERBOARD_RANGES,
+  type PublicProfile,
+  type ReviewQueueEntry,
+  type StaffOverview,
+} from "@forkyou/shared";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { createDb } from "./db/client.js";
@@ -27,6 +32,10 @@ if (!github) log.info("GITHUB_CLIENT_ID/SECRET not set: login is disabled");
 const leaderboardCache = new TtlCache<unknown>(30_000, {
   onError: (range, error) => log.error("leaderboard refresh failed", error, { range }),
 });
+const profileCache = new TtlCache<PublicProfile | null>(30_000, {
+  maxEntries: 5_000,
+  onError: (_key, error) => log.error("profile refresh failed", error),
+});
 const overviewCache = new TtlCache<StaffOverview>(60_000, {
   onError: (_key, error) => log.error("staff overview refresh failed", error),
 });
@@ -42,6 +51,7 @@ const app = createApp({
   env,
   github,
   leaderboardCache,
+  profileCache,
   overviewCache,
   reviewQueueCache,
   rankCache,

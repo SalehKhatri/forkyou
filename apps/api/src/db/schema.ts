@@ -32,10 +32,13 @@ export const users = pgTable(
     showLanguage: boolean("show_language").notNull().default(true),
     /** Moment badges (ADR 0014) say when and how long you code, so they're private by default. */
     showMomentBadges: boolean("show_moment_badges").notNull().default(false),
+    /** Your page at `/u/<username>` (ADR 0012). On by default: everything on it is public anyway. */
+    profilePublic: boolean("profile_public").notNull().default(true),
 
     /**
      * IANA time zone from the user's latest `/v1/me/stats?tz=` request, or null until then. Used
-     * only for the badges' local days, nights, mornings and weeks (ADR 0014).
+     * only for the badges' local days, nights, mornings and weeks (ADR 0014) and the days of the
+     * streak on the public profile (ADR 0012). Never shown to anyone.
      */
     timeZone: text("time_zone"),
 
@@ -73,7 +76,11 @@ export const users = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [check("users_staff_role_valid", sql`${t.staffRole} in ('moderator', 'admin')`)],
+  (t) => [
+    check("users_staff_role_valid", sql`${t.staffRole} in ('moderator', 'admin')`),
+    // Profiles (public) and staff routes find an account by name in any case.
+    index("users_username_lower_idx").on(sql`lower(${t.username})`),
+  ],
 );
 
 /** Browser login sessions. Only the SHA-256 of the cookie token is stored. */

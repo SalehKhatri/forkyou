@@ -136,7 +136,8 @@ by the maintainer (ADR 0007) are left out.
       "style": "ember",
       "title": "streak-keeper",
       "badges": [{ "badge": "polyglot", "tier": 2 }],
-      "previousRank": 4
+      "previousRank": 4,
+      "hasProfile": true
     }
   ]
 }
@@ -162,6 +163,53 @@ apart:
 
 A late upload (editors may send sessions up to 7 days late) can change a `previousRank` after the
 fact, since it reflects the sessions as stored now.
+
+`hasProfile` says the person has a public profile (`GET /v1/users/:username`), so their row can link
+to it ([ADR 0012](adr/0012-public-profiles.md)). Treat a missing value as `false`: no link.
+
+### `GET /v1/users/:username` (public)
+
+Someone's public profile ([ADR 0012](adr/0012-public-profiles.md)): only what's already public on
+the board, plus their current streak. The name matches in any case. Cached 30 s.
+
+```json
+{
+  "username": "ada",
+  "avatarUrl": null,
+  "boards": [
+    { "range": "day", "rank": 3, "totalSeconds": 7200, "previousRank": 5 },
+    { "range": "week", "rank": 1, "totalSeconds": 54000, "previousRank": 1 }
+  ],
+  "week": { "totalSeconds": 54000, "topLanguage": "rust" },
+  "codingNow": { "language": "rust" },
+  "streak": 12,
+  "badges": [{ "badge": "kindling", "tier": 1 }, { "badge": "polyglot", "tier": 2 }],
+  "row": {
+    "style": "ember",
+    "title": "streak-keeper",
+    "badges": [{ "badge": "polyglot", "tier": 2 }]
+  }
+}
+```
+
+- `boards`: each board they're in the top 100 of, exactly as `GET /v1/leaderboard` has them,
+  `previousRank` included.
+- `week`: the last 7 days, the same window as the week's board, whether they're on it or not.
+- `codingNow`: `null` unless they're online and show their presence; `language` is `null` while
+  they hide it.
+- `streak`: consecutive days with any coding, counted in their own saved time zone (UTC until one is
+  known), so it's the same for everyone who looks.
+- `badges`: every badge they've earned, at its highest tier, in catalogue order. Moment badges
+  only while they show them.
+- `row`: their row as the board draws it (see `GET /v1/leaderboard`).
+
+Never included: projects, days and hours, lines changed, editors, the name or email from GitHub,
+or the time zone itself.
+
+| Error                 | When                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `404 not_found`       | No such account, the profile is switched off, or staff hid the account. All look alike. |
+| `400 invalid_request` | The name is longer than 39 characters (GitHub's limit)                                  |
 
 ### `GET /v1/me` (API key or cookie)
 
@@ -206,6 +254,10 @@ ever returned for you. Treat a missing value as `null`.
 `row` is your row on the board as you chose it ([ADR 0015](adr/0015-row-styles.md)). Others may see
 less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
 
+`profilePublic` says your public profile is on ([ADR 0012](adr/0012-public-profiles.md)). It's on
+by default; off, `GET /v1/users/:username` answers `404` and your row isn't a link. Treat a missing
+value as `true`.
+
 ### `PATCH /v1/me/row` (cookie)
 
 Your row on the board: any of `style`, `title` (`null` removes it) and `pinnedBadges` (up to three
@@ -226,8 +278,9 @@ Every choice must be unlocked by a badge you've earned (`ROW_STYLES` and `TITLES
 
 ### `PATCH /v1/me/settings` (cookie)
 
-`{ "showPresence"?: boolean, "showLanguage"?: boolean, "showMomentBadges"?: boolean }` → the
-updated user.
+`{ "showPresence"?: boolean, "showLanguage"?: boolean, "showMomentBadges"?: boolean,
+"profilePublic"?: boolean }` → the updated user. Changes show on the board and on profiles at
+once.
 
 ### `GET /v1/me/today?tz=<IANA zone>` (API key or cookie)
 
@@ -346,9 +399,9 @@ Everything ForkYou stores about you, as a JSON file download
 }
 ```
 
-`user` is the `/v1/me` response plus `githubId`, the rest of the latest presence and the time zone saved for
-badges (`null` until a stats request sent one). `badges` lists every tier you've earned, oldest
-first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
+`user` is the `/v1/me` response plus `githubId`, the rest of the latest presence and the time zone
+saved for badges and the public streak (`null` until a stats request sent one). `badges` lists every
+tier you've earned, oldest first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
 shown on the dashboard (ADR 0008). Never included: API key and login token hashes. Shape:
 `accountExportSchema` in `packages/shared`.
 
