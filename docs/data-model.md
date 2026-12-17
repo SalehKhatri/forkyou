@@ -114,8 +114,9 @@ its row, and the limit has to hold anyway.
 the smaller id (a check constraint), so a pair can't be stored twice in either order. `requested_by`
 is whoever asked; `status` is `pending` until the other person accepts, then `accepted` with
 `accepted_at` set. Declining or cancelling a request, and removing a friend, deletes the row, so
-nothing records that it happened. Sending a request locks the pair (an advisory lock), so two people
-asking each other at once become friends instead of both waiting. The primary key finds a user's
+nothing records that it happened. Sending a request locks the pair (an advisory lock) and reads its
+row `for update`, so two people asking each other at once become friends instead of both waiting,
+and a request crossing a cancel never acts on a row that's gone. The primary key finds a user's
 rows as `user_a`; `friendships_user_b_idx` finds them as `user_b`. Hidden accounts keep their rows:
 moderation keeps them off boards, not out of friends.
 

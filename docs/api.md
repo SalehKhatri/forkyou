@@ -428,8 +428,14 @@ Editors have no business here, so API keys get `401`. Usernames match in any cas
 Asking again while your request waits changes nothing and isn't counted. A request is refused with
 `404` for an unknown account, `400 cannot_friend_self`, `409 already_friends`, and
 `429 friend_request_limit` once you've sent 20 that UTC day; cancelled requests still count, and
-accepting someone by asking them back doesn't. Accounts hidden from the board can be asked and
-stay in friends lists: moderation keeps them off boards, not out of friends.
+accepting someone by asking them back doesn't.
+
+These endpoints never say whether a username exists. An account whose public profile is off, or
+that staff have hidden, answers a request by name with the same `404` as an unknown one, as its
+profile does ([ADR 0012](adr/0012-public-profiles.md)). Those people can still send requests, and
+be reached through a friend link. Accept, decline and remove answer the same `404` for an unknown
+name as for someone with nothing between you. A friend whom staff later hide stays in your list:
+moderation keeps them off boards, not out of friends.
 
 ### API keys (cookie)
 

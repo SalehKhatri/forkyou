@@ -3,7 +3,7 @@ import {
   type FriendRequestResult,
   type FriendsResponse,
 } from "@forkyou/shared";
-import { and, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client.js";
 import { friendships, type User, users } from "../db/schema.js";
 import { usernameIs } from "../db/username.js";
@@ -23,15 +23,25 @@ const ordered = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y
 const lockPair = (tx: Tx, a: string, b: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`friends:${a}:${b}`}))`);
 
-/** The other person, by username in any case; 404 if there's no such account. */
-async function findOther(db: Db | Tx, me: User, username: string): Promise<User> {
+/**
+ * The other person, by username in any case, or null if there's no such account. Callers answer a
+ * null with the same 404 they give when there's nothing between you, so these endpoints never
+ * say whether a username exists.
+ */
+async function findOther(db: Db | Tx, me: User, username: string): Promise<User | null> {
   const [other] = await db.select().from(users).where(usernameIs(username)).limit(1);
-  if (!other) throw notFound("User");
-  if (other.id === me.id) {
+  if (other?.id === me.id) {
     throw new AppError(400, "cannot_friend_self", "You can't be your own friend");
   }
-  return other;
+  return other ?? null;
 }
+
+/**
+ * Whether a request by username can reach them. An account with its profile off, or hidden by
+ * staff, answers exactly like a username that doesn't exist (ADR 0012), so asking for one by name
+ * mustn't tell you it's there. Those people can still ask you, or be asked through a friend link.
+ */
+const askableByName = (u: User) => u.profilePublic && u.leaderboardHiddenAt === null;
 
 /**
  * Counts one request against today's FRIEND_REQUESTS_PER_DAY (a UTC day), or refuses with 429 once
@@ -82,7 +92,10 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
     .from(friendships)
     .innerJoin(users, eq(users.id, otherId))
     .where(or(eq(friendships.userA, me.id), eq(friendships.userB, me.id)))
-    .orderBy(desc(sql`coalesce(${friendships.acceptedAt}, ${friendships.createdAt})`));
+    .orderBy(
+      desc(sql`coalesce(${friendships.acceptedAt}, ${friendships.createdAt})`),
+      asc(users.username),
+    );
 
   const result: FriendsResponse = { friends: [], incoming: [], outgoing: [] };
   for (const r of rows) {
@@ -101,8 +114,8 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
 /**
  * Asks `username` to be your friend. If they had already asked you, this accepts theirs instead
  * (`friends`). Asking again while your request waits changes nothing and isn't counted. Refuses
- * with 404 for an unknown account, 400 for yourself, 409 if you're already friends, and 429 past
- * FRIEND_REQUESTS_PER_DAY.
+ * with 404 for an unknown account (or one whose profile is off or hidden, which looks the same),
+ * 400 for yourself, 409 if you're already friends, and 429 past FRIEND_REQUESTS_PER_DAY.
  */
 export async function sendFriendRequest(
   db: Db,
@@ -110,25 +123,32 @@ export async function sendFriendRequest(
   username: string,
   now: Date,
 ): Promise<FriendRequestResult> {
-  const other = await findOther(db, me, username);
-  const [a, b] = ordered(me.id, other.id);
   return db.transaction(async (tx) => {
+    // Looked up inside the transaction, so an account deleted meanwhile is a 404, not a failed
+    // insert.
+    const other = await findOther(tx, me, username);
+    if (!other || !askableByName(other)) throw notFound("User");
+    const [a, b] = ordered(me.id, other.id);
     await lockPair(tx, a, b);
+    // `for update`: a cancel or decline running now finishes first, and then this sees the row gone
+    // instead of acting on a request that no longer exists.
     const [existing] = await tx
       .select()
       .from(friendships)
-      .where(and(eq(friendships.userA, a), eq(friendships.userB, b)));
+      .where(and(eq(friendships.userA, a), eq(friendships.userB, b)))
+      .for("update");
 
     if (existing?.status === "accepted") {
       throw new AppError(409, "already_friends", `You're already friends with ${other.username}`);
     }
     if (existing?.requestedBy === me.id) return { status: "pending" };
     if (existing) {
-      await tx
+      const [accepted] = await tx
         .update(friendships)
         .set({ status: "accepted", acceptedAt: now })
-        .where(and(eq(friendships.userA, a), eq(friendships.userB, b)));
-      return { status: "friends" };
+        .where(and(eq(friendships.userA, a), eq(friendships.userB, b)))
+        .returning({ a: friendships.userA });
+      if (accepted) return { status: "friends" };
     }
 
     await countRequest(tx, me, now);
@@ -147,6 +167,7 @@ export async function acceptFriendRequest(
   now: Date,
 ): Promise<void> {
   const other = await findOther(db, me, username);
+  if (!other) throw notFound("Friend request");
   const [a, b] = ordered(me.id, other.id);
   const [accepted] = await db
     .update(friendships)
@@ -169,6 +190,7 @@ export async function acceptFriendRequest(
  */
 export async function deleteFriendRequest(db: Db, me: User, username: string): Promise<void> {
   const other = await findOther(db, me, username);
+  if (!other) throw notFound("Friend request");
   const [a, b] = ordered(me.id, other.id);
   const [deleted] = await db
     .delete(friendships)
@@ -182,6 +204,7 @@ export async function deleteFriendRequest(db: Db, me: User, username: string): P
 /** Ends a friendship, from either side, quietly. 404 if you aren't friends. */
 export async function removeFriend(db: Db, me: User, username: string): Promise<void> {
   const other = await findOther(db, me, username);
+  if (!other) throw notFound("Friend");
   const [a, b] = ordered(me.id, other.id);
   const [deleted] = await db
     .delete(friendships)

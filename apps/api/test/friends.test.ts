@@ -4,8 +4,9 @@ import {
   friendRequestResultSchema,
   friendsResponseSchema,
 } from "@forkyou/shared";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { createDb } from "../src/db/client.js";
 import { friendships, users } from "../src/db/schema.js";
 import {
   createUser,
@@ -41,6 +42,19 @@ async function lists(cookie: Headers) {
   };
 }
 
+/** Waits until some query in the test database is blocked on a lock, without guessing a delay. */
+async function untilSomeoneWaitsOnALock() {
+  for (let i = 0; i < 500; i++) {
+    const [row] = await db.execute<{ n: number }>(sql`
+      select count(*)::int as n from pg_stat_activity
+      where datname = current_database() and wait_event_type = 'Lock'`);
+    if ((row?.n ?? 0) > 0) return;
+  }
+  throw new Error("nothing ever waited on a lock");
+}
+
+const at = (iso: string) => makeApp(db, { now: () => new Date(iso) });
+
 const errorCode = async (res: Response) =>
   ((await res.json()) as { error: { code: string } }).error.code;
 
@@ -59,6 +73,69 @@ describe("GET /v1/friends", () => {
 
     expect((await makeApp(db).request("/v1/friends", { headers: auth })).status).toBe(401);
     expect((await makeApp(db).request("/v1/friends")).status).toBe(401);
+  });
+
+  it("lists the newest first, by when you became friends or when they asked", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const linus = await createUserWithSession(db, "linus");
+    const grace = await createUserWithSession(db, "grace");
+    await ask(linus.cookie, "ada", at("2026-11-16T09:00:00.000Z"));
+    await ask(grace.cookie, "ada", at("2026-11-16T10:00:00.000Z"));
+    await at("2026-11-16T11:00:00.000Z").request("/v1/friends/requests/linus/accept", {
+      method: "POST",
+      headers: ada.cookie,
+    });
+    await at("2026-11-16T12:00:00.000Z").request("/v1/friends/requests/grace/accept", {
+      method: "POST",
+      headers: ada.cookie,
+    });
+
+    const res = await makeApp(db).request("/v1/friends", { headers: ada.cookie });
+
+    expect(friendsResponseSchema.parse(await res.json()).friends).toEqual([
+      { username: "grace", avatarUrl: null, since: "2026-11-16T12:00:00.000Z" },
+      { username: "linus", avatarUrl: null, since: "2026-11-16T11:00:00.000Z" },
+    ]);
+  });
+
+  it("breaks a tie in time by username, so the order never changes between requests", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    await createUser(db, "linus");
+    await createUser(db, "grace");
+    await ask(ada.cookie, "linus");
+    await ask(ada.cookie, "grace");
+
+    expect((await lists(ada.cookie)).outgoing).toEqual(["grace", "linus"]);
+  });
+
+  it("says when a request was sent, and when a friendship began", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const linus = await createUserWithSession(db, "linus");
+    await createUser(db, "ken");
+    await ask(ada.cookie, "linus", at("2026-11-16T09:00:00.000Z"));
+    await ask(ada.cookie, "ken", at("2026-11-16T09:30:00.000Z"));
+    await at("2026-11-16T11:00:00.000Z").request("/v1/friends/requests/ada/accept", {
+      method: "POST",
+      headers: linus.cookie,
+    });
+
+    const res = await makeApp(db).request("/v1/friends", { headers: ada.cookie });
+
+    expect(await res.json()).toEqual({
+      friends: [{ username: "linus", avatarUrl: null, since: "2026-11-16T11:00:00.000Z" }],
+      incoming: [],
+      outgoing: [{ username: "ken", avatarUrl: null, since: "2026-11-16T09:30:00.000Z" }],
+    });
+  });
+
+  it("keeps a friend in the list after staff hide them", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const grace = await createUserWithSession(db, "grace");
+    await ask(ada.cookie, "grace");
+    await accept(grace.cookie, "ada");
+    await db.update(users).set({ leaderboardHiddenAt: NOW }).where(eq(users.id, grace.user.id));
+
+    expect((await lists(ada.cookie)).friends).toEqual(["grace"]);
   });
 
   it("lists each person with their avatar and when, friends by when you became friends", async () => {
@@ -227,13 +304,62 @@ describe("POST /v1/friends/requests", () => {
     expect(await res.json()).toEqual({ status: "friends" });
   });
 
-  it("can ask an account staff have hidden: moderation keeps it off boards, not out of friends", async () => {
+  it("answers like an unknown name for an account whose profile is off or hidden (ADR 0012)", async () => {
     const ada = await createUserWithSession(db, "ada");
+    const ken = await createUser(db, "ken");
     const grace = await createUser(db, "grace");
+    await db.update(users).set({ profilePublic: false }).where(eq(users.id, ken.id));
     await db.update(users).set({ leaderboardHiddenAt: NOW }).where(eq(users.id, grace.id));
+    const unknown = await (await ask(ada.cookie, "nobody")).json();
 
-    expect((await ask(ada.cookie, "grace")).status).toBe(201);
-    expect((await lists(ada.cookie)).outgoing).toEqual(["grace"]);
+    const off = await ask(ada.cookie, "ken");
+    const hidden = await ask(ada.cookie, "grace");
+
+    expect([off.status, hidden.status]).toEqual([404, 404]);
+    expect(await off.json()).toEqual(unknown);
+    expect(await hidden.json()).toEqual(unknown);
+    expect(await db.select().from(friendships)).toEqual([]);
+  });
+
+  it("still lets someone whose profile is off ask others, and you accept them", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const ken = await createUserWithSession(db, "ken");
+    await db.update(users).set({ profilePublic: false }).where(eq(users.id, ken.user.id));
+
+    expect((await ask(ken.cookie, "ada")).status).toBe(201);
+    expect((await accept(ada.cookie, "ken")).status).toBe(204);
+    expect((await lists(ada.cookie)).friends).toEqual(["ken"]);
+  });
+
+  it("asks afresh, and never reports friends, when they cancel theirs at the same moment", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const linus = await createUserWithSession(db, "linus");
+    await ask(ada.cookie, "linus");
+    const url = process.env.TEST_DATABASE_URL as string;
+    const other = createDb(url);
+    let release = () => {};
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    let cancelled = false;
+    // ada's cancel, held open until linus's request is waiting on it.
+    const cancelling = other.db.transaction(async (tx) => {
+      await tx.delete(friendships);
+      cancelled = true;
+      await gate;
+    });
+    while (!cancelled) await new Promise((r) => setImmediate(r));
+
+    const asking = ask(linus.cookie, "ada");
+    await untilSomeoneWaitsOnALock();
+    release();
+    await cancelling;
+    const res = await asking;
+    await other.close();
+
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ status: "pending" });
+    expect(await lists(linus.cookie)).toEqual({ friends: [], incoming: [], outgoing: ["ada"] });
   });
 });
 
@@ -335,6 +461,36 @@ describe("DELETE /v1/friends/:username", () => {
 
     expect((await unfriend(ada.cookie, "linus")).status).toBe(404);
     expect((await lists(ada.cookie)).outgoing).toEqual(["linus"]);
+  });
+});
+
+describe("every friends endpoint", () => {
+  it("needs a browser session: an API key gets 401 on accept, decline and remove", async () => {
+    const { auth } = await createUserWithKey(db, "ada");
+    await createUser(db, "linus");
+
+    expect((await accept(auth, "linus")).status).toBe(401);
+    expect((await dropRequest(auth, "linus")).status).toBe(401);
+    expect((await unfriend(auth, "linus")).status).toBe(401);
+  });
+
+  it("answers the same 404 for an unknown name and for someone with nothing between you", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    await createUser(db, "linus");
+
+    const acceptUnknown = await accept(ada.cookie, "nobody");
+    const acceptNothing = await accept(ada.cookie, "linus");
+    const dropUnknown = await dropRequest(ada.cookie, "nobody");
+    const dropNothing = await dropRequest(ada.cookie, "linus");
+    const removeUnknown = await unfriend(ada.cookie, "nobody");
+    const removeNothing = await unfriend(ada.cookie, "linus");
+
+    expect(acceptUnknown.status).toBe(404);
+    expect(await acceptNothing.json()).toEqual(await acceptUnknown.json());
+    expect(dropUnknown.status).toBe(404);
+    expect(await dropNothing.json()).toEqual(await dropUnknown.json());
+    expect(removeUnknown.status).toBe(404);
+    expect(await removeNothing.json()).toEqual(await removeUnknown.json());
   });
 });
 
