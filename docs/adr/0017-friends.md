@@ -57,6 +57,40 @@ Both events show on the site, and nowhere else for now:
   friend request"), and the new friend on your friends board. Each accepted request is marked seen
   once it's shown, so the line appears once.
 
+**Both arrive live, within a second, while ForkYou is open: Server-Sent Events woken by Postgres
+`LISTEN/NOTIFY`.**
+
+- The web opens one stream (`GET /v1/me/events`, cookie only) while the tab is visible, and closes
+  it when the tab is hidden. When the tab comes back, one count query catches up anything missed
+  while it was closed.
+- Sending or accepting a request runs `NOTIFY` in the same transaction. Each API server holds one
+  listening Postgres connection and passes the event to that user's open streams. Several API
+  servers work without a message broker, so ADR 0003 holds.
+- An open stream is an idle connection: memory, no CPU and no database work until something
+  happens. The session is checked once, when it opens. A short comment every ~25 s keeps proxies
+  from closing it. If a proxy closes it anyway, the browser reconnects by itself and catches up, so
+  the worst case is a reconnect every 30–60 s per tab, with events still delivered at once.
+- Events are small and carry no private data: what happened and who (a username), never anything a
+  public profile doesn't hold.
+- **To check before launch:** browsers reach the API only through the web's `/api` rewrite on
+  Vercel. If that rewrite buffers the stream instead of passing each event on, the fallback is a
+  poll while the tab is visible, slower and less live, until the stream can bypass it. Test it as
+  soon as the API has a host (#63), and measure open streams, memory per stream and delivery time
+  with the load-test data (`docs/performance.md`).
+
+Considered and left out:
+
+- **Polling every few seconds:** its cost grows with open tabs, not with requests. At 1,000 open
+  tabs a 5-second poll is about 200 requests and 400 queries a second, nearly twice the busiest load
+  test so far, and almost every answer is "nothing new".
+- **WebSockets:** about the same cost as SSE, but Vercel's rewrite can't carry them and the session
+  cookie lives on the web's domain, so the browser would need a direct connection to the API, a CORS
+  exception (AGENTS.md: no CORS) and a separate token. Notifications only flow one way, so SSE is
+  enough.
+
+The same stream can later carry other live events (a friend starting to code, someone passing you)
+without a new transport.
+
 ForkYou keeps no email address today, and the landing page promises it never sees your GitHub email.
 Email notifications would change that, so they're a separate, opt-in decision with their own ADR,
 not part of this one.
@@ -108,7 +142,8 @@ heatmap, lines changed, editors, the name or email from GitHub, and anything abo
   - send a request by username or by friend link; accept, decline or cancel one;
   - remove a friend; block and unblock;
   - make, replace or turn off your friend link;
-  - `GET /v1/leaderboard/friends?range=` for the friends board.
+  - `GET /v1/leaderboard/friends?range=` for the friends board;
+  - `GET /v1/me/events`, the live stream (see Notifications).
 
   `GET /v1/users/:username` stays public and cached. A friend's view of a switched-off profile is
   answered only when the request carries the friend's session, and it's never stored in the shared
@@ -137,6 +172,9 @@ heatmap, lines changed, editors, the name or email from GitHub, and anything abo
   same rollup the board uses (ADR 0006). With no cap, someone with thousands of friends makes it a
   bigger query; measure it with the load-test data before launch (`docs/performance.md`), and add a
   cap or a cache only if that shows a need (ADR 0003).
+- **Live updates add long-lived connections** to the API for the first time. They need the API's
+  host and proxies to allow them (#63), a measurement before launch, and an upper bound on open
+  streams per user so one account can't hold thousands open.
 - **Spam is the main risk** of having no cap. The daily limit, quiet declines and blocks are the
   answer for now; if they aren't enough, staff tooling for it needs its own decision.
 - **Movement on the friends board** ("You passed ada") can reuse ADR 0016's recomputed ranks later;
