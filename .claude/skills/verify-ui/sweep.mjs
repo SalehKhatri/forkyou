@@ -10,7 +10,9 @@
  * Options (all optional): --base http://localhost:3000, --pages / (comma-separated),
  * --widths 360,390,768,1280, --themes light,dark, --out <dir> (default: a temp folder),
  * --session-file <file holding an fy_session token> (or FY_SESSION in the environment),
- * --reduced-motion reduce (pages see prefers-reduced-motion: reduce).
+ * --reduced-motion reduce (pages see prefers-reduced-motion: reduce),
+ * --select <css selector> (screenshot only the first visible match, not the whole page),
+ * --css <file> (inject this stylesheet after load: try a fix live, then compare with a run without).
  * Chrome comes from CHROME_PATH or the usual install locations. No dependencies: it speaks the
  * DevTools protocol over Node's built-in WebSocket (Node 22+).
  */
@@ -27,6 +29,8 @@ const pages = (args.pages ?? "/").split(",");
 const widths = (args.widths ?? "360,390,768,1280").split(",").map(Number);
 const themes = (args.themes ?? "light,dark").split(",");
 const reducedMotion = args["reduced-motion"] === "reduce";
+const select = args.select;
+const injectCss = args.css ? readFileSync(args.css, "utf8") : null;
 const out = args.out ?? mkdtempSync(join(tmpdir(), "forkyou-verify-ui-"));
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: a developer tool, not part of the app's env
 const sessionFromEnv = process.env.FY_SESSION ?? "";
@@ -317,6 +321,15 @@ try {
           report.push({ path, theme, width, errors: [`page didn't load: ${failed}`] });
           continue;
         }
+        if (injectCss)
+          await send(
+            "Runtime.evaluate",
+            {
+              expression: `document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ${JSON.stringify(injectCss)} })); new Promise((r) => requestAnimationFrame(() => r()))`,
+              awaitPromise: true,
+            },
+            sessionId,
+          );
         const { result } = await send(
           "Runtime.evaluate",
           { expression: `(${inspectPage})()`, returnByValue: true },
@@ -338,20 +351,40 @@ try {
         await send("Runtime.evaluate", { expression: "window.scrollTo(0, 0)" }, sessionId);
         result.value.sidewaysScroll = swiped.result.value;
         const { contentSize } = await send("Page.getLayoutMetrics", {}, sessionId);
-        const height = Math.min(Math.ceil(contentSize.height), 12_000);
+        let clip = { x: 0, y: 0, width, height: Math.min(Math.ceil(contentSize.height), 12_000) };
+        if (select) {
+          // The first match that's actually drawn, in page coordinates, with a little margin.
+          const found = await send(
+            "Runtime.evaluate",
+            {
+              expression: `(() => {
+                const el = [...document.querySelectorAll(${JSON.stringify(select)})]
+                  .find((e) => e.getClientRects().length > 0);
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height };
+              })()`,
+              returnByValue: true,
+            },
+            sessionId,
+          );
+          const box = found.result.value;
+          if (!box) events.push(`nothing visible matches --select ${select}`);
+          else
+            clip = {
+              x: Math.max(0, box.x - 8),
+              y: Math.max(0, box.y - 8),
+              width: Math.min(width, box.width + 16),
+              height: box.height + 16,
+            };
+        }
         const shot = await send(
           "Page.captureScreenshot",
-          {
-            format: "png",
-            captureBeyondViewport: true,
-            clip: { x: 0, y: 0, width, height, scale: 1 },
-          },
+          { format: "png", captureBeyondViewport: true, clip: { ...clip, scale: 1 } },
           sessionId,
         );
-        const file = join(
-          out,
-          `${path.replace(/[^\w]+/g, "_").replace(/^_|_$/g, "") || "home"}-${theme}-${width}.png`,
-        );
+        const name = path.replace(/[^\w]+/g, "_").replace(/^_|_$/g, "") || "home";
+        const file = join(out, `${name}-${theme}-${width}${injectCss ? "-css" : ""}.png`);
         writeFileSync(file, Buffer.from(shot.data, "base64"));
         report.push({ path, theme, width, screenshot: file, errors: events, ...result.value });
       }

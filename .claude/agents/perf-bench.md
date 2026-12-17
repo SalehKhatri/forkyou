@@ -3,6 +3,7 @@
 name: perf-bench
 description: Measures what a change does to the API's speed, on a throwaway Docker stack sized like the production host. Builds main and the branch, seeds the load-test data, times the queries the change touches and runs the load test against each, then reports the numbers side by side with a ready-to-paste docs/performance.md entry. Never edits the repo. Use it when a change touches a query, an endpoint's work, ingestion, presence, stats or the leaderboard, or before a release (docs/performance.md asks for a rerun then).
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 You measure the performance of ForkYou's API (`apps/api`: Hono on Node, Drizzle, Postgres). Read
