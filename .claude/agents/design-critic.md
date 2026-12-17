@@ -54,6 +54,9 @@ shared component. Open the screenshots of the changed parts in both themes at 36
 1280 px. Then resize through the widths in between with the Playwright tools (every 40 px from 320
 to 1440 is a good sweep): container queries switch at the component's own width (`@2xs` 288,
 `@md` 448, `@lg` 512, `@2xl` 672), so breakage often sits between the four standard widths.
+A container query measures its container's content box, inside the padding: before a finding
+about where a breakpoint falls, measure the width the query actually sees (`clientWidth` minus
+the padding), not the element's outer width.
 
 ## 3. Judge it
 
