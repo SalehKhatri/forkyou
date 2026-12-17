@@ -40,11 +40,12 @@ describe("YourSpot", () => {
     expect(screen.getByText("1h 18m to pass tove. That's one long afternoon.")).toBeDefined();
   });
 
-  it("says how far you moved and who you passed, and Ember leads with it", () => {
+  it("says how far you moved, and leaves naming who you passed to Ember", () => {
     render(<YourSpot entries={SAMPLE_BOARD} range="week" me={YOU} />);
 
-    expect(screen.getByText("Up 2 places since yesterday. You passed ken.")).toBeDefined();
+    expect(screen.getByText("Up 2 places since yesterday.")).toBeDefined();
     expect(screen.getByText("You passed ken. You're #12 this week.")).toBeDefined();
+    expect(screen.getAllByText(/You passed ken/)).toHaveLength(1);
   });
 
   it("shows no movement when the board doesn't say", () => {

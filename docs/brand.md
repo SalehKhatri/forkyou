@@ -127,18 +127,18 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   wraps: its column fits a month's "123h 45m", and its LED digits grow with the row.
 - **Movement sits after the name**, with the online dot, Ember's flame and Night's moon, never in
   the rank column ([ADR 0016](adr/0016-rank-history.md)): an amber arrow and the places going up
-  ("▲2"), a muted one going down ("▼1", never red: dropping a place isn't failing), a small amber
-  "NEW" pill for someone with no time back then, and nothing when unchanged. The digits are the
-  pixel font, the arrow the one on the landing hero's "You passed linus" sticker, and a styled row
-  draws it in its own rank colour. On a board under 512 px the name needs the room, so it drops to
-  the line under the name, beside the title. Screen readers hear "Up 2 places since yesterday".
+  ("▲2"), a muted one going down ("▼1", never red: dropping a place isn't failing), an amber
+  "NEW" for someone with no time back then, and nothing when unchanged. All three are the pixel
+  font at its 14 px floor, so they read as one mark; the arrow is the one on the landing hero's
+  "You passed linus" sticker, and a styled row draws the mark in its own rank colour. On a board
+  under 512 px the name needs the room, so it drops to the line under the name, beside the title. Screen readers hear "Up 2 places since yesterday".
   The 24-hour board compares with an hour ago, the others with yesterday. ADR 0016 sketched it
   "next to the rank" and amber on every row; in design review, marks under the rank or medal
   cluttered the rank column and amber vanished on the Gold row, so it moved here and styled rows
   use their own colour. ADR 0016 left the exact drawing to this file.
-- **Passing someone is named only on the board**: your spot says "Up 1 place since yesterday. You
-  passed demo." and Ember leads with "You passed demo. You're #2 this week." The profile's tile
-  says only "Up 1 place since yesterday."
+- **Passing someone is named only on the board**, once: your spot says "Up 1 place since
+  yesterday." and Ember, right beside it, leads with "You passed demo. You're #2 this week." The
+  profile's tile says only "Up 1 place since yesterday."
 
 The board is `Board` and `BoardRow` in `apps/web/src/components/board/`; the goals and Ember's lines
 are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up people in
