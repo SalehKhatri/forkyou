@@ -53,15 +53,26 @@ messages, git history) can be read, forked and archived by anyone.
    changed interactions driven by hand. Shared components are all on `/dev/ui`. Its
    `next build` and a running `pnpm dev` both write `apps/web/.next`, so stop the dev server first.
    Before pushing, run `pnpm lint:ci` too: it also checks formatting, Markdown included.
+   - **UI changes:** before showing a draft to the user, run the `design-critic` agent
+     (`.claude/agents/design-critic.md`). It checks the change against `docs/brand.md`, `/dev/ui`
+     and the pages already built, at every width, with the keyboard, under reduced motion. Pass it
+     the design to match if there is one.
+   - **Changes to queries, ingestion, presence, stats or the leaderboard:** measure them with the
+     `perf-bench` agent (`.claude/agents/perf-bench.md`), which compares `main` with the branch on
+     the load-test stack and drafts the `docs/performance.md` entry.
 6. **Review.** Before opening a PR for anything beyond a small fix, run the `reviewer` agent
    (`.claude/agents/reviewer.md`) on the branch. It hasn't seen your reasoning, hunts for bugs,
-   runs the code and the UI, and judges quality against these rules. Its report comes back to the
-   agent that ran it, not to the user, so:
-   - show the user the full report, then what was done about each finding;
-   - add a **Review** section to the PR description: the verdict, and each finding with its
-     outcome (fixed, or why not). It's public, so leave out private details, and describe a
+   runs the code and the UI, and judges quality against these rules. Then run the `ship-check`
+   skill (`.claude/skills/ship-check/`), the last pass: CI's checks, stale docs, tests, the
+   reviews above, and the PR description. Agents' reports come back to the agent that ran them,
+   not to the user, so:
+   - show the user each full report, then what was done about each finding;
+   - add a **Review** section to the PR description: each agent's verdict, and each finding with
+     its outcome (fixed, or why not). It's public, so leave out private details, and describe a
      security problem only once it's fixed.
-7. **Report honestly.** Say what you ran and what happened. If something failed, was skipped or
+7. **After merging,** run the `track` skill (`.claude/skills/track/`): it closes the issues the
+   PR finished, ticks them on the launch plan (#67) and says what's next.
+8. **Report honestly.** Say what you ran and what happened. If something failed, was skipped or
    couldn't be verified (e.g. Postgres or Docker not running), say so plainly. Never claim "tests
    pass" without running them.
 

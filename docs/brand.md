@@ -104,6 +104,24 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   `<>` icon. Use `LanguageLogo` and `LanguageLogos` from `@/components/ui`; the names and logos
   live in `apps/web/src/lib/languages.ts`.
 
+## Pages
+
+What the page designs settled, for anything new:
+
+- **Specific, not generic.** If a section would look the same on any other product's site (a row
+  of three look-alike icon cards, plain text cards, an eyebrow, heading and three cards in every
+  section), it isn't ForkYou yet. Use the playful layer (stickers, LED panels, Ember) where it
+  earns its place, and a plain, dense form (a real table) for facts. Don't overdo it either.
+- **Show, don't explain.** A preview shows the result itself, live: the chip with its dot and
+  language logo, changing as the switches change, not a sentence describing what would happen.
+- **Say each thing once.** A section doesn't repeat what the one next to it already shows.
+- **Nothing is "soon".** ForkYou launches when every feature is built, so pages show features as
+  they'll be, never a "coming soon" placeholder.
+- **Inspired, never copied.** Take principles from other products, never their fonts, motifs or
+  exact motion.
+- **Made for every width.** Phones get a layout designed for them, not a shrunken desktop. Tap
+  targets are at least 44 px; names and numbers keep their room at every width.
+
 ## The board
 
 - **One list, no podium.** Every rank is a row, so the top three still show their row style and
@@ -368,7 +386,8 @@ when you earn it. Buttons lift a pixel on hover and press on click; linked cards
 grow a little under the pointer. Keep it under a second, never fade content in on scroll, and turn it
 all off under `prefers-reduced-motion`. The exceptions are slow ambient loops (Ember breathing, the
 live ticker, floating hero stickers, today's flickering streak flame, the gentle pulse of a loading
-`Skeleton`); they stop under reduced motion too.
+`Skeleton`); they stop under reduced motion too. Animate `transform`, `opacity` and colour, never
+width, height or margin, which make the page jump.
 
 The landing hero's stickers are spread over its free space, on both sides, in one fixed
 arrangement that everyone sees, at different sizes, never straight and leaning the other way from

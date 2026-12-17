@@ -2,7 +2,8 @@
 
 Checks how the API copes with realistic traffic and data volume. Results and the current
 conclusions are in [docs/performance.md](../../../../docs/performance.md); rerun this before a
-release that touches ingestion, presence, stats or the leaderboard.
+release that touches ingestion, presence, stats or the leaderboard. AI agents can run the whole
+comparison of `main` and a branch with the `perf-bench` agent (`.claude/agents/perf-bench.md`).
 
 - `seed.sql` creates 2,000 users with API keys (`fy_load_1` … `fy_load_2000`) and 30 days of
   sessions, about 2.4 million rows.

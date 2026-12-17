@@ -8,9 +8,9 @@
 
 ## Review
 
-<!-- The reviewer agent's verdict, and each finding with its outcome: fixed, or why not
-(CLAUDE.md → Workflow step 6). Leave out private details and unfixed security problems.
-Small fixes can write "Not reviewed: small fix". -->
+<!-- Each review agent's verdict (reviewer, and design-critic or perf-bench when they ran), and
+each finding with its outcome: fixed, or why not (CLAUDE.md → Workflow step 6).
+Leave out private details and unfixed security problems. Small fixes can write "Not reviewed: small fix". -->
 
 ## Checklist
 

@@ -9,7 +9,8 @@
  *
  * Options (all optional): --base http://localhost:3000, --pages / (comma-separated),
  * --widths 360,390,768,1280, --themes light,dark, --out <dir> (default: a temp folder),
- * --session-file <file holding an fy_session token> (or FY_SESSION in the environment).
+ * --session-file <file holding an fy_session token> (or FY_SESSION in the environment),
+ * --reduced-motion reduce (pages see prefers-reduced-motion: reduce).
  * Chrome comes from CHROME_PATH or the usual install locations. No dependencies: it speaks the
  * DevTools protocol over Node's built-in WebSocket (Node 22+).
  */
@@ -25,6 +26,7 @@ const base = new URL(args.base ?? "http://localhost:3000");
 const pages = (args.pages ?? "/").split(",");
 const widths = (args.widths ?? "360,390,768,1280").split(",").map(Number);
 const themes = (args.themes ?? "light,dark").split(",");
+const reducedMotion = args["reduced-motion"] === "reduce";
 const out = args.out ?? mkdtempSync(join(tmpdir(), "forkyou-verify-ui-"));
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: a developer tool, not part of the app's env
 const sessionFromEnv = process.env.FY_SESSION ?? "";
@@ -284,6 +286,12 @@ try {
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
     for (const domain of ["Page", "Runtime", "Network"])
       await send(`${domain}.enable`, {}, sessionId);
+    if (reducedMotion)
+      await send(
+        "Emulation.setEmulatedMedia",
+        { features: [{ name: "prefers-reduced-motion", value: "reduce" }] },
+        sessionId,
+      );
     const cookie = { domain: base.hostname, path: "/" };
     await send("Network.setCookie", { ...cookie, name: "fy_theme", value: theme }, sessionId);
     if (session)

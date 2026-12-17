@@ -42,7 +42,8 @@ node .claude/skills/verify-ui/sweep.mjs --pages '/,/leaderboard?range=week' --se
 ```
 
 Quote `--pages` (zsh expands `?`). Defaults: both themes, widths 360, 390, 768 and 1280, and
-screenshots plus `report.json` in a new temp folder (`--out <dir>` to choose one). Add every page
+screenshots plus `report.json` in a new temp folder (`--out <dir>` to choose one). Add
+`--reduced-motion reduce` to see the pages as someone with reduced motion turned on does. Add every page
 that renders a changed component, and `/dev/ui`, which shows each shared component in both themes.
 
 Read the output:

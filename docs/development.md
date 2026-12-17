@@ -158,7 +158,8 @@ node .claude/skills/verify-ui/sweep.mjs --pages '/,/leaderboard' --session-file 
 
 `db:seed` prints a session token for `demo`. `.claude/skills/verify-ui/SKILL.md` is the full
 checklist, including driving dialogs and forms by hand; AI agents follow it as the `verify-ui`
-skill, and the `reviewer` agent (`.claude/agents/reviewer.md`) uses it when it reviews a change.
+skill, and the `reviewer` and `design-critic` agents (`.claude/agents/`) use it when they review
+a change.
 
 Driving dialogs and forms needs the [Playwright MCP server](https://github.com/microsoft/playwright-mcp)
 (Apache-2.0) in your Claude Code. It isn't a project dependency; add it once for all your projects,
