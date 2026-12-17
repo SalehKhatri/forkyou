@@ -15,6 +15,9 @@ messages, git history) can be read, forked and archived by anyone.
   or `.env` contents in code, tests, docs, logs or commit messages. Use placeholders
   (`fy_example`, `postgres://localhost:5432/forkyou_v2`). If you find a committed secret, stop and
   tell the user: it must be rotated, and removing it from history isn't enough.
+- **The commit hooks enforce part of this.** `pnpm install` turns on `.githooks/`, which blocks
+  commits that add a secret or a private detail (`scripts/check-private.mjs`; docs/development.md
+  → Commit hooks). Never skip them with `--no-verify`.
 - **No real people's data.** Fixtures and examples use made-up users (`ada`, `linus`, `demo`). No
   real emails, GitHub ids of real accounts, production rows or screenshots with user data.
 - **No private context.** Don't mention internal hosts, private dashboards, personal emails or
@@ -44,12 +47,21 @@ messages, git history) can be read, forked and archived by anyone.
    test stays as a regression guard.
 4. **Small, focused changes.** One concern per change. No drive-by refactors, reformatting or
    renames mixed into a feature or fix. Suggest them separately.
-5. **Verify.** Run `pnpm check` (lint, typecheck, test, build). For UI changes, also run the app
-   (`pnpm dev`, seeded with `pnpm --filter @forkyou/api db:seed`) and look at the page, in both
-   themes; shared components are all on `/dev/ui`. Its
+5. **Verify.** Run `pnpm check` (lint, typecheck, tests, build). For UI changes, also run the app
+   (`pnpm dev`, seeded with `pnpm --filter @forkyou/api db:seed`) and look at the page with the
+   `verify-ui` skill (`.claude/skills/verify-ui/`): both themes, phone to desktop widths, and the
+   changed interactions driven by hand. Shared components are all on `/dev/ui`. Its
    `next build` and a running `pnpm dev` both write `apps/web/.next`, so stop the dev server first.
    Before pushing, run `pnpm lint:ci` too: it also checks formatting, Markdown included.
-6. **Report honestly.** Say what you ran and what happened. If something failed, was skipped or
+6. **Review.** Before opening a PR for anything beyond a small fix, run the `reviewer` agent
+   (`.claude/agents/reviewer.md`) on the branch. It hasn't seen your reasoning, hunts for bugs,
+   runs the code and the UI, and judges quality against these rules. Its report comes back to the
+   agent that ran it, not to the user, so:
+   - show the user the full report, then what was done about each finding;
+   - add a **Review** section to the PR description: the verdict, and each finding with its
+     outcome (fixed, or why not). It's public, so leave out private details, and describe a
+     security problem only once it's fixed.
+7. **Report honestly.** Say what you ran and what happened. If something failed, was skipped or
    couldn't be verified (e.g. Postgres or Docker not running), say so plainly. Never claim "tests
    pass" without running them.
 
@@ -114,8 +126,8 @@ Writing style:
 
 ## CI/CD
 
-- **CI must stay green.** `.github/workflows/ci.yml` runs `lint:ci`, build, typecheck and tests
-  against Postgres, packages the VS Code extension and checks the `.vsix`, and builds the API's
+- **CI must stay green.** `.github/workflows/ci.yml` runs `lint:ci`, build, typecheck, tests
+  against Postgres and the repo scripts' tests, packages the VS Code extension and checks the `.vsix`, and builds the API's
   Docker image. Anything that passes locally but fails in CI is
   a bug to fix, not to bypass.
 - **Never bypass checks:** no `--no-verify`, no disabling a job or test to get a merge through, no
