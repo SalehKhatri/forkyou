@@ -42,9 +42,13 @@ async function lists(cookie: Headers) {
   };
 }
 
-/** Waits until some query in the test database is blocked on a lock, without guessing a delay. */
+/**
+ * Waits until some query in the test database is blocked on a lock, by asking Postgres rather than
+ * guessing a delay. Gives up after 10 s, so a broken test fails instead of hanging.
+ */
 async function untilSomeoneWaitsOnALock() {
-  for (let i = 0; i < 500; i++) {
+  const giveUpAt = Date.now() + 10_000;
+  while (Date.now() < giveUpAt) {
     const [row] = await db.execute<{ n: number }>(sql`
       select count(*)::int as n from pg_stat_activity
       where datname = current_database() and wait_event_type = 'Lock'`);
@@ -321,6 +325,19 @@ describe("POST /v1/friends/requests", () => {
     expect(await db.select().from(friendships)).toEqual([]);
   });
 
+  it("accepts someone whose profile is off when you ask them back, since they asked you", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const ken = await createUserWithSession(db, "ken");
+    await db.update(users).set({ profilePublic: false }).where(eq(users.id, ken.user.id));
+    await ask(ken.cookie, "ada");
+
+    const res = await ask(ada.cookie, "ken");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: "friends" });
+    expect((await lists(ada.cookie)).friends).toEqual(["ken"]);
+  });
+
   it("still lets someone whose profile is off ask others, and you accept them", async () => {
     const ada = await createUserWithSession(db, "ada");
     const ken = await createUserWithSession(db, "ken");
@@ -351,11 +368,15 @@ describe("POST /v1/friends/requests", () => {
     while (!cancelled) await new Promise((r) => setImmediate(r));
 
     const asking = ask(linus.cookie, "ada");
-    await untilSomeoneWaitsOnALock();
-    release();
-    await cancelling;
+    try {
+      await untilSomeoneWaitsOnALock();
+    } finally {
+      // Always let the cancel finish, so a failure here can't leave a lock that stalls later tests.
+      release();
+      await cancelling;
+      await other.close();
+    }
     const res = await asking;
-    await other.close();
 
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ status: "pending" });

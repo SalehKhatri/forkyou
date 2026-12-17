@@ -127,7 +127,7 @@ export async function sendFriendRequest(
     // Looked up inside the transaction, so an account deleted meanwhile is a 404, not a failed
     // insert.
     const other = await findOther(tx, me, username);
-    if (!other || !askableByName(other)) throw notFound("User");
+    if (!other) throw notFound("User");
     const [a, b] = ordered(me.id, other.id);
     await lockPair(tx, a, b);
     // `for update`: a cancel or decline running now finishes first, and then this sees the row gone
@@ -137,6 +137,9 @@ export async function sendFriendRequest(
       .from(friendships)
       .where(and(eq(friendships.userA, a), eq(friendships.userB, b)))
       .for("update");
+    // With nothing between you yet, someone whose profile is off or hidden looks like an unknown
+    // name. Once they've asked you, their name is already in your list, so asking back works.
+    if (!existing && !askableByName(other)) throw notFound("User");
 
     if (existing?.status === "accepted") {
       throw new AppError(409, "already_friends", `You're already friends with ${other.username}`);
@@ -148,6 +151,8 @@ export async function sendFriendRequest(
         .set({ status: "accepted", acceptedAt: now })
         .where(and(eq(friendships.userA, a), eq(friendships.userB, b)))
         .returning({ a: friendships.userA });
+      // The row is locked above, so this always accepts; the check only guards against a future
+      // change to how the row is read.
       if (accepted) return { status: "friends" };
     }
 

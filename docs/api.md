@@ -432,8 +432,9 @@ accepting someone by asking them back doesn't.
 
 These endpoints never say whether a username exists. An account whose public profile is off, or
 that staff have hidden, answers a request by name with the same `404` as an unknown one, as its
-profile does ([ADR 0012](adr/0012-public-profiles.md)). Those people can still send requests, and
-be reached through a friend link. Accept, decline and remove answer the same `404` for an unknown
+profile does ([ADR 0012](adr/0012-public-profiles.md)), unless they've already asked you: then
+asking back accepts as usual. Those people can still send requests, and be reached through a
+friend link. Accept, decline and remove answer the same `404` for an unknown
 name as for someone with nothing between you. A friend whom staff later hide stays in your list:
 moderation keeps them off boards, not out of friends.
 
