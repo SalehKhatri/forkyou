@@ -1,6 +1,6 @@
 import { BADGE_IDS, BADGES, type BadgeId, type MeBadgesResponse } from "@forkyou/shared";
 import { describe, expect, it } from "vitest";
-import { badgeArt, earnedMessage, nextBadge, shelf, tierName } from "./badges";
+import { badgeArt, earnedMessage, earnedShelf, nextBadge, shelf, tierName } from "./badges";
 
 const AT = "2026-11-16T12:00:00.000Z";
 
@@ -143,5 +143,27 @@ describe("earnedMessage", () => {
       ]),
     ).toBe("You earned Night owl II and 1 more!");
     expect(earnedMessage([])).toBeNull();
+  });
+});
+
+describe("earnedShelf", () => {
+  it("shows only earned badges, each at its tier with what it was for", () => {
+    const items = earnedShelf([
+      { badge: "kindling", tier: 1 },
+      { badge: "night-owl", tier: 2 },
+      { badge: "anniversary", tier: 2 },
+    ]);
+
+    expect(items.map((b) => [b.name, b.status, b.src])).toEqual([
+      ["Kindling", "7 days", "/brand/badge-kindling.svg"],
+      ["Night owl II", "25 nights", "/brand/badge-night-owl-2.svg"],
+      ["Anniversary, year 2", "Year 2", "/brand/badge-anniversary.svg"],
+    ]);
+    expect(items[2]?.yearTag).toBe("2Y");
+    expect(items[0]?.label).toBe("Kindling, earned: 7 days");
+  });
+
+  it("leaves out anything not earned, so there's never any progress on it", () => {
+    expect(earnedShelf([{ badge: "bonfire", tier: 0 }])).toEqual([]);
   });
 });

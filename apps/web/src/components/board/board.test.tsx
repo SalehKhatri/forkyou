@@ -127,6 +127,26 @@ describe("Board", () => {
     expect(screen.queryByText(/since yesterday/)).toBeNull();
   });
 
+  it("links the row of someone with a public profile to it, as one link named for them", () => {
+    const ada = { ...(SAMPLE_BOARD[0] as LeaderboardEntry), hasProfile: true };
+    const grace = { ...(SAMPLE_BOARD[1] as LeaderboardEntry), hasProfile: false };
+    render(<Board entries={[ada, grace]} label="Leaderboard" />);
+    const [first, second] = screen.getAllByRole("listitem") as HTMLElement[];
+
+    const links = within(first as HTMLElement).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.textContent).toBe(ada.username);
+    expect(links[0]?.getAttribute("href")).toBe(`/u/${ada.username}`);
+    expect(within(second as HTMLElement).queryByRole("link")).toBeNull();
+  });
+
+  it("doesn't link a row when the server doesn't say there's a profile", () => {
+    const { hasProfile: _, ...old } = { ...(SAMPLE_BOARD[0] as LeaderboardEntry) };
+    render(<Board entries={[old]} label="Leaderboard" />);
+
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("says so when the board is empty", () => {
     render(<Board entries={[]} label="Leaderboard" />);
 
