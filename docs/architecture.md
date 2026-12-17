@@ -89,6 +89,14 @@ sessions can't both pass the overlap check.
   A crashed editor times out on its own.
 - Users can hide their presence or the language shown with it (`/settings`).
 
+### Friends
+
+- Friendships are mutual ([ADR 0017](adr/0017-friends.md)): one person sends a request, the other
+  accepts. Each pair is one `friendships` row; sending takes an advisory lock on the pair, so two
+  people asking each other at once become friends rather than both waiting.
+- Only the web app can read or change friends (`/v1/friends…`, cookie only), and sending is limited
+  per UTC day (`FRIEND_REQUESTS_PER_DAY`), the one guard against spam since there's no cap on friends.
+
 ### Reads
 
 - **Stats** (`/v1/me/stats`): aggregated on request from `coding_sessions` for the signed-in user,

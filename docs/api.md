@@ -32,12 +32,15 @@ Every non-2xx response has this shape:
 | ------ | ----------------------- | -------------------------------------------------------- |
 | 400    | `invalid_request`       | Body or query failed validation. `message` says where.   |
 | 400    | `confirmation_mismatch` | `DELETE /v1/me`: the typed username didn't match         |
+| 400    | `cannot_friend_self`    | A friend request to yourself                             |
 | 401    | `unauthorized`          | Missing, unknown or revoked credentials                  |
 | 403    | `forbidden`             | Staff endpoint, and your role doesn't allow it           |
 | 403    | `outranked`             | Staff action on yourself or on equal or higher staff     |
 | 404    | `not_found`             | Unknown route or resource (including another user's key) |
+| 409    | `already_friends`       | A friend request to someone who's already your friend    |
 | 410    | `extension_outdated`    | A ForkYou 1.x endpoint. The client must update.          |
 | 413    | `payload_too_large`     | Body too large (sessions: 512 KB)                        |
+| 429    | `friend_request_limit`  | Today's friend requests are used up (see Limits)         |
 | 503    | `oauth_unconfigured`    | GitHub login isn't configured on this server             |
 | 500    | `internal`              | Bug. Logged with a request id.                           |
 
@@ -51,6 +54,7 @@ Every non-2xx response has this shape:
 | Clock skew tolerated            | 60 s                                                    |
 | Lines added/removed per session | ≤ 100,000                                               |
 | Presence heartbeat              | every 60 s; online window 150 s                         |
+| Friend requests sent            | 20 per UTC day (`FRIEND_REQUESTS_PER_DAY`)              |
 
 ## Endpoints
 
@@ -395,15 +399,44 @@ Everything ForkYou stores about you, as a JSON file download
   "apiKeys": [{ "id": "…", "name": "Laptop", "prefix": "fy_ab12", "revokedAt": null, "…": "…" }],
   "sessions": [
     { "id": "…", "startedAt": "…", "durationSeconds": 420, "language": "rust", "…": "…" }
-  ]
+  ],
+  "friends": [{ "username": "linus", "status": "friends", "since": "…" }]
 }
 ```
 
 `user` is the `/v1/me` response plus `githubId`, the rest of the latest presence and the time zone
 saved for badges and the public streak (`null` until a stats request sent one). `badges` lists every
 tier you've earned, oldest first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
-shown on the dashboard (ADR 0008). Never included: API key and login token hashes. Shape:
+shown on the dashboard (ADR 0008). `friends` lists your friends and the requests on either side
+(`friends`, `incoming`, `outgoing`) with when ([ADR 0017](adr/0017-friends.md)); it was added
+later, so treat a missing value as `[]`. Never included: API key and login token hashes. Shape:
 `accountExportSchema` in `packages/shared`.
+
+### Friends (cookie)
+
+Friendships are mutual: one person asks, the other accepts ([ADR 0017](adr/0017-friends.md)).
+Editors have no business here, so API keys get `401`. Usernames match in any case.
+
+| Endpoint                                     | Body / response                                                                                                                                             |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends`                            | `{ friends, incoming, outgoing }`, each `[{ username, avatarUrl, since }]`, newest first. `since` is when you became friends, or when the request was sent. |
+| `POST /v1/friends/requests`                  | `{ username }` → `201 { "status": "pending" }`, or `200 { "status": "friends" }` if they had already asked you, which accepts theirs.                       |
+| `POST /v1/friends/requests/:username/accept` | `204`, or `404` if they haven't asked you                                                                                                                   |
+| `DELETE /v1/friends/requests/:username`      | Declines their request or cancels yours: `204`, or `404` if no request waits between you. Nobody is told.                                                   |
+| `DELETE /v1/friends/:username`               | Ends the friendship, from either side: `204`, or `404` if you aren't friends. Nobody is told.                                                               |
+
+Asking again while your request waits changes nothing and isn't counted. A request is refused with
+`404` for an unknown account, `400 cannot_friend_self`, `409 already_friends`, and
+`429 friend_request_limit` once you've sent 20 that UTC day; cancelled requests still count, and
+accepting someone by asking them back doesn't.
+
+These endpoints never say whether a username exists. An account whose public profile is off, or
+that staff have hidden, answers a request by name with the same `404` as an unknown one, as its
+profile does ([ADR 0012](adr/0012-public-profiles.md)), unless they've already asked you: then
+asking back accepts as usual. Those people can still send requests, and be reached through a
+friend link. Accept, decline and remove answer the same `404` for an unknown
+name as for someone with nothing between you. A friend whom staff later hide stays in your list:
+moderation keeps them off boards, not out of friends.
 
 ### API keys (cookie)
 

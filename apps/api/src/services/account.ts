@@ -2,10 +2,11 @@ import type { AccountExport, MeResponse } from "@forkyou/shared";
 import { asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { apiKeys, codingSessions, type User, userBadges, users } from "../db/schema.js";
+import { listFriends } from "./friends.js";
 
 /**
  * Deletes a user and everything stored for them: login sessions, API keys, coding sessions, their
- * daily_stats rollup and badges, all through `on delete cascade`. Takes the user's ingestion lock so a
+ * daily_stats rollup, badges and friendships, all through `on delete cascade`. Takes the user's ingestion lock so a
  * batch that's being stored finishes first instead of failing halfway.
  */
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
@@ -26,8 +27,8 @@ export async function saveTimeZone(db: Db, user: User, timeZone: string): Promis
 
 /**
  * Everything ForkYou stores about a user, for them to download, including the moderation reason
- * even if it isn't shown on their dashboard (ADR 0008). Leaves out secrets: API key and session
- * token hashes.
+ * even if it isn't shown on their dashboard (ADR 0008), and their friends and friend requests
+ * (ADR 0017). Leaves out secrets: API key and session token hashes.
  */
 export async function exportAccount(
   db: Db,
@@ -35,7 +36,7 @@ export async function exportAccount(
   me: MeResponse,
   now: Date,
 ): Promise<AccountExport> {
-  const [keys, sessions, badges] = await Promise.all([
+  const [keys, sessions, badges, friends] = await Promise.all([
     db
       .select({
         id: apiKeys.id,
@@ -58,6 +59,7 @@ export async function exportAccount(
       .from(userBadges)
       .where(eq(userBadges.userId, user.id))
       .orderBy(asc(userBadges.earnedAt), asc(userBadges.badge), asc(userBadges.tier)),
+    listFriends(db, user),
   ]);
   const iso = (d: Date | null) => d?.toISOString() ?? null;
 
@@ -96,5 +98,22 @@ export async function exportAccount(
       linesRemoved: s.linesRemoved,
       receivedAt: s.receivedAt.toISOString(),
     })),
+    friends: [
+      ...friends.friends.map((f) => ({
+        username: f.username,
+        status: "friends" as const,
+        since: f.since,
+      })),
+      ...friends.incoming.map((f) => ({
+        username: f.username,
+        status: "incoming" as const,
+        since: f.since,
+      })),
+      ...friends.outgoing.map((f) => ({
+        username: f.username,
+        status: "outgoing" as const,
+        since: f.since,
+      })),
+    ],
   };
 }

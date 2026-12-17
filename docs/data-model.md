@@ -10,6 +10,7 @@ erDiagram
   users ||--o{ daily_stats : "rolled up into"
   users |o--o{ admin_actions : "acts / is acted on"
   users ||--o{ user_badges : earns
+  users ||--o{ friendships : "is in"
   users {
     uuid id PK
     bigint github_id UK
@@ -26,6 +27,16 @@ erDiagram
     timestamptz offline_at
     timestamptz leaderboard_hidden_at
     text staff_role "moderator | admin | null"
+    date friend_requests_day "UTC day of the count below"
+    int friend_requests_sent
+  }
+  friendships {
+    uuid user_a PK "the smaller id"
+    uuid user_b PK
+    uuid requested_by "user_a or user_b"
+    text status "pending | accepted"
+    timestamptz created_at
+    timestamptz accepted_at "null while pending"
   }
   admin_actions {
     uuid id PK
@@ -94,6 +105,21 @@ so `users_username_lower_idx` indexes `lower(username)`. `row_style` (default `p
 ([ADR 0015](adr/0015-row-styles.md)), checked against their badges when saved. The ids come from the catalogues in `packages/shared`, so they're never
 renamed; one the catalogue no longer knows reads as the default.
 
+`friend_requests_day` and `friend_requests_sent` count the friend requests the user sent on one UTC
+day, for the daily limit (`FRIEND_REQUESTS_PER_DAY`, [ADR 0017](adr/0017-friends.md)). It's a
+counter rather than a count of `friendships` rows, because cancelling or declining a request deletes
+its row, and the limit has to hold anyway.
+
+**`friendships`**: friendships and friend requests (ADR 0017), one row per pair. `user_a` is always
+the smaller id (a check constraint), so a pair can't be stored twice in either order. `requested_by`
+is whoever asked; `status` is `pending` until the other person accepts, then `accepted` with
+`accepted_at` set. Declining or cancelling a request, and removing a friend, deletes the row, so
+nothing records that it happened. Sending a request locks the pair (an advisory lock) and reads its
+row `for update`, so two people asking each other at once become friends instead of both waiting,
+and a request crossing a cancel never acts on a row that's gone. The primary key finds a user's
+rows as `user_a`; `friendships_user_b_idx` finds them as `user_b`. Hidden accounts keep their rows:
+moderation keeps them off boards, not out of friends.
+
 **`user_badges`**: one row per badge tier a user has earned (ADR 0014). `badge` is an id from the
 catalogue in `packages/shared/src/badges.ts`, so ids are never renamed. `tier` counts from 1; for
 Anniversary it's the year number. Rows are only ever added: a later rule change doesn't take a badge
@@ -137,7 +163,8 @@ inserted. `pnpm --filter @forkyou/api db:rebuild-rollups` recomputes it from scr
 `started_at` for leaderboard windows. File paths are deliberately not stored.
 
 **Deleting an account** (`DELETE /v1/me`) deletes the `users` row; `on delete cascade` removes its
-`auth_sessions`, `api_keys`, `coding_sessions`, `daily_stats` and `user_badges`. Rows in `admin_actions` that
+`auth_sessions`, `api_keys`, `coding_sessions`, `daily_stats`, `user_badges` and `friendships` (on
+either side). Rows in `admin_actions` that
 mention the account stay, so the staff record stays complete, but their `actor_id` or `target_id`
 becomes null, so they no longer say who.
 
@@ -151,6 +178,7 @@ becomes null, so they no longer say who.
 | One user per GitHub id; usernames unique                                         | Unique constraints + `upsertGithubUser`                  |
 | No plaintext secrets at rest                                                     | Only hashes stored for session tokens and API keys       |
 | `daily_stats` equals the sum of `coding_sessions` per user, UTC day and language | `ingestSessions` (same transaction); `rebuildDailyStats` |
+| One `friendships` row per pair, whoever asked                                    | `user_a < user_b` check + primary key + pair lock        |
 
 Because sessions never overlap, a user's total time over any window can't exceed the wall-clock
 length of that window. That's the core anti-cheat property.
