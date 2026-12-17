@@ -69,7 +69,13 @@ describe("GET /v1/friends", () => {
     const res = await makeApp(db).request("/v1/friends", { headers: cookie });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ friends: [], incoming: [], outgoing: [] });
+    expect(await res.json()).toEqual({
+      friends: [],
+      incoming: [],
+      outgoing: [],
+      blocked: [],
+      link: null,
+    });
   });
 
   it("needs a browser session: an API key can't read friends", async () => {
@@ -129,6 +135,8 @@ describe("GET /v1/friends", () => {
       friends: [{ username: "linus", avatarUrl: null, since: "2026-11-16T11:00:00.000Z" }],
       incoming: [],
       outgoing: [{ username: "ken", avatarUrl: null, since: "2026-11-16T09:30:00.000Z" }],
+      blocked: [],
+      link: null,
     });
   });
 
@@ -154,6 +162,8 @@ describe("GET /v1/friends", () => {
       friends: [{ username: "linus", avatarUrl: null, since: NOW.toISOString() }],
       incoming: [],
       outgoing: [],
+      blocked: [],
+      link: null,
     });
   });
 });

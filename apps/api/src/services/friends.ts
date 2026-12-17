@@ -1,12 +1,16 @@
 import {
   FRIEND_REQUESTS_PER_DAY,
+  type FriendBlockResult,
+  type FriendLinkOwner,
+  type FriendRequest,
   type FriendRequestResult,
   type FriendsResponse,
 } from "@forkyou/shared";
 import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client.js";
-import { friendships, type User, users } from "../db/schema.js";
+import { friendBlocks, friendships, type User, users } from "../db/schema.js";
 import { usernameIs } from "../db/username.js";
+import { generateToken, sha256 } from "../lib/crypto.js";
 import { AppError, notFound } from "../lib/errors.js";
 
 /**
@@ -14,12 +18,16 @@ import { AppError, notFound } from "../lib/errors.js";
  * accepts. Each pair has at most one row, stored with the smaller id as `user_a`. Sending takes a
  * lock on the pair, so two people asking each other at once end up friends rather than with two
  * requests; accepting, declining and removing are single conditional statements.
+ *
+ * A block ends anything between two people and stops the blocked one asking again, by name or by
+ * friend link. Nothing here ever tells someone they were blocked or declined, or whether a username
+ * exists: those all answer like nothing is there.
  */
 
 /** The pair's two ids in the order they're stored. */
 const ordered = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);
 
-/** Serialises every change to one pair, whichever of the two makes it. */
+/** Serialises sending and blocking for one pair, whichever of the two does it. */
 const lockPair = (tx: Tx, a: string, b: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`friends:${a}:${b}`}))`);
 
@@ -42,6 +50,40 @@ async function findOther(db: Db | Tx, me: User, username: string): Promise<User 
  * mustn't tell you it's there. Those people can still ask you, or be asked through a friend link.
  */
 const askableByName = (u: User) => u.profilePublic && u.leaderboardHiddenAt === null;
+
+/** Whether `blocker` has blocked `blocked`. */
+async function hasBlocked(db: Db | Tx, blocker: string, blocked: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: friendBlocks.blockerId })
+    .from(friendBlocks)
+    .where(and(eq(friendBlocks.blockerId, blocker), eq(friendBlocks.blockedId, blocked)))
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * The owner of a friend link, found by the token's hash; null for an unknown or replaced link. Not
+ * locked: a request that read the old link a moment before it was replaced still lands, which is
+ * fine, since the owner had just shared that link.
+ */
+async function linkOwner(db: Db | Tx, token: string): Promise<User | null> {
+  const [owner] = await db
+    .select()
+    .from(users)
+    .where(eq(users.friendLinkHash, sha256(token)))
+    .limit(1);
+  return owner ?? null;
+}
+
+/** The pair's row, if any, for `me` and `other`. */
+async function pairRow(db: Db | Tx, me: string, other: string) {
+  const [a, b] = ordered(me, other);
+  const [row] = await db
+    .select()
+    .from(friendships)
+    .where(and(eq(friendships.userA, a), eq(friendships.userB, b)));
+  return row;
+}
 
 /**
  * Counts one request against today's FRIEND_REQUESTS_PER_DAY (a UTC day), or refuses with 429 once
@@ -97,7 +139,20 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
       asc(users.username),
     );
 
-  const result: FriendsResponse = { friends: [], incoming: [], outgoing: [] };
+  const blocked = await db
+    .select({ username: users.username, avatarUrl: users.avatarUrl, since: friendBlocks.createdAt })
+    .from(friendBlocks)
+    .innerJoin(users, eq(users.id, friendBlocks.blockedId))
+    .where(eq(friendBlocks.blockerId, me.id))
+    .orderBy(desc(friendBlocks.createdAt), asc(users.username));
+
+  const result: FriendsResponse = {
+    friends: [],
+    incoming: [],
+    outgoing: [],
+    blocked: blocked.map((b) => ({ ...b, since: b.since.toISOString() })),
+    link: me.friendLinkCreatedAt ? { createdAt: me.friendLinkCreatedAt.toISOString() } : null,
+  };
   for (const r of rows) {
     const person = {
       username: r.username,
@@ -112,22 +167,33 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
 }
 
 /**
- * Asks `username` to be your friend. If they had already asked you, this accepts theirs instead
- * (`friends`). Asking again while your request waits changes nothing and isn't counted. Refuses
- * with 404 for an unknown account (or one whose profile is off or hidden, which looks the same),
- * 400 for yourself, 409 if you're already friends, and 429 past FRIEND_REQUESTS_PER_DAY.
+ * Asks someone to be your friend, by username or with their friend link's token. If they had
+ * already asked you, this accepts theirs instead (`friends`). Asking again while your request
+ * waits changes nothing and isn't counted.
+ *
+ * Refuses with 404 when there's nobody to ask: an unknown name or link, someone who blocked you,
+ * or, by name, someone whose profile is off or hidden (a link is its owner's consent, so it reaches
+ * them anyway). Also 400 for yourself, 409 if you're already friends or you've blocked them, and
+ * 429 past FRIEND_REQUESTS_PER_DAY.
  */
 export async function sendFriendRequest(
   db: Db,
   me: User,
-  username: string,
+  target: FriendRequest,
   now: Date,
 ): Promise<FriendRequestResult> {
+  const viaLink = "token" in target;
+  const nobody = () => (viaLink ? notFound("Friend link") : notFound("User"));
   return db.transaction(async (tx) => {
     // Looked up inside the transaction, so an account deleted meanwhile is a 404, not a failed
     // insert.
-    const other = await findOther(tx, me, username);
-    if (!other) throw notFound("User");
+    const other = viaLink
+      ? await linkOwner(tx, target.token)
+      : await findOther(tx, me, target.username);
+    if (!other) throw nobody();
+    if (other.id === me.id) {
+      throw new AppError(400, "cannot_friend_self", "You can't be your own friend");
+    }
     const [a, b] = ordered(me.id, other.id);
     await lockPair(tx, a, b);
     // `for update`: a cancel or decline running now finishes first, and then this sees the row gone
@@ -137,9 +203,16 @@ export async function sendFriendRequest(
       .from(friendships)
       .where(and(eq(friendships.userA, a), eq(friendships.userB, b)))
       .for("update");
+    // Your own block first: you know you blocked them, so it reveals nothing, and checking it
+    // before theirs means their blocking you back never changes what you see.
+    if (await hasBlocked(tx, me.id, other.id)) {
+      throw new AppError(409, "blocked", `You've blocked ${other.username}. Unblock them first.`);
+    }
+    // Someone who blocked you looks exactly like nobody, so they're never told.
+    if (await hasBlocked(tx, other.id, me.id)) throw nobody();
     // With nothing between you yet, someone whose profile is off or hidden looks like an unknown
     // name. Once they've asked you, their name is already in your list, so asking back works.
-    if (!existing && !askableByName(other)) throw notFound("User");
+    if (!existing && !viaLink && !askableByName(other)) throw nobody();
 
     if (existing?.status === "accepted") {
       throw new AppError(409, "already_friends", `You're already friends with ${other.username}`);
@@ -218,4 +291,91 @@ export async function removeFriend(db: Db, me: User, username: string): Promise<
     )
     .returning({ a: friendships.userA });
   if (!deleted) throw notFound("Friend");
+}
+
+/**
+ * Whose friend link this is, and how you're connected already, for the page a link opens:
+ * `blocked` if you've blocked them. 404 for an unknown or replaced link, and for one whose owner
+ * has blocked you, which look the same. Your own block is checked first, as when sending.
+ */
+export async function resolveFriendLink(db: Db, me: User, token: string): Promise<FriendLinkOwner> {
+  const owner = await linkOwner(db, token);
+  if (!owner) throw notFound("Friend link");
+  const person = { username: owner.username, avatarUrl: owner.avatarUrl };
+  if (owner.id === me.id) return { ...person, status: "self" };
+  if (await hasBlocked(db, me.id, owner.id)) return { ...person, status: "blocked" };
+  if (await hasBlocked(db, owner.id, me.id)) throw notFound("Friend link");
+  const row = await pairRow(db, me.id, owner.id);
+  if (!row) return { ...person, status: "none" };
+  if (row.status === "accepted") return { ...person, status: "friends" };
+  return { ...person, status: row.requestedBy === me.id ? "outgoing" : "incoming" };
+}
+
+/**
+ * Makes you a new friend link, replacing the old one, which stops working. Returns the token once:
+ * only its SHA-256 is stored (ADR 0017), like every other token.
+ */
+export async function createFriendLink(db: Db, me: User, now: Date): Promise<{ token: string }> {
+  const token = generateToken();
+  await db
+    .update(users)
+    .set({ friendLinkHash: sha256(token), friendLinkCreatedAt: now })
+    .where(eq(users.id, me.id));
+  return { token };
+}
+
+/** Turns your friend link off. Doing it with no link changes nothing. */
+export async function deleteFriendLink(db: Db, me: User): Promise<void> {
+  await db
+    .update(users)
+    .set({ friendLinkHash: null, friendLinkCreatedAt: null })
+    .where(eq(users.id, me.id));
+}
+
+/**
+ * Blocks `username`: ends any friendship or request between you, and stops them asking you again,
+ * by name or by link. They aren't told. Blocking again changes nothing.
+ *
+ * It only stores a block on someone you can already see: a public profile, anyone with a request
+ * or friendship with you, or someone you've blocked already. For an unknown name, or someone whose
+ * profile is off or hidden and has nothing with you, it stores nothing and answers `false`, the
+ * same either way, so neither the answer nor your blocked list can tell you whether an account
+ * exists (ADR 0012). `true` once they're blocked.
+ */
+export async function blockUser(
+  db: Db,
+  me: User,
+  username: string,
+  now: Date,
+): Promise<FriendBlockResult> {
+  return db.transaction(async (tx) => {
+    const [other] = await tx.select().from(users).where(usernameIs(username)).limit(1);
+    if (!other) return { blocked: false };
+    if (other.id === me.id)
+      throw new AppError(400, "cannot_block_self", "You can't block yourself");
+    const [a, b] = ordered(me.id, other.id);
+    // The pair lock makes a request racing this block wait, then see the block.
+    await lockPair(tx, a, b);
+    const ended = await tx
+      .delete(friendships)
+      .where(and(eq(friendships.userA, a), eq(friendships.userB, b)))
+      .returning({ a: friendships.userA });
+    const visible =
+      ended.length > 0 || askableByName(other) || (await hasBlocked(tx, me.id, other.id));
+    if (!visible) return { blocked: false };
+    await tx
+      .insert(friendBlocks)
+      .values({ blockerId: me.id, blockedId: other.id, createdAt: now })
+      .onConflictDoNothing();
+    return { blocked: true };
+  });
+}
+
+/** Unblocks `username`. Nothing comes back: you'd both have to ask again. Unknown names are fine. */
+export async function unblockUser(db: Db, me: User, username: string): Promise<void> {
+  const [other] = await db.select().from(users).where(usernameIs(username)).limit(1);
+  if (!other) return;
+  await db
+    .delete(friendBlocks)
+    .where(and(eq(friendBlocks.blockerId, me.id), eq(friendBlocks.blockedId, other.id)));
 }

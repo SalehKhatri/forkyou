@@ -11,6 +11,7 @@ erDiagram
   users |o--o{ admin_actions : "acts / is acted on"
   users ||--o{ user_badges : earns
   users ||--o{ friendships : "is in"
+  users ||--o{ friend_blocks : "blocks / is blocked"
   users {
     uuid id PK
     bigint github_id UK
@@ -29,6 +30,13 @@ erDiagram
     text staff_role "moderator | admin | null"
     date friend_requests_day "UTC day of the count below"
     int friend_requests_sent
+    text friend_link_hash UK "sha256(link token), null when off"
+    timestamptz friend_link_created_at
+  }
+  friend_blocks {
+    uuid blocker_id PK
+    uuid blocked_id PK
+    timestamptz created_at
   }
   friendships {
     uuid user_a PK "the smaller id"
@@ -108,7 +116,10 @@ renamed; one the catalogue no longer knows reads as the default.
 `friend_requests_day` and `friend_requests_sent` count the friend requests the user sent on one UTC
 day, for the daily limit (`FRIEND_REQUESTS_PER_DAY`, [ADR 0017](adr/0017-friends.md)). It's a
 counter rather than a count of `friendships` rows, because cancelling or declining a request deletes
-its row, and the limit has to hold anyway.
+its row, and the limit has to hold anyway. `friend_link_hash` is the SHA-256 of the user's friend
+link token (unique, null while they have no link), and `friend_link_created_at` when they made it.
+Making a new link replaces the hash, so the old link stops working; the token itself is never
+stored.
 
 **`friendships`**: friendships and friend requests (ADR 0017), one row per pair. `user_a` is always
 the smaller id (a check constraint), so a pair can't be stored twice in either order. `requested_by`
@@ -119,6 +130,13 @@ row `for update`, so two people asking each other at once become friends instead
 and a request crossing a cancel never acts on a row that's gone. The primary key finds a user's
 rows as `user_a`; `friendships_user_b_idx` finds them as `user_b`. Hidden accounts keep their rows:
 moderation keeps them off boards, not out of friends.
+
+**`friend_blocks`**: who has blocked whom (ADR 0017). Blocking deletes the pair's `friendships` row,
+under the same pair lock as sending, so a request racing a block can't slip in after it. A row is
+written only for someone the blocker can already see (a public profile, or a request or friendship
+between them), so the blocked list never reveals an account whose profile is off or hidden. Checks
+during a request use the primary key; `friend_blocks_blocked_idx` serves the cascade when the
+blocked account is deleted.
 
 **`user_badges`**: one row per badge tier a user has earned (ADR 0014). `badge` is an id from the
 catalogue in `packages/shared/src/badges.ts`, so ids are never renamed. `tier` counts from 1; for
@@ -163,22 +181,22 @@ inserted. `pnpm --filter @forkyou/api db:rebuild-rollups` recomputes it from scr
 `started_at` for leaderboard windows. File paths are deliberately not stored.
 
 **Deleting an account** (`DELETE /v1/me`) deletes the `users` row; `on delete cascade` removes its
-`auth_sessions`, `api_keys`, `coding_sessions`, `daily_stats`, `user_badges` and `friendships` (on
-either side). Rows in `admin_actions` that
+`auth_sessions`, `api_keys`, `coding_sessions`, `daily_stats`, `user_badges`, and `friendships` and
+`friend_blocks` on either side. Rows in `admin_actions` that
 mention the account stay, so the staff record stays complete, but their `actor_id` or `target_id`
 becomes null, so they no longer say who.
 
 ## Invariants
 
-| Invariant                                                                        | Enforced by                                              |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| A user's sessions never overlap (beyond 2 s edge tolerance)                      | `ingestSessions` under a per-user advisory lock          |
-| `ended_at > started_at`, `duration_seconds > 0`                                  | Check constraints                                        |
-| A session id is stored at most once                                              | Primary key + `ON CONFLICT DO NOTHING`                   |
-| One user per GitHub id; usernames unique                                         | Unique constraints + `upsertGithubUser`                  |
-| No plaintext secrets at rest                                                     | Only hashes stored for session tokens and API keys       |
-| `daily_stats` equals the sum of `coding_sessions` per user, UTC day and language | `ingestSessions` (same transaction); `rebuildDailyStats` |
-| One `friendships` row per pair, whoever asked                                    | `user_a < user_b` check + primary key + pair lock        |
+| Invariant                                                                        | Enforced by                                                      |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A user's sessions never overlap (beyond 2 s edge tolerance)                      | `ingestSessions` under a per-user advisory lock                  |
+| `ended_at > started_at`, `duration_seconds > 0`                                  | Check constraints                                                |
+| A session id is stored at most once                                              | Primary key + `ON CONFLICT DO NOTHING`                           |
+| One user per GitHub id; usernames unique                                         | Unique constraints + `upsertGithubUser`                          |
+| No plaintext secrets at rest                                                     | Only hashes stored for session tokens, API keys and friend links |
+| `daily_stats` equals the sum of `coding_sessions` per user, UTC day and language | `ingestSessions` (same transaction); `rebuildDailyStats`         |
+| One `friendships` row per pair, whoever asked                                    | `user_a < user_b` check + primary key + pair lock                |
 
 Because sessions never overlap, a user's total time over any window can't exceed the wall-clock
 length of that window. That's the core anti-cheat property.

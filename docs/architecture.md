@@ -95,7 +95,11 @@ sessions can't both pass the overlap check.
   accepts. Each pair is one `friendships` row; sending takes an advisory lock on the pair, so two
   people asking each other at once become friends rather than both waiting.
 - Only the web app can read or change friends (`/v1/friends…`, cookie only), and sending is limited
-  per UTC day (`FRIEND_REQUESTS_PER_DAY`), the one guard against spam since there's no cap on friends.
+  per UTC day (`FRIEND_REQUESTS_PER_DAY`), since there's no cap on friends. Blocks are the other guard
+  against spam: a blocked person's requests, by name or link, answer like nobody's there.
+- A friend link carries a random token, stored only as a SHA-256 hash like every token, and sent to
+  the API in request bodies, never in a path. It reaches its owner even when their profile is off,
+  because sharing it is their consent.
 
 ### Reads
 

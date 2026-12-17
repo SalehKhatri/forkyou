@@ -2,6 +2,8 @@ import {
   accountDeleteSchema,
   apiKeyCreateSchema,
   badgesSeenSchema,
+  friendBlockSchema,
+  friendLinkResolveSchema,
   friendRequestSchema,
   type IngestResult,
   isBadgeId,
@@ -38,10 +40,15 @@ import { createApiKey, listApiKeys, revokeApiKey } from "../services/auth.js";
 import { awardBadgesForUpload, getMyBadges, markBadgesSeen } from "../services/badges.js";
 import {
   acceptFriendRequest,
+  blockUser,
+  createFriendLink,
+  deleteFriendLink,
   deleteFriendRequest,
   listFriends,
   removeFriend,
+  resolveFriendLink,
   sendFriendRequest,
+  unblockUser,
 } from "../services/friends.js";
 import { ingestSessions } from "../services/ingest.js";
 import { getLeaderboard } from "../services/leaderboard.js";
@@ -196,7 +203,7 @@ export const v1Routes = new Hono<AppEnv>()
     validate("json", friendRequestSchema),
     async (c) => {
       const { db, now } = c.var.deps;
-      const result = await sendFriendRequest(db, c.var.user, c.req.valid("json").username, now());
+      const result = await sendFriendRequest(db, c.var.user, c.req.valid("json"), now());
       return c.json(result, result.status === "pending" ? 201 : 200);
     },
   )
@@ -207,6 +214,36 @@ export const v1Routes = new Hono<AppEnv>()
   })
   .delete("/friends/requests/:username", requireAuth("session"), async (c) => {
     await deleteFriendRequest(c.var.deps.db, c.var.user, c.req.param("username"));
+    return c.body(null, 204);
+  })
+  // Your friend link, under /me so it can't collide with /friends/:username for someone named
+  // "link". The token travels in request bodies, never in a URL the API sees.
+  .post("/me/friend-link", requireAuth("session"), async (c) => {
+    const { db, now } = c.var.deps;
+    return c.json(await createFriendLink(db, c.var.user, now()), 201);
+  })
+  .delete("/me/friend-link", requireAuth("session"), async (c) => {
+    await deleteFriendLink(c.var.deps.db, c.var.user);
+    return c.body(null, 204);
+  })
+  .post(
+    "/friends/links/resolve",
+    requireAuth("session"),
+    validate("json", friendLinkResolveSchema),
+    async (c) =>
+      c.json(await resolveFriendLink(c.var.deps.db, c.var.user, c.req.valid("json").token)),
+  )
+  .post(
+    "/friends/blocks",
+    requireAuth("session"),
+    validate("json", friendBlockSchema),
+    async (c) => {
+      const { db, now } = c.var.deps;
+      return c.json(await blockUser(db, c.var.user, c.req.valid("json").username, now()));
+    },
+  )
+  .delete("/friends/blocks/:username", requireAuth("session"), async (c) => {
+    await unblockUser(c.var.deps.db, c.var.user, c.req.param("username"));
     return c.body(null, 204);
   })
   .delete("/friends/:username", requireAuth("session"), async (c) => {

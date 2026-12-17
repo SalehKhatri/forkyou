@@ -70,6 +70,12 @@ export const users = pgTable(
     // than a count of rows, because a cancelled or declined request deletes its row.
     friendRequestsDay: date("friend_requests_day", { mode: "string" }),
     friendRequestsSent: integer("friend_requests_sent").notNull().default(0),
+    /**
+     * Your friend link (ADR 0017): only the SHA-256 of its token, like every token here, and when
+     * it was made. Null while you have no link; making a new one replaces the old.
+     */
+    friendLinkHash: text("friend_link_hash").unique(),
+    friendLinkCreatedAt: timestamp("friend_link_created_at", { withTimezone: true }),
 
     // Staff (ADR 0009): appointed by a super admin. Super admins aren't stored; they come from
     // SUPER_ADMIN_GITHUB_IDS, which overrides this column.
@@ -240,6 +246,30 @@ export const friendships = pgTable(
     ),
     // The primary key finds a user's rows as `user_a`; this finds them as `user_b`.
     index("friendships_user_b_idx").on(t.userB),
+  ],
+);
+
+/**
+ * Who has blocked whom (ADR 0017). A block ends any friendship or request between the two and stops
+ * the blocked person sending requests, by name or by link. They aren't told. Both sides' rows go
+ * with either account.
+ */
+export const friendBlocks = pgTable(
+  "friend_blocks",
+  {
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    check("friend_blocks_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+    // The primary key finds whom you've blocked; this finds who has blocked you.
+    index("friend_blocks_blocked_idx").on(t.blockedId),
   ],
 );
 
