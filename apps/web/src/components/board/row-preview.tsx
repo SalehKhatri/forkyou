@@ -9,7 +9,7 @@ import { BoardRow, type BoardRowEntry } from "./board-row";
  */
 export function RowPreview({ entry, className }: { entry: BoardRowEntry; className?: string }) {
   return (
-    <LedPanel className={cx("rounded-[18px] p-3.5", className)}>
+    <LedPanel className={cx("rounded-[18px] p-2 sm:p-3.5", className)}>
       <BoardRow entry={entry} you peek={false} anchor={false} />
     </LedPanel>
   );

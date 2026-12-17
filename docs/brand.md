@@ -121,9 +121,10 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   The column headers stay in view while you scroll. Rows link to public profiles once they exist
   (#94, ADR 0012); until then they're plain rows.
 
-- **Columns follow the board's own width**, not the window's (container queries): from 448 px a
-  row shows its pinned badges and its top language's logo, and from 672 px the language's name
-  too, so a row in a narrow card never squeezes out the name.
+- **Columns follow the board's own width**, not the window's (container queries): from 288 px a
+  row shows the avatar, from 448 px its pinned badges and its top language's logo, and from 672 px
+  the language's name too, so a row in a narrow card never squeezes out the name. The time never
+  wraps: its column fits a month's "123h 45m", and its LED digits grow with the row.
 
 The board is `Board` and `BoardRow` in `apps/web/src/components/board/`; the goals and Ember's lines
 are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up people in
