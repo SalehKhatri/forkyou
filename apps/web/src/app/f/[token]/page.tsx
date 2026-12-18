@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { GitHubSignIn } from "@/components/auth/github-sign-in";
 import { Ember } from "@/components/ember";
 import { FriendLinkInvite } from "@/components/friends/friend-link-invite";
+import { PublicProfile } from "@/components/profile/public-profile";
 import { Card } from "@/components/ui";
-import { getMe, resolveFriendLink } from "@/lib/api.server";
+import { getMe, getPublicProfile, resolveFriendLink } from "@/lib/api.server";
 import { friendLinkLine } from "@/lib/friends";
 
 type Props = { params: Promise<{ token: string }> };
@@ -15,9 +16,10 @@ export const metadata: Metadata = { title: "Friend link", robots: { index: false
 
 /**
  * The page a friend link opens (`/f/<token>`, ADR 0017): whose link it is and a button to send them
- * a request, which reaches them even if their profile is off. Signed out, it asks you to sign in
- * and brings you back here. An unknown or replaced link, and one whose owner blocked you, is the
- * same 404 as any page that doesn't exist.
+ * a request, which reaches them even if their profile is off. When you may see their profile, it
+ * follows, so you know who you're adding. Signed out, it asks you to sign in and brings you back
+ * here. An unknown, replaced or turned-off link, and one whose owner blocked you, all get the same
+ * "doesn't work any more" page (`not-found.tsx`), still a 404.
  */
 export default async function FriendLinkPage({ params }: Props) {
   const { token } = await params;
@@ -41,6 +43,21 @@ export default async function FriendLinkPage({ params }: Props) {
 
   const owner = await resolveFriendLink(token);
   if (!owner) notFound();
+  // Their profile, if you may see it: public, or switched off and you're already friends. The API
+  // decides; otherwise only the card, so a link never shows a stranger more than a profile would.
+  const profile = await getPublicProfile(owner.username);
+
+  if (profile) {
+    return (
+      <div className="flex flex-col gap-5.5 pt-3">
+        {/* Tinted, not another white card, so it reads as the invite rather than a notice. */}
+        <div className="rounded-card border border-accent/40 bg-accent-soft px-6.5 py-5">
+          <FriendLinkInvite owner={owner} token={token} layout="banner" />
+        </div>
+        <PublicProfile profile={profile} action={null} />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md pt-10">

@@ -221,12 +221,17 @@ Friends (ADR 0017) are built from the same parts as the rest of the site:
   shown once in the API key's amber callout, with Copy, since only its hash is kept. Removing a
   friend asks inline first, across the row like revoking a key; nobody is ever told. After each
   change, focus moves to the control that replaced the one you pressed.
-- **A friend link** opens `/f/<token>`: one centred card with their avatar, name and Add friend,
-  then Ember saying where you stand ("eve wants to race you.", from `friendLinkLine` in
-  `src/lib/friends.ts`), so the owner leads. Add friend goes through the link, so it reaches them
-  even when their profile is off. Signed out, the card says someone wants to race you and Ember
-  offers to tell you who, with the same "Continue with GitHub" button as `/login`
-  (`GitHubSignIn`); you come back after signing in.
+- **A friend link** opens `/f/<token>`. When you may see the owner's profile (it's public, or
+  you're already friends), it's a banner tinted with the accent (`bg-accent-soft`, so it reads as the invite, not one
+  more white card) saying where you stand ("ada wants to race you.", from
+  `friendLinkLine` in `src/lib/friends.ts`) with Add friend, then their whole profile, so you know
+  who you're adding. Her line is plain text there, since the profile has Ember already. When you
+  may not, it's one centred card: their avatar, name, Add friend and Ember. Add friend goes
+  through the link, so it reaches them even when their profile is off. Signed out, the card says
+  someone wants to race you and Ember offers to tell you who, with the same "Continue with GitHub"
+  button as `/login` (`GitHubSignIn`); you come back after signing in. A dead link (replaced,
+  turned off, never real, or its owner blocked you) gets one page for all four, "This friend link
+  doesn't work any more" with a sad Ember, still a 404, so it can't tell anyone which it was.
 
 ## Charts
 
