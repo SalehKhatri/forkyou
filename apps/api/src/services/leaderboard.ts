@@ -30,7 +30,6 @@ type Row = {
   title: string | null;
   pinned_badges: string[];
   show_moment_badges: boolean;
-  profile_public: boolean;
   leaderboard_hidden_at: string | Date | null;
   previous_rank: number | null;
 };
@@ -190,7 +189,7 @@ async function rankedRows(
     })
     select u.id, u.username, u.avatar_url, t.total, l.language as top_language,
            u.show_presence, u.last_seen_at, u.offline_at,
-           u.row_style, u.title, u.pinned_badges, u.show_moment_badges, u.profile_public,
+           u.row_style, u.title, u.pinned_badges, u.show_moment_badges,
            u.leaderboard_hidden_at, e.rank as previous_rank
     from totals t
     join users u on u.id = t.user_id
@@ -244,7 +243,9 @@ export async function getLeaderboard(
     entries: rows.map((r, i) => ({
       ...toEntry(r, i, tiers, now),
       previousRank: r.previous_rank,
-      hasProfile: r.profile_public,
+      // Every row leads somewhere: a public profile, or a switched-off one's private page (ADR
+      // 0019). Accounts hidden by staff aren't on the board.
+      hasProfile: true,
     })),
   };
 }
@@ -254,7 +255,8 @@ export async function getLeaderboard(
  * rules, so a friend's time is the same number on both. Anyone with time in the window is on it,
  * however far down the public board. Hidden friends are left out; `me` always sees themselves.
  * Every friend's row links to their profile, which friends can see even when it's switched off;
- * your own links only if yours is on and staff haven't hidden you (it answers 404 then). No
+ * your own links unless staff have hidden you (it answers 404 then); switched off, it leads to your
+ * private page (ADR 0019). No
  * movement yet: `previousRank` is left out, which clients read as unknown (ADR 0016).
  */
 export async function getFriendsBoard(
@@ -273,7 +275,8 @@ export async function getFriendsBoard(
     range,
     entries: rows.map((r, i) => ({
       ...toEntry(r, i, tiers, now),
-      hasProfile: r.id === me ? r.profile_public && r.leaderboard_hidden_at === null : true,
+      // Your own row, while staff hide you, has no page: your profile answers 404 to everyone.
+      hasProfile: r.id === me ? r.leaderboard_hidden_at === null : true,
     })),
   };
 }

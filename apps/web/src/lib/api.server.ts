@@ -12,6 +12,7 @@ import type {
   MeBadgesResponse,
   MeResponse,
   OnlineUser,
+  PrivateProfile,
   PublicProfile,
   ReviewQueueEntry,
   StaffMember,
@@ -74,6 +75,18 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
   if (res.status === 404 || res.status === 400) return null;
   if (!res.ok) throw new Error(`public profile: ${res.status}`);
   return (await res.json()) as PublicProfile;
+}
+
+/**
+ * The private page of a switched-off profile (ADR 0019): username and avatar. Null for anything
+ * else (no such account, a public profile, one hidden by staff: one 404), so ask after
+ * `getPublicProfile` comes back empty. Not kept in Next's cache, for the same reason as that.
+ */
+export async function getPrivateProfile(username: string): Promise<PrivateProfile | null> {
+  const res = await apiFetch(`/v1/users/${encodeURIComponent(username)}/private`);
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`private profile: ${res.status}`);
+  return (await res.json()) as PrivateProfile;
 }
 
 /** Your friends, requests, blocks and link (ADR 0017), or null if they didn't load. */

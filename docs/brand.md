@@ -147,8 +147,9 @@ What the page designs settled, for anything new:
 - **The whole top 100, as one list.** No paging or loading on scroll: the API sends all 100 at once,
   so the list stays findable with the browser's search and its length is clear to screen readers.
   The column headers stay in view while you scroll.
-- **A row is one link, to the person's public profile** ([ADR 0012](adr/0012-public-profiles.md)),
-  when the board says they have one (`hasProfile`). The name is the link, and its `::after` covers
+- **A row is one link, to the person's profile** ([ADR 0012](adr/0012-public-profiles.md)), or to
+  a switched-off profile's private page ([ADR 0019](adr/0019-private-profiles.md)), when the board
+  says there's one to show (`hasProfile`). The name is the link, and its `::after` covers
   the whole row, so a click anywhere opens `/u/<username>`, the focus ring goes round the row, and
   nothing in the row is a second control. The pinned badges sit above it so their names still show
   on hover; that small spot isn't clickable. A plain row lights up on hover like an LED tile
@@ -199,11 +200,18 @@ the next ten, so a short streak doesn't look like it fell short. There's no star
 amber. If it's your own page, a notice says everyone sees it like this and links to the switch. It's
 `PublicProfile` in `apps/web/src/components/profile/`, its words in `src/lib/public-profile.ts`.
 
+A switched-off profile shows everyone but friends its private page (ADR 0019,
+`PrivateProfileCard`): one centred card, laid out like the card a friend link opens, with the
+avatar, the name, a neutral "Private profile" pill, Add friend, and Ember with the next step, since
+the pill already says it's private ("Friends see ada's boards, streak and badges."). Nothing else:
+no ranks, time, streak, badges or row. On your own, a notice as wide as the card says everyone but
+your friends sees only this and links to the switch, and Ember stays out of it.
+
 In Settings → Privacy, the "Public profile" switch shows its result in the preview: the address to
 share (this site's host and `/u/<username>`; on a narrow screen the host gives way, never the name)
-as a live link marked "Public"; marked "Friends only" while it's off, since friends still see it
-(ADR 0017); or struck through with "404 not found" while staff hide the account, which hides it
-from friends too.
+as a live link marked "Public"; still a live link while it's off, marked "Private", since friends
+see the profile and everyone else its private page (ADR 0017, ADR 0019); or struck through with
+"404 not found" while staff hide the account, which hides it from everyone.
 
 ### Friends
 
@@ -231,7 +239,8 @@ Friends (ADR 0017) are built from the same parts as the rest of the site:
   line saying when ("Asked 2 Dec 2026", "Friends since 3 Dec 2026") and the actions in one column
   on the right, even when they wrap under the name. Remove is a quiet button in red text, since it's
   on every friend's row.
-  Only friends link to a profile: anyone else's may be switched off. Removing a friend asks inline
+  Only friends link to a profile: anyone else's page would show them less than the row does (a
+  private page), or nothing if staff hid them. Removing a friend asks inline
   first, across the row like revoking a key; nobody is ever told. After each change, focus moves to
   the control that replaced the one you pressed, or to the list if the row left.
 - **A friend link** opens `/f/<token>`. When you may see the owner's profile (it's public, or

@@ -138,7 +138,20 @@ export function PrivacySettings({
         <span className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2 font-mono text-[13px]">
           {/* A hidden account's profile answers 404 too (ADR 0012). Settings already says it's
               hidden, so this tells them nothing new. */}
-          {profilePublic && !me.leaderboardHidden ? (
+          {me.leaderboardHidden ? (
+            // Staff hiding the account hides its profile, and its private page, from everyone,
+            // friends too (ADR 0017, ADR 0019). Settings already says it's hidden, so this tells
+            // them nothing new.
+            <>
+              <span className="flex min-w-0 text-muted line-through">
+                <span className="truncate">{host}</span>
+                <span className="shrink-0">{profilePath}</span>
+              </span>
+              <Pill className="ml-auto shrink-0">404 not found</Pill>
+            </>
+          ) : (
+            // On, everyone sees it. Off, friends still do and everyone else sees its private page,
+            // just your name and avatar (ADR 0019), so the address works either way.
             <>
               {/* On a narrow screen the host gives way, never the name. */}
               <Link
@@ -148,27 +161,13 @@ export function PrivacySettings({
                 <span className="truncate">{host}</span>
                 <span className="shrink-0">{profilePath}</span>
               </Link>
-              <Pill tone="accent" className="ml-auto shrink-0">
-                Public
-              </Pill>
-            </>
-          ) : me.leaderboardHidden ? (
-            // Staff hiding the account hides its profile from friends too (ADR 0017).
-            <>
-              <span className="flex min-w-0 text-muted line-through">
-                <span className="truncate">{host}</span>
-                <span className="shrink-0">{profilePath}</span>
-              </span>
-              <Pill className="ml-auto shrink-0">404 not found</Pill>
-            </>
-          ) : (
-            // Off: everyone else gets a 404, but friends still see it (ADR 0017).
-            <>
-              <span className="flex min-w-0 text-muted">
-                <span className="truncate">{host}</span>
-                <span className="shrink-0">{profilePath}</span>
-              </span>
-              <Pill className="ml-auto shrink-0">Friends only</Pill>
+              {profilePublic ? (
+                <Pill tone="accent" className="ml-auto shrink-0">
+                  Public
+                </Pill>
+              ) : (
+                <Pill className="ml-auto shrink-0">Private</Pill>
+              )}
             </>
           )}
         </span>
