@@ -7,8 +7,10 @@
  *
  * Each client follows the VS Code extension's schedule: presence every 60 s, an upload of 1-2
  * sessions every 3-5 minutes, and a /v1/me/today request after each upload (the status bar).
- * The web side requests the leaderboard and the online list at fixed rates. Prints latency per endpoint
- * every 30 s and a summary at the end.
+ * The web side requests the leaderboard and the online list at fixed rates, and, signed in as a
+ * random user, friends boards and profiles (ADR 0017): half of the profiles are a friend's, which
+ * for a switched-off profile is the uncached friend's view. Prints latency per endpoint every 30 s
+ * and a summary at the end.
  */
 import { randomUUID } from "node:crypto";
 
@@ -19,6 +21,10 @@ const DURATION_MS = Number(process.env.DURATION_S ?? 600) * 1000;
 const SPEED = Number(process.env.SPEED ?? 1);
 const LEADERBOARD_RPS = Number(process.env.LEADERBOARD_RPS ?? 2);
 const ONLINE_RPS = Number(process.env.ONLINE_RPS ?? 1);
+const FRIENDS_RPS = Number(process.env.FRIENDS_RPS ?? 2);
+const PROFILE_RPS = Number(process.env.PROFILE_RPS ?? 2);
+/** seed.sql's users: friends boards and profiles pick from all of them, not just CLIENTS. */
+const USERS = 2000;
 
 const LANGUAGES = ["typescript", "python", "rust", "go", "java"];
 const latencies = new Map<string, number[]>();
@@ -106,13 +112,28 @@ async function client(n: number) {
   await Promise.all([presence(), uploads()]);
 }
 
-async function fixedRate(endpoint: string, rps: number, path: () => string) {
+async function fixedRate(
+  endpoint: string,
+  rps: number,
+  request: () => string | [string, RequestInit],
+) {
   if (rps <= 0) return;
   while (!stopping) {
-    void call(endpoint, path());
+    const next = request();
+    if (typeof next === "string") void call(endpoint, next);
+    else void call(endpoint, ...next);
     await sleep(1000 / rps);
   }
 }
+
+const RANGES = ["day", "week", "month"];
+const randomRange = () => RANGES[Math.floor(Math.random() * 3)];
+const randomUser = () => 1 + Math.floor(Math.random() * USERS);
+/** Signed in as seed user `n`, by the session cookie seed.sql made (both cookie names, so it works
+ * against a production build too). */
+const signedIn = (n: number): RequestInit => ({
+  headers: { cookie: `fy_session=fy_load_session_${n}; __Host-fy_session=fy_load_session_${n}` },
+});
 
 function percentile(sorted: number[], p: number) {
   if (sorted.length === 0) return 0;
@@ -128,7 +149,7 @@ function report(label: string, since: Map<string, number>) {
     total += fresh.length;
     const sorted = [...fresh].sort((a, b) => a - b);
     lines.push(
-      `${endpoint.padEnd(24)} n=${String(fresh.length).padStart(6)}  p50=${percentile(sorted, 50).toFixed(1)}ms  p95=${percentile(sorted, 95).toFixed(1)}ms  p99=${percentile(sorted, 99).toFixed(1)}ms  max=${(sorted.at(-1) ?? 0).toFixed(1)}ms`,
+      `${endpoint.padEnd(28)} n=${String(fresh.length).padStart(6)}  p50=${percentile(sorted, 50).toFixed(1)}ms  p95=${percentile(sorted, 95).toFixed(1)}ms  p99=${percentile(sorted, 99).toFixed(1)}ms  max=${(sorted.at(-1) ?? 0).toFixed(1)}ms`,
     );
   }
   lines.push(`requests: ${total}`);
@@ -144,11 +165,22 @@ const ticker = setInterval(
 );
 const work = [
   ...Array.from({ length: CLIENTS }, (_, i) => client(i + 1)),
-  fixedRate("GET /v1/leaderboard", LEADERBOARD_RPS, () => {
-    const ranges = ["day", "week", "month"];
-    return `/v1/leaderboard?range=${ranges[Math.floor(Math.random() * 3)]}`;
-  }),
+  fixedRate("GET /v1/leaderboard", LEADERBOARD_RPS, () => `/v1/leaderboard?range=${randomRange()}`),
   fixedRate("GET /v1/presence/online", ONLINE_RPS, () => "/v1/presence/online"),
+  fixedRate("GET /v1/leaderboard/friends", FRIENDS_RPS, () => [
+    `/v1/leaderboard/friends?range=${randomRange()}`,
+    signedIn(randomUser()),
+  ]),
+  fixedRate("GET /v1/users/:username", PROFILE_RPS, () => {
+    const viewer = randomUser();
+    // Half the time a friend's profile (seed.sql: N is friends with N+1 … N+5), signed in, which
+    // for one profile in ten is the uncached friend's view; otherwise a stranger's, signed out.
+    if (Math.random() < 0.5) {
+      const friend = Math.min(USERS, viewer + 1 + Math.floor(Math.random() * 5));
+      return [`/v1/users/load${friend}`, signedIn(viewer)];
+    }
+    return `/v1/users/load${randomUser()}`;
+  }),
 ];
 await sleep(DURATION_MS);
 stopping = true;
