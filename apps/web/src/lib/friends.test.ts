@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { friendLinkLine, friendStatusLine } from "./friends";
+import { friendLinkLine, friendStatusLine, privateProfileLine } from "./friends";
 
 describe("friendStatusLine", () => {
   it("says where you stand after each step", () => {
@@ -29,5 +29,21 @@ describe("friendLinkLine", () => {
       mood: "party",
       text: "You and eve are friends. See you on the board.",
     });
+  });
+});
+
+describe("privateProfileLine", () => {
+  it("gives the next step, since the page already says it's private", () => {
+    expect(privateProfileLine("ada", "signed-out")).toEqual({
+      mood: "happy",
+      text: "Sign in and add ada to see their boards and streak.",
+    });
+    expect(privateProfileLine("ada", "none").text).toBe(
+      "Friends see ada's boards, streak and badges.",
+    );
+    expect(privateProfileLine("ada", "outgoing").text).toBe(
+      "Sent. Once ada says yes, you'll see their profile.",
+    );
+    expect(privateProfileLine("ada", "blocked")).toEqual({ mood: "sad", text: "You blocked ada." });
   });
 });

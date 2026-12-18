@@ -172,8 +172,10 @@ apart:
 A late upload (editors may send sessions up to 7 days late) can change a `previousRank` after the
 fact, since it reflects the sessions as stored now.
 
-`hasProfile` says the person has a public profile (`GET /v1/users/:username`), so their row can link
-to it ([ADR 0012](adr/0012-public-profiles.md)). Treat a missing value as `false`: no link.
+`hasProfile` says the person's row can link to `/u/<username>`
+([ADR 0012](adr/0012-public-profiles.md)). It's `true` for every row on the public board: the link
+leads to a public profile or a switched-off profile's private page
+([ADR 0019](adr/0019-private-profiles.md)). Treat a missing value as `false`: no link.
 
 ### `GET /v1/users/:username` (public)
 
@@ -285,9 +287,9 @@ ever returned for you. Treat a missing value as `null`.
 less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
 
 `profilePublic` says your public profile is on ([ADR 0012](adr/0012-public-profiles.md)). It's on
-by default; off, `GET /v1/users/:username` answers `404` to everyone but your friends, and your row
-on the public board isn't a link. Treat a missing
-value as `true`.
+by default; off, your friends still get the full profile from `GET /v1/users/:username`, and
+everyone else gets `404` there and your private page from `GET /v1/users/:username/private`
+([ADR 0019](adr/0019-private-profiles.md)). Treat a missing value as `true`.
 
 ### `PATCH /v1/me/row` (cookie)
 
@@ -506,7 +508,7 @@ with three differences:
 - **No `previousRank` yet.** Clients read a missing value as unknown and show no movement.
 
 `hasProfile` is `true` for every friend, since friends see each other's profiles even when they're
-switched off, and for your own row only if your profile is on. Per user, so it's never cached
+switched off, and for your own row unless staff have hidden you (then your profile answers `404`). Per user, so it's never cached
 (`Cache-Control: private, no-store`). `401` without a session; API keys can't read it.
 
 ### Live friend notifications (cookie)

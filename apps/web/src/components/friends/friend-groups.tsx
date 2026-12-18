@@ -335,8 +335,9 @@ export function FriendGroups({
 
 /**
  * One group of people with their avatar, when it started, and what you can do. Friends link to
- * their profile, which friends can see even when it's switched off (unless staff hid the account);
- * anyone else's may be off, so it isn't a link that would 404. The row named by `confirming` shows
+ * their profile, which friends can see even when it's switched off (unless staff hid the account).
+ * Anyone else's rows aren't links: the page would show them less than this row does (a private
+ * page, ADR 0019), or a 404 if staff hid them. The row named by `confirming` shows
  * `confirm` across its full width instead of its actions.
  */
 function PeopleList({

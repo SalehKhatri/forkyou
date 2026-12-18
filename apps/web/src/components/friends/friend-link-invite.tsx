@@ -62,7 +62,8 @@ export function FriendLinkInvite({
       <Avatar src={owner.avatarUrl} name={owner.username} size={80} />
       <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">{owner.username}</h1>
       {action}
-      <Ember size={64} label="Ember" lines={[line]} className="pt-2 text-balance" />
+      {/* Left-aligned, as every bubble is, though the card is centred. */}
+      <Ember size={64} label="Ember" lines={[line]} className="pt-2 text-left text-balance" />
     </div>
   );
 }

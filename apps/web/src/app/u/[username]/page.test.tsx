@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const server = vi.hoisted(() => ({
   getPublicProfile: vi.fn(),
+  getPrivateProfile: vi.fn(),
   getMe: vi.fn(),
   getFriendStatus: vi.fn(),
 }));
@@ -13,6 +14,7 @@ vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 const { default: PublicProfilePage, generateMetadata } = await import("./page");
@@ -38,6 +40,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   server.getPublicProfile.mockReset();
+  server.getPrivateProfile.mockReset();
   server.getMe.mockReset();
   server.getFriendStatus.mockReset();
 });
@@ -57,12 +60,55 @@ describe("/u/[username]", () => {
     });
   });
 
-  it("is the site's 404 when there's no profile to show", async () => {
+  it("is the site's 404 when there's no profile and no private page to show", async () => {
     server.getPublicProfile.mockResolvedValueOnce(null);
+    server.getPrivateProfile.mockResolvedValueOnce(null);
     server.getMe.mockResolvedValueOnce(null);
 
     await expect(PublicProfilePage(params("nobody"))).rejects.toThrow("NEXT_NOT_FOUND");
     expect(server.getPublicProfile).toHaveBeenCalledWith("nobody");
+    expect(server.getPrivateProfile).toHaveBeenCalledWith("nobody");
+  });
+
+  it("titles a switched-off profile's private page with their name", async () => {
+    server.getPublicProfile.mockResolvedValueOnce(null);
+    server.getPrivateProfile.mockResolvedValueOnce({ username: "ada", avatarUrl: null });
+
+    expect(await generateMetadata(params("ada"))).toEqual({
+      title: "ada",
+      robots: { index: false },
+    });
+  });
+
+  it("shows a switched-off profile's private page: who they are, that it's private, Add friend", async () => {
+    server.getPublicProfile.mockResolvedValueOnce(null);
+    server.getPrivateProfile.mockResolvedValueOnce({ username: "ada", avatarUrl: null });
+    server.getMe.mockResolvedValueOnce(null);
+    server.getFriendStatus.mockResolvedValueOnce(null); // the API's 401, signed out
+
+    render(await PublicProfilePage(params("ada")));
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ada");
+    expect(screen.getByText("Private profile")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Add friend" }).getAttribute("href")).toBe(
+      "/api/auth/github?next=%2Fu%2Fada",
+    );
+    expect(screen.queryByText("This is your private profile")).toBeNull();
+  });
+
+  it("tells you it's your own private page, with no friend button, and where to make it public", async () => {
+    server.getPublicProfile.mockResolvedValueOnce(null);
+    server.getPrivateProfile.mockResolvedValueOnce({ username: "ada", avatarUrl: null });
+    server.getMe.mockResolvedValueOnce({ username: "Ada" } as MeResponse);
+    server.getFriendStatus.mockResolvedValueOnce("self");
+
+    render(await PublicProfilePage(params("ada")));
+
+    expect(screen.getByText("This is your private profile")).toBeDefined();
+    expect(
+      screen.getByRole("link", { name: "Make it public in Settings" }).getAttribute("href"),
+    ).toBe("/settings#privacy");
+    expect(screen.queryByRole("button", { name: /Add friend/ })).toBeNull();
   });
 
   it("shows the profile to a signed-out visitor, with no notice", async () => {

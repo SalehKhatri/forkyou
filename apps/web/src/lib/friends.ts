@@ -42,3 +42,28 @@ export function friendLinkLine(owner: string | null, status: Status): EmberLine 
       return { mood: "shades", text: "This is your link. Send it to someone you want to race." };
   }
 }
+
+/**
+ * What Ember says on a switched-off profile's private page (ADR 0019), for where you stand with
+ * them. The pill already says it's private, so she gives the next step. Not on your own page,
+ * where the notice says it all.
+ */
+export function privateProfileLine(
+  username: string,
+  status: Exclude<Status, "self"> | "signed-out",
+): EmberLine {
+  switch (status) {
+    case "signed-out":
+      return { mood: "happy", text: `Sign in and add ${username} to see their boards and streak.` };
+    case "none":
+      return { mood: "happy", text: `Friends see ${username}'s boards, streak and badges.` };
+    case "outgoing":
+      return { mood: "focus", text: `Sent. Once ${username} says yes, you'll see their profile.` };
+    case "incoming":
+      return { mood: "happy", text: `${username} asked to be your friend. Say yes?` };
+    case "friends":
+      return { mood: "party", text: `You and ${username} are friends.` };
+    case "blocked":
+      return { mood: "sad", text: `You blocked ${username}.` };
+  }
+}

@@ -313,9 +313,10 @@ describe("Public profile setting", () => {
     const res = await makeApp(db).request("/v1/leaderboard?range=day");
     const board = leaderboardResponseSchema.parse(await res.json());
 
+    // A switched-off profile's row leads to its private page (ADR 0019).
     expect(board.entries.map((e) => [e.username, e.hasProfile])).toEqual([
       ["ada", true],
-      ["linus", false],
+      ["linus", true],
     ]);
   });
 });

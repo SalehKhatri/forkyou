@@ -140,7 +140,7 @@ describe("GET /v1/leaderboard/friends", () => {
     expect(names(await board(linus.cookie))).toEqual(["linus", "ada"]);
   });
 
-  it("links every friend's row to their profile, and yours only if it's on", async () => {
+  it("links every row, yours too when it's off: it leads to your private page (ADR 0019)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     await befriend(ada, linus, "ada");
@@ -153,7 +153,7 @@ describe("GET /v1/leaderboard/friends", () => {
 
     expect(entries.map((e) => [e.username, e.hasProfile])).toEqual([
       ["linus", true],
-      ["ada", false],
+      ["ada", true],
     ]);
   });
 
