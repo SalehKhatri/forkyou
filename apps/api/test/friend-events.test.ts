@@ -1,8 +1,10 @@
 import {
+  FRIEND_NOTIFICATIONS_PAGE,
   friendEventDataSchema,
   friendNotificationsSchema,
   MAX_EVENT_STREAMS_PER_USER,
 } from "@forkyou/shared";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb } from "../src/db/client.js";
 import { EventHub, type FriendEvent, notifyFriend } from "../src/lib/events.js";
@@ -287,6 +289,29 @@ describe("GET /v1/friends/notifications", () => {
     expect((await notifications(ada.cookie)).body.accepted.map((a) => a.username)).toEqual([
       "linus",
     ]);
+  });
+
+  it("lists at most one page of acceptances, oldest first, and the rest once those are seen", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    // One more than a page of friends who accepted ada's requests, a minute apart: f1 first.
+    await db.execute(sql`
+      with friends as (
+        insert into users (github_id, username)
+        select 900000 + n, 'f' || n from generate_series(1, ${FRIEND_NOTIFICATIONS_PAGE + 1}) n
+        returning id, username
+      )
+      insert into friendships (user_a, user_b, requested_by, status, accepted_at)
+      select least(f.id, me.id), greatest(f.id, me.id), me.id, 'accepted',
+        now() + (substr(f.username, 2)::int * interval '1 minute')
+      from friends f, users me where me.username = 'ada'`);
+
+    const first = (await notifications(ada.cookie)).body.accepted.map((a) => a.username);
+    await markSeen(ada.cookie, { usernames: first });
+    const rest = (await notifications(ada.cookie)).body.accepted.map((a) => a.username);
+
+    expect(first.length).toBe(FRIEND_NOTIFICATIONS_PAGE);
+    expect([first[0], first.at(-1)]).toEqual(["f1", `f${FRIEND_NOTIFICATIONS_PAGE}`]);
+    expect(rest).toEqual([`f${FRIEND_NOTIFICATIONS_PAGE + 1}`]);
   });
 
   it("marks seen an acceptance by someone whose username Postgres could read as NULL", async () => {

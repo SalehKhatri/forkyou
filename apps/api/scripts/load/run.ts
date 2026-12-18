@@ -12,7 +12,7 @@
  * for a switched-off profile is the uncached friend's view. Prints latency per endpoint every 30 s
  * and a summary at the end.
  */
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4100";
 const CLIENTS = Number(process.env.CLIENTS ?? 800);
@@ -132,7 +132,8 @@ async function fixedRate(
 
 const RANGES = ["day", "week", "month"];
 const randomRange = () => RANGES[Math.floor(Math.random() * 3)];
-const randomUser = () => 1 + Math.floor(Math.random() * USERS);
+// randomInt, not Math.random: the user picked here is the one whose session a request sends.
+const randomUser = () => randomInt(1, USERS + 1);
 /** Signed in as seed user `n`, by the session cookie seed.sql made (both cookie names, so it works
  * against a production build too). */
 const signedIn = (n: number): RequestInit => ({
@@ -148,6 +149,10 @@ let eventsReceived = 0;
  * and counts the friend events it gets.
  */
 async function eventStream(n: number) {
+  // Opened 20 ms apart: from the host, Docker Desktop refuses a few hundred of 2,000 connections
+  // opened at once, which isn't the API (docs/performance.md → Live friend notifications).
+  await sleep((n - 1) * 20);
+  if (stopping) return;
   const endpoint = "GET /v1/me/events (ready)";
   const opened = performance.now();
   try {
@@ -171,8 +176,12 @@ async function eventStream(n: number) {
         ready = true;
         record(endpoint, performance.now() - opened, "200");
       }
-      eventsReceived += text.match(/event: friend_\w+/g)?.length ?? 0;
-      text = text.slice(text.lastIndexOf("\n\n") + 2);
+      // Count only complete events (ended by a blank line); keep the unfinished rest for later, so
+      // an event split across two reads is counted once.
+      const end = text.lastIndexOf("\n\n");
+      if (end === -1) continue;
+      eventsReceived += text.slice(0, end).match(/event: friend_\w+/g)?.length ?? 0;
+      text = text.slice(end + 2);
     }
   } catch (error) {
     if (!stopping)
@@ -229,13 +238,15 @@ const work = [
   // Streams for the first EVENT_STREAMS users, then requests between random users to wake them.
   ...Array.from({ length: Math.min(EVENT_STREAMS, USERS) }, (_, i) => eventStream(i + 1)),
   fixedRate("POST /v1/friends/requests", REQUEST_RPS, () => {
-    const to = randomUser();
+    const from = randomUser();
+    // Never yourself (a 400 that would wake no stream): step 1 to USERS - 1 places on, wrapping.
+    const to = ((from - 1 + randomInt(1, USERS)) % USERS) + 1;
     return [
       "/v1/friends/requests",
       {
         method: "POST",
         headers: {
-          ...(signedIn(randomUser()).headers as Record<string, string>),
+          ...(signedIn(from).headers as Record<string, string>),
           "content-type": "application/json",
         },
         body: JSON.stringify({ username: `load${to}` }),

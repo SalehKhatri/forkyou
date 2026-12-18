@@ -1,4 +1,5 @@
 import {
+  FRIEND_NOTIFICATIONS_PAGE,
   FRIEND_REQUESTS_PER_DAY,
   type FriendBlockResult,
   type FriendLinkOwner,
@@ -435,8 +436,9 @@ export async function friendStatus(db: Db, me: User, username: string): Promise<
 
 /**
  * What a returning tab missed (ADR 0017): how many requests wait for `me`, and who accepted
- * `me`'s requests since `me` last saw it, oldest first. Both read through the indexes on the
- * pair (`user_a`, and `user_b`): `requested_by` alone has none.
+ * `me`'s requests since `me` last saw it, oldest first and at most `FRIEND_NOTIFICATIONS_PAGE`:
+ * as many as one "seen" call takes, so a client marks those and asks again for the rest. Both
+ * read through the indexes on the pair (`user_a`, and `user_b`): `requested_by` alone has none.
  */
 export async function friendNotifications(db: Db, me: User): Promise<FriendNotifications> {
   const mine = or(eq(friendships.userA, me.id), eq(friendships.userB, me.id));
@@ -460,7 +462,8 @@ export async function friendNotifications(db: Db, me: User): Promise<FriendNotif
         isNull(friendships.acceptSeenAt),
       ),
     )
-    .orderBy(asc(friendships.acceptedAt), asc(users.username));
+    .orderBy(asc(friendships.acceptedAt), asc(users.username))
+    .limit(FRIEND_NOTIFICATIONS_PAGE);
   return { incoming: waiting?.n ?? 0, accepted };
 }
 

@@ -524,10 +524,10 @@ data: {"username":"linus"}
   the server was reconnecting to Postgres) isn't kept.
 - `429 too_many_streams` past `MAX_EVENT_STREAMS_PER_USER` open at once; `401` without a session.
 
-| Endpoint                              | Body / response                                                                                                                                                                          |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/friends/notifications`       | `{ incoming, accepted }`: how many requests wait for you, and `[{ username, avatarUrl }]` who accepted yours since you last saw it, oldest first.                                        |
-| `POST /v1/friends/notifications/seen` | `{ usernames }`, the acceptances you showed → `204`. Only those are marked seen, so one that arrived after you looked is still listed next time. `400` for anything but 1–500 usernames. |
+| Endpoint                              | Body / response                                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends/notifications`       | `{ incoming, accepted }`: how many requests wait for you, and `[{ username, avatarUrl }]` who accepted yours since you last saw it, oldest first; at most 500, so mark them seen and ask again. |
+| `POST /v1/friends/notifications/seen` | `{ usernames }`, the acceptances you showed → `204`. Only those are marked seen, so one that arrived after you looked is still listed next time. `400` for anything but 1–500 usernames.        |
 
 ### API keys (cookie)
 

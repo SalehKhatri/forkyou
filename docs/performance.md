@@ -620,6 +620,67 @@ about 200 friends takes 10–17 ms and one of 2,000 takes 32–72 ms (up to 177 
 or cache is needed yet. If groups of 1,000 or more become common, add a short per-user cache or a
 cap near 500 first. Not tested: many concurrent requests to one 2,000-member board.
 
+## 2026-12-18 · Live friend notifications (`GET /v1/me/events`, [ADR 0017](adr/0017-friends.md))
+
+`GET /v1/me/events` holds a Server-Sent Events stream per open tab. Each API server has one Postgres
+`LISTEN` connection, outside the pool, and `pg_notify` runs in the transaction that sends or accepts
+a request. Measured on the throwaway stack (1 CPU each) with the load-test seed (2,000 users, 3.0
+million sessions, 15,584 friendships, `load1` with 1,999 friends), every run from a fresh copy of the
+same database. `main` has no events route, so it ran the same `run.ts` with `EVENT_STREAMS=0` and
+the same friend requests.
+
+**Catch-up queries** (`GET /v1/friends/notifications`, HTTP, 30 warm requests, p50 / p95):
+
+| User                                             | Time         | Size    |
+| ------------------------------------------------ | ------------ | ------- |
+| Typical (about 10 friends, 5 unseen acceptances) | 2.2 / 2.7 ms | 0.2 KB  |
+| `load1`, 1,999 unseen acceptances                | 6.3 / 7.2 ms | 81 KB   |
+| `load1`, nothing unseen                          | 3.4 / 5.5 ms | 0.03 KB |
+
+In Postgres both queries read through a BitmapOr of `friendships_user_a_user_b_pk` and
+`friendships_user_b_idx`: 0.05 ms (waiting count) and 0.12 ms (unseen list) for a typical user, 0.39
+and 3.6 ms for `load1`, where the time is the 1,999 `users` lookups and the sort. `requested_by`
+alone has no index and was a sequential scan (0.6 ms at 15,584 rows). After this run the list was
+capped at 500 (`FRIEND_NOTIFICATIONS_PAGE`), the most one "seen" call takes, so `load1`'s answer is
+now at most about 20 KB and a client clears it a page at a time.
+
+**Memory per stream** (API restarted, streams open 30 s): RSS 81 MB with none, 130 MB with 500, 171
+MB with 2,000, about 45 KB per stream (27 KB marginal from 500 to 2,000). One file descriptor each,
+no database connection.
+
+**Delivery** (from the friend request's response to the event on the recipient's stream, with 500 to
+2,000 streams open): p50 0.1 to 0.2 ms, p99 0.5 to 0.9 ms, max 2 ms, at idle, at 800 clients and at
+5×. No event was lost; one in a few hundred arrives before the client has read the response.
+`pg_notification_queue_usage()` was 0 after every run.
+
+**Under load.** p50 / p99 in ms, 800 clients 5 min, 5× 3 min, 0 / 500 / 2,000 streams open. The
+2,000 streams were opened 20 ms apart: from the host, Docker Desktop's port forwarding refused about
+150 to 200 of 2,000 opened in one burst, while 2,000 opened at once from inside the API's container
+all connected, so it isn't a limit of the API. `run.ts` now opens its streams 20 ms apart too.
+
+| Endpoint                      | 1×: `main`  | 1×: 500     | 1×: 2,000   | 5×: `main` | 5×: 500    | 5×: 2,000  |
+| ----------------------------- | ----------- | ----------- | ----------- | ---------- | ---------- | ---------- |
+| `GET /v1/leaderboard`         | 3.7 / 10.8  | 3.5 / 8.6   | 4.5 / 11.7  | 1.5 / 16.9 | 1.7 / 10.4 | 2.4 / 13.3 |
+| `GET /v1/leaderboard/friends` | 12.1 / 28.8 | 11.8 / 28.8 | 12.4 / 28.2 | 5.9 / 40.0 | 6.4 / 34.7 | 6.7 / 32.3 |
+| `GET /v1/users/:username`     | 7.9 / 18.3  | 8.2 / 19.2  | 9.3 / 26.7  | 3.9 / 32.1 | 4.2 / 13.1 | 5.2 / 25.6 |
+| `GET /v1/me/today`            | 3.1 / 8.3   | 3.0 / 8.7   | 3.6 / 7.9   | 2.0 / 9.9  | 1.8 / 5.8  | 2.2 / 9.3  |
+| `GET /v1/presence/online`     | 5.7 / 14.0  | 4.6 / 14.5  | 5.5 / 19.2  | 2.8 / 27.7 | 2.7 / 25.2 | 2.7 / 107  |
+| `POST /v1/presence`           | 7.4 / 14.2  | 6.3 / 14.8  | 6.7 / 14.2  | 3.6 / 24.9 | 3.3 / 14.0 | 3.6 / 31.7 |
+| `POST /v1/sessions`           | 18.4 / 36.4 | 16.8 / 36.2 | 17.4 / 33.9 | 8.3 / 37.5 | 7.7 / 23.6 | 8.0 / 70.8 |
+| `POST /v1/friends/requests`   | 11.2 / 21.3 | 10.1 / 61.2 | 10.2 / 26.6 | 5.9 / 19.9 | 4.9 / 343  | 5.9 / 495  |
+
+Every request was a 200, 201 or 204 apart from the same expected 404s and 409s on every build. API
+CPU average / peak at 1×: 8.5 / 27% (`main`), 10.1 / 39% (500), 12.0 / 29% (2,000); at 5×: 15.5 /
+26%, 17.8 / 40%, 16.0 / 27%. Postgres CPU unchanged (1×: 7.9 / 29%, 8.1 / 23%, 8.4 / 30%). API memory
+at 1× averaged 132, 140 and 211 MiB. The medians match `main`. The 5× tails with streams open include
+one stall of about 0.3 to 0.5 s that hit every endpoint at once (single runs, cause not isolated;
+the burst-opened 2,000-stream run at 5× had `POST /v1/sessions` p99 36 ms).
+
+Streams cost memory and a little API CPU, not database time, and the request paths are unchanged.
+A reconnect herd (every stream dropped at once, as in a deploy) took 0.5 to 1.5 s to come back,
+queued behind the pool for each stream's one session lookup. Not yet tested: more than one API
+server, a Postgres restart while streams are open, and streams through a real proxy.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |
@@ -636,6 +697,12 @@ cap near 500 first. Not tested: many concurrent requests to one 2,000-member boa
 | Profiles · 5×          | 19,100   | 0      | 25 ms (sessions)           | 15% / 24%               |
 | Friends · 800          | 16,237   | 0      | 30 ms (friends board)      | 8.5% / 28%              |
 | Friends · 5×           | 19,270   | 0      | 24 ms (sessions)           | 14.1% / 32%             |
+| Events · main · 800    | 8,268    | 0      | 36 ms (sessions)           | 7.9% / 29%              |
+| Events · main · 5×     | 19,384   | 0      | 40 ms (friends board)      | 14.5% / 48%             |
+| Events · 500 · 800     | 8,741    | 0      | 61 ms (friend requests)    | 8.1% / 23%              |
+| Events · 500 · 5×      | 19,879   | 0      | 343 ms (one stall)         | 13.6% / 31%             |
+| Events · 2,000 · 800   | 10,250   | 0      | 34 ms (sessions)           | 8.4% / 30%              |
+| Events · 2,000 · 5×    | 21,353   | 0      | 495 ms (one stall)         | 13.0% / 23%             |
 
 **Conclusions:**
 

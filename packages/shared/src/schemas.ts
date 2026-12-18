@@ -3,6 +3,7 @@ import { BADGE_IDS, type BadgeId } from "./badges.js";
 import {
   APPOINTABLE_STAFF_ROLES,
   EDITORS,
+  FRIEND_NOTIFICATIONS_PAGE,
   LEADERBOARD_RANGES,
   LEADERBOARD_SIZE,
   LIMITS,
@@ -316,7 +317,7 @@ export const friendNotificationsSeenSchema = z.object({
   usernames: z
     .array(z.string().regex(/^[A-Za-z0-9-]{1,39}$/, "Not a username"))
     .min(1)
-    .max(500),
+    .max(FRIEND_NOTIFICATIONS_PAGE),
 });
 export type FriendNotificationsSeen = z.infer<typeof friendNotificationsSeenSchema>;
 
