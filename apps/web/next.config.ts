@@ -13,10 +13,12 @@ const config: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "avatars.githubusercontent.com" }],
   },
   poweredByHeader: false,
-  // `next dev` writes an AGENTS.md into apps/web when it spots an AI coding agent. The repo's own
-  // AGENTS.md and CLAUDE.md already say how to work here, so a second, generated one only adds an
-  // untracked file to every worktree.
+  // `next dev` writes an AGENTS.md into apps/web when it spots an AI coding agent: agent rules, and
+  // separately (on by default) upgrade reminders. The repo's own AGENTS.md and CLAUDE.md already
+  // say how to work here, and Dependabot proposes upgrades, so a second, generated file only adds
+  // an untracked file to every worktree. With both off, Next removes what it wrote before.
   agentRules: false,
+  experimental: { agentUpgrade: false },
   // The share card route reads its fonts and artwork from disk (src/lib/share-assets.server.ts).
   // Ship them with it, in the Docker image's standalone server and in serverless functions alike.
   outputFileTracingIncludes: {
