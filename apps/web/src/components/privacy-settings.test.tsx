@@ -175,7 +175,7 @@ describe("PrivacySettings", () => {
       "Your session has expired. Sign in again.",
     );
   });
-  it("saves the public profile switch and shows the page answering 404 while it's off", async () => {
+  it("saves the public profile switch and shows it as friends only while it's off", async () => {
     api.mockResolvedValueOnce(undefined);
     render(<PrivacySettings me={ME} entry={ENTRY} />);
     const profile = screen.getByRole("switch", { name: "Public profile" });
@@ -195,7 +195,9 @@ describe("PrivacySettings", () => {
     });
     expect(profile.getAttribute("aria-checked")).toBe("false");
     expect(screen.queryByRole("link", { name: "localhost:3000/u/ada" })).toBeNull();
-    expect(screen.getByText("404 not found")).toBeDefined();
+    // Off, everyone else gets a 404, but friends still see it (ADR 0017).
+    expect(screen.getByText("Friends only")).toBeDefined();
+    expect(screen.queryByText("404 not found")).toBeNull();
   });
 
   it("starts with the public profile off for someone who switched it off", () => {
@@ -204,7 +206,7 @@ describe("PrivacySettings", () => {
     expect(
       screen.getByRole("switch", { name: "Public profile" }).getAttribute("aria-checked"),
     ).toBe("false");
-    expect(screen.getByText("404 not found")).toBeDefined();
+    expect(screen.getByText("Friends only")).toBeDefined();
   });
 
   it("shows the profile answering 404 while staff hide you, whatever the switch says", () => {

@@ -204,6 +204,13 @@ Friends (ADR 0017) are built from the same parts as the rest of the site:
   stay on one line: the primary button to ask, then a "Request sent" pill with Cancel, Accept and
   Decline when they asked you, a win-coloured "Friends" pill (becoming friends is a win), or
   "Unblock in Settings" if you blocked them. Signed out, it signs you in and brings you back.
+- **Settings → Friends** (`FriendsSettings`) is one card, laid out like Your editor: your friend
+  link first, then each group (requests for you, requests you sent, your friends, blocked) as rows
+  with an avatar, a muted line saying when ("Asked 2 Dec 2026", "Friends since 3 Dec 2026") and the actions
+  on the right. Only friends link to a profile: anyone else's may be switched off. A new link is
+  shown once in the API key's amber callout, with Copy, since only its hash is kept. Removing a
+  friend asks inline first, across the row like revoking a key; nobody is ever told. After each
+  change, focus moves to the control that replaced the one you pressed.
 - **A friend link** opens `/f/<token>`: one centred card with their avatar, name and Add friend,
   then Ember saying where you stand ("eve wants to race you.", from `friendLinkLine` in
   `src/lib/friends.ts`), so the owner leads. Add friend goes through the link, so it reaches them

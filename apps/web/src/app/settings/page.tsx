@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ApiKeys } from "@/components/api-keys";
+import { FriendsSettings } from "@/components/friends/friends-settings";
 import { PrivacySettings } from "@/components/privacy-settings";
 import { SectionNav } from "@/components/section-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar, ButtonLink, Card, Notice } from "@/components/ui";
 import { YourData } from "@/components/your-data";
-import { getApiKeys, getLeaderboard, getMe, getMyBadges } from "@/lib/api.server";
+import { getApiKeys, getFriends, getLeaderboard, getMe, getMyBadges } from "@/lib/api.server";
 import { formatMonthYear } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -15,16 +16,18 @@ const SECTIONS = [
   { id: "account", label: "Account" },
   { id: "editor", label: "Your editor" },
   { id: "privacy", label: "Privacy" },
+  { id: "friends", label: "Friends" },
   { id: "data", label: "Your data" },
 ];
 
 export default async function SettingsPage() {
   const me = await getMe();
   if (!me) redirect("/login");
-  const [keys, board, badges] = await Promise.all([
+  const [keys, board, badges, friends] = await Promise.all([
     getApiKeys(),
     getLeaderboard("week").catch(() => ({ range: "week" as const, entries: [] })),
     getMyBadges().catch(() => null),
+    getFriends().catch(() => null),
   ]);
   // Your real row for the privacy preview; hidden accounts aren't on the board.
   const entry = board.entries.find((e) => e.username === me.username) ?? null;
@@ -82,6 +85,13 @@ export default async function SettingsPage() {
 
         <ApiKeys initial={keys} now={now} />
         <PrivacySettings me={me} entry={entry} badges={badges} />
+        {friends ? (
+          <FriendsSettings initial={friends} />
+        ) : (
+          <Notice tone="danger" title="Your friends didn't load">
+            Reload the page to try again.
+          </Notice>
+        )}
         <YourData username={me.username} />
       </div>
     </div>

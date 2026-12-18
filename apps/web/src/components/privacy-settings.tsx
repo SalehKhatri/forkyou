@@ -152,13 +152,23 @@ export function PrivacySettings({
                 Public
               </Pill>
             </>
-          ) : (
+          ) : me.leaderboardHidden ? (
+            // Staff hiding the account hides its profile from friends too (ADR 0017).
             <>
               <span className="flex min-w-0 text-muted line-through">
                 <span className="truncate">{host}</span>
                 <span className="shrink-0">{profilePath}</span>
               </span>
               <Pill className="ml-auto shrink-0">404 not found</Pill>
+            </>
+          ) : (
+            // Off: everyone else gets a 404, but friends still see it (ADR 0017).
+            <>
+              <span className="flex min-w-0 text-muted">
+                <span className="truncate">{host}</span>
+                <span className="shrink-0">{profilePath}</span>
+              </span>
+              <Pill className="ml-auto shrink-0">Friends only</Pill>
             </>
           )}
         </span>
