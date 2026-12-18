@@ -7,6 +7,7 @@ import type { Deps } from "../src/context.js";
 import { createDb } from "../src/db/client.js";
 import { loadEnv } from "../src/env.js";
 import { TtlCache } from "../src/lib/cache.js";
+import { EventHub } from "../src/lib/events.js";
 import { memoryLogger } from "../src/lib/log.js";
 import {
   createApiKey,
@@ -84,6 +85,9 @@ export function makeApp(db: Deps["db"], overrides: Partial<Deps> = {}) {
     overviewCache: new TtlCache(0, { maxStaleMs: 0 }),
     reviewQueueCache: new TtlCache(0, { maxStaleMs: 0 }),
     rankCache: new TtlCache(0, { maxStaleMs: 0 }),
+    events: new EventHub(),
+    eventKeepAliveMs: 25_000,
+    eventMaxLifetimeMs: 60 * 60_000,
     // Quiet by default; pass `log: memoryLogger()` to assert on what's logged.
     log: memoryLogger(),
     now: () => NOW,

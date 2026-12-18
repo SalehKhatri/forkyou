@@ -234,6 +234,11 @@ export const friendships = pgTable(
     status: text("status", { enum: ["pending", "accepted"] }).notNull(),
     ...timestamps,
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    /**
+     * When the person who asked saw that it was accepted (ADR 0017), so the web says "ada accepted
+     * your friend request" once. Null until then, and for requests still waiting.
+     */
+    acceptSeenAt: timestamp("accept_seen_at", { withTimezone: true }),
   },
   (t) => [
     primaryKey({ columns: [t.userA, t.userB] }),

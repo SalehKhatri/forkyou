@@ -43,20 +43,22 @@ Every non-2xx response has this shape:
 | 410    | `extension_outdated`    | A ForkYou 1.x endpoint. The client must update.          |
 | 413    | `payload_too_large`     | Body too large (sessions: 512 KB)                        |
 | 429    | `friend_request_limit`  | Today's friend requests are used up (see Limits)         |
+| 429    | `too_many_streams`      | Too many live-event streams open for you (see Limits)    |
 | 503    | `oauth_unconfigured`    | GitHub login isn't configured on this server             |
 | 500    | `internal`              | Bug. Logged with a request id.                           |
 
 ## Limits
 
-| Limit                           | Value                                                   |
-| ------------------------------- | ------------------------------------------------------- |
-| Sessions per batch              | 500                                                     |
-| Session length                  | 1 s – 15 min (extensions split longer stretches)        |
-| Session age                     | ≤ 7 days old (older offline-queue entries are rejected) |
-| Clock skew tolerated            | 60 s                                                    |
-| Lines added/removed per session | ≤ 100,000                                               |
-| Presence heartbeat              | every 60 s; online window 150 s                         |
-| Friend requests sent            | 20 per UTC day (`FRIEND_REQUESTS_PER_DAY`)              |
+| Limit                           | Value                                                       |
+| ------------------------------- | ----------------------------------------------------------- |
+| Sessions per batch              | 500                                                         |
+| Session length                  | 1 s – 15 min (extensions split longer stretches)            |
+| Session age                     | ≤ 7 days old (older offline-queue entries are rejected)     |
+| Clock skew tolerated            | 60 s                                                        |
+| Lines added/removed per session | ≤ 100,000                                                   |
+| Presence heartbeat              | every 60 s; online window 150 s                             |
+| Friend requests sent            | 20 per UTC day (`FRIEND_REQUESTS_PER_DAY`)                  |
+| Live-event streams              | 5 open per person per server (`MAX_EVENT_STREAMS_PER_USER`) |
 
 ## Endpoints
 
@@ -489,6 +491,43 @@ with three differences:
 `hasProfile` is `true` for every friend, since friends see each other's profiles even when they're
 switched off, and for your own row only if your profile is on. Per user, so it's never cached
 (`Cache-Control: private, no-store`). `401` without a session; API keys can't read it.
+
+### Live friend notifications (cookie)
+
+Friend requests and acceptances arrive within a second while the site is open
+([ADR 0017](adr/0017-friends.md)), as [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
+
+```text
+GET /v1/me/events
+
+event: ready
+data: {}
+
+event: friend_request
+data: {"username":"ada"}
+
+event: friend_accepted
+data: {"username":"linus"}
+
+: keep-alive
+```
+
+- `ready` comes first, once the stream is subscribed. `friend_request` means someone asked you;
+  `friend_accepted` means someone accepted your request, by accepting or by asking you back. The
+  data is only who; `friendEventDataSchema` in `packages/shared`.
+- A comment every 25 s keeps proxies from closing an idle stream. The session is checked once,
+  when it opens, and the server ends the stream after an hour, so a signed-out tab doesn't keep
+  getting events: the browser's `EventSource` reconnects by itself and signs in again. Sent
+  `Cache-Control: private, no-store` and `X-Accel-Buffering: no`.
+- Open it only while the page is visible. Catch up with `GET /v1/friends/notifications` below on
+  every `ready` and whenever the tab comes back: an event sent while no stream was open (or while
+  the server was reconnecting to Postgres) isn't kept.
+- `429 too_many_streams` past `MAX_EVENT_STREAMS_PER_USER` open at once; `401` without a session.
+
+| Endpoint                              | Body / response                                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends/notifications`       | `{ incoming, accepted }`: how many requests wait for you, and `[{ username, avatarUrl }]` who accepted yours since you last saw it, oldest first; at most 500, so mark them seen and ask again. |
+| `POST /v1/friends/notifications/seen` | `{ usernames }`, the acceptances you showed → `204`. Only those are marked seen, so one that arrived after you looked is still listed next time. `400` for anything but 1–500 usernames.        |
 
 ### API keys (cookie)
 

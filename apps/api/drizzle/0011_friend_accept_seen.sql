@@ -1,0 +1,1 @@
+ALTER TABLE "friendships" ADD COLUMN "accept_seen_at" timestamp with time zone;

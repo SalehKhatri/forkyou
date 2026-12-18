@@ -45,6 +45,7 @@ erDiagram
     text status "pending | accepted"
     timestamptz created_at
     timestamptz accepted_at "null while pending"
+    timestamptz accept_seen_at "when the asker saw it"
   }
   admin_actions {
     uuid id PK
@@ -124,7 +125,8 @@ stored.
 **`friendships`**: friendships and friend requests (ADR 0017), one row per pair. `user_a` is always
 the smaller id (a check constraint), so a pair can't be stored twice in either order. `requested_by`
 is whoever asked; `status` is `pending` until the other person accepts, then `accepted` with
-`accepted_at` set. Declining or cancelling a request, and removing a friend, deletes the row, so
+`accepted_at` set. `accept_seen_at` is when the person who asked saw that it was accepted (null until
+then), so the web says "ada accepted your friend request" once. Declining or cancelling a request, and removing a friend, deletes the row, so
 nothing records that it happened. Sending a request locks the pair (an advisory lock) and reads its
 row `for update`, so two people asking each other at once become friends instead of both waiting,
 and a request crossing a cancel never acts on a row that's gone. The primary key finds a user's
