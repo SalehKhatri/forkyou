@@ -178,6 +178,16 @@ export const friendsBoardResponseSchema = z.object({
 export type FriendsBoardResponse = z.infer<typeof friendsBoardResponseSchema>;
 
 /**
+ * `GET /v1/users/:username/private`, the page a switched-off profile shows everyone (ADR 0019):
+ * who they are, already public on the board, and nothing else.
+ */
+export const privateProfileSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+});
+export type PrivateProfile = z.infer<typeof privateProfileSchema>;
+
+/**
  * `GET /v1/users/:username`, someone's public profile (ADR 0012): only what's already public, plus
  * their current streak. Never projects, days, hours, lines, editors, or their name or email.
  */

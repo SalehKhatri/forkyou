@@ -1,6 +1,7 @@
 # 0012: Public profiles
 
-**Status:** accepted · **Date:** 2026-12-17 (proposed 2026-12-04) · Builds on
+**Status:** accepted, partly superseded by [ADR 0019](0019-private-profiles.md) ·
+**Date:** 2026-12-17 (proposed 2026-12-04) · Builds on
 [ADR 0014](0014-badges.md) and [ADR 0015](0015-row-styles.md)
 
 ## Context

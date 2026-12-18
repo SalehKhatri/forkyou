@@ -5,6 +5,7 @@ import {
   LEADERBOARD_RANGES,
   type LeaderboardRange,
   type LeaderboardResponse,
+  type PrivateProfile,
   type PublicProfile,
   publicRow,
 } from "@forkyou/shared";
@@ -19,9 +20,29 @@ import { isOnline } from "./presence.js";
 import { countStreaks } from "./stats.js";
 
 /**
+ * The private page of a switched-off profile (ADR 0019): username and avatar, nothing else. Null
+ * for no account by that name, a public profile (show that instead), or an account hidden by staff,
+ * which answers exactly like no account at all. The same for everyone, so it may be cached.
+ */
+export async function getPrivateProfile(db: Db, username: string): Promise<PrivateProfile | null> {
+  const [user] = await db
+    .select({
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+      profilePublic: users.profilePublic,
+      leaderboardHiddenAt: users.leaderboardHiddenAt,
+    })
+    .from(users)
+    .where(usernameIs(username))
+    .limit(1);
+  if (!user || user.profilePublic || user.leaderboardHiddenAt !== null) return null;
+  return { username: user.username, avatarUrl: user.avatarUrl };
+}
+
+/**
  * Someone's public profile (ADR 0012), or null when there's no page to show: no account by that
- * name in any case, the profile switched off, or the account hidden from the board (ADR 0007). The
- * three look the same to the caller, so a 404 never says someone was moderated.
+ * name in any case, the profile switched off (its private page is `getPrivateProfile`), or the
+ * account hidden from the board (ADR 0007), so a 404 never says someone was moderated.
  *
  * Guarantees:
  * - Only what's already public, plus the current streak: never projects, days, hours, lines,

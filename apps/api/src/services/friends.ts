@@ -49,11 +49,12 @@ async function findOther(db: Db | Tx, me: User, username: string): Promise<User 
 }
 
 /**
- * Whether a request by username can reach them. An account with its profile off, or hidden by
- * staff, answers exactly like a username that doesn't exist (ADR 0012), so asking for one by name
- * mustn't tell you it's there. Those people can still ask you, or be asked through a friend link.
+ * Whether a request or block by username can reach them. An account hidden by staff answers exactly
+ * like a username that doesn't exist (ADR 0007), so naming one mustn't tell you it's there; they
+ * can still ask you, or be asked through a friend link. A switched-off profile shows a private page
+ * to everyone (ADR 0019), so it's reachable by name like a public one.
  */
-const askableByName = (u: User) => u.profilePublic && u.leaderboardHiddenAt === null;
+const askableByName = (u: User) => u.leaderboardHiddenAt === null;
 
 /** Whether `blocker` has blocked `blocked`. */
 async function hasBlocked(db: Db | Tx, blocker: string, blocked: string): Promise<boolean> {
@@ -176,8 +177,8 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
  * waits changes nothing and isn't counted.
  *
  * Refuses with 404 when there's nobody to ask: an unknown name or link, someone who blocked you,
- * or, by name, someone whose profile is off or hidden (a link is its owner's consent, so it reaches
- * them anyway). Also 400 for yourself, 409 if you're already friends or you've blocked them, and
+ * or, by name, someone hidden by staff (a link is its owner's consent, so it reaches them anyway).
+ * A switched-off profile is reached by name like a public one (ADR 0019). Also 400 for yourself, 409 if you're already friends or you've blocked them, and
  * 429 past FRIEND_REQUESTS_PER_DAY.
  */
 export async function sendFriendRequest(
@@ -214,8 +215,8 @@ export async function sendFriendRequest(
     }
     // Someone who blocked you looks exactly like nobody, so they're never told.
     if (await hasBlocked(tx, other.id, me.id)) throw nobody();
-    // With nothing between you yet, someone whose profile is off or hidden looks like an unknown
-    // name. Once they've asked you, their name is already in your list, so asking back works.
+    // With nothing between you yet, someone hidden by staff looks like an unknown name. Once
+    // they've asked you, their name is already in your list, so asking back works.
     if (!existing && !viaLink && !askableByName(other)) throw nobody();
 
     if (existing?.status === "accepted") {
@@ -366,11 +367,11 @@ export async function deleteFriendLink(db: Db, me: User): Promise<void> {
  * Blocks `username`: ends any friendship or request between you, and stops them asking you again,
  * by name or by link. They aren't told. Blocking again changes nothing.
  *
- * It only stores a block on someone you can already see: a public profile, anyone with a request
- * or friendship with you, or someone you've blocked already. For an unknown name, or someone whose
- * profile is off or hidden and has nothing with you, it stores nothing and answers `false`, the
- * same either way, so neither the answer nor your blocked list can tell you whether an account
- * exists (ADR 0012). `true` once they're blocked.
+ * It only stores a block on someone you can already see: a public profile or a switched-off one's
+ * private page (ADR 0019), anyone with a request or friendship with you, or someone you've blocked
+ * already. For an unknown name, or someone hidden by staff with nothing between you, it stores
+ * nothing and answers `false`, the same either way, so neither the answer nor your blocked list
+ * can tell you whether such an account exists (ADR 0007). `true` once they're blocked.
  */
 export async function blockUser(
   db: Db,

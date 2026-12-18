@@ -8,7 +8,8 @@ const PRIVACY = "https://github.com/SalehKhatri/forkyou/blob/main/docs/extension
 /*
  * Every claim here must stay true to the code: the session schema in packages/shared,
  * docs/extensions.md → Privacy, and what each endpoint returns (/v1/leaderboard,
- * /v1/presence/online and /v1/users/:username for everyone, /v1/leaderboard/friends and a
+ * /v1/presence/online, /v1/users/:username and a switched-off profile's
+ * /v1/users/:username/private for everyone (ADR 0019), /v1/leaderboard/friends and a
  * switched-off /v1/users/:username for friends (ADR 0017), /v1/me/* for you,
  * /v1/staff/users/:username for staff).
  * Change them together.

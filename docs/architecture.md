@@ -138,7 +138,10 @@ sessions can't both pass the overlap check.
   at most 5,000 of them since anyone can pick the names, and the cache is cleared whenever the
   leaderboard's is, so switching a profile off or a staff hide shows at once. A friend's view of a
   switched-off profile ([ADR 0017](adr/0017-friends.md)) needs their session, is built outside that
-  cache and is sent `private, no-store`, so it can't reach anyone else.
+  cache and is sent `private, no-store`, so it can't reach anyone else. Everyone else gets a
+  switched-off profile's private page from `/v1/users/:username/private`
+  ([ADR 0019](adr/0019-private-profiles.md)): one indexed lookup, not kept in the server's cache so
+  it shows the moment the switch goes off, and cached 30 s over HTTP.
 - **Friends board** (`/v1/leaderboard/friends`): the leaderboard's query, limited to you and your
   friends (filtered inside the `daily_stats` scan, so it reads only their rows) and without the
   top-100 cut. It's per user, so it isn't cached; computed on request. Measurements:
