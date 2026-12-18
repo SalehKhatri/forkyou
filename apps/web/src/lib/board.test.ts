@@ -7,6 +7,7 @@ import {
   findSpot,
   movementText,
   offBoardNote,
+  ordinal,
   passedSomeone,
   rankMovement,
   spotLines,
@@ -239,5 +240,56 @@ describe("codingNowLabel", () => {
 
   it("says nothing when nobody is", () => {
     expect(codingNowLabel(0)).toBeNull();
+  });
+});
+
+describe("the friends board", () => {
+  it("chases the friend above you by place (for 1st), with no top-10 milestones", () => {
+    const friends = [entry(1, "ada", 300), entry(2, "you", 222), entry(3, "linus", 100)];
+
+    const spot = findSpot(friends, "you", { board: "friends" });
+
+    expect(spot?.goals.map((g) => [g.title, g.sub])).toEqual([["Pass ada", "for 1st"]]);
+    expect(spot && spotLines(spot, "week", "friends")).toEqual([
+      { mood: "focus", text: "1h 18m to pass ada. That's one long afternoon." },
+      { mood: "happy", text: "You're 2h 2m ahead of linus. Keep the gap." },
+    ]);
+  });
+
+  it("names the friend behind you by place, as the spot does", () => {
+    const spot = findSpot([entry(1, "you", 300), entry(2, "ada", 289)], "you", {
+      board: "friends",
+    });
+
+    expect(spot && behindNote(spot, "friends")).toBe("ada in 2nd is 11m behind you.");
+  });
+
+  it("cheers first place among friends in its own words", () => {
+    const spot = findSpot([entry(1, "you", 300), entry(2, "ada", 100)], "you", {
+      board: "friends",
+    });
+
+    expect(spot && spotLines(spot, "day", "friends")[0]).toEqual({
+      mood: "shades",
+      text: "First among your friends. They're all chasing you.",
+    });
+  });
+});
+
+describe("ordinal", () => {
+  it("says 1st, 2nd, 3rd and 4th, with 11th to 13th as the exceptions", () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111].map(ordinal)).toEqual([
+      "1st",
+      "2nd",
+      "3rd",
+      "4th",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "22nd",
+      "101st",
+      "111th",
+    ]);
   });
 });

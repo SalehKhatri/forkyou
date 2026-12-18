@@ -4,6 +4,7 @@ import type {
   AuditPage,
   FriendLinkOwner,
   FriendStatus,
+  FriendsBoardResponse,
   FriendsResponse,
   HiddenAccount,
   LeaderboardRange,
@@ -23,6 +24,15 @@ import type {
 import { cookies } from "next/headers";
 
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
+
+/**
+ * Whether the visitor sends a session cookie (`__Host-fy_session` in production, `fy_session` in
+ * development), so pages can skip calls that would only answer 401. Not proof of a valid session.
+ */
+export async function hasSessionCookie(): Promise<boolean> {
+  const jar = await cookies();
+  return jar.has("__Host-fy_session") || jar.has("fy_session");
+}
 
 /** Server-side fetch to the API, forwarding the visitor's cookies. */
 async function apiFetch(path: string, init: RequestInit & { revalidate?: number } = {}) {
@@ -70,6 +80,21 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
 export async function getFriends(): Promise<FriendsResponse | null> {
   const res = await apiFetch("/v1/friends");
   return res.ok ? ((await res.json()) as FriendsResponse) : null;
+}
+
+/**
+ * You and your friends ranked by the public board's rules (ADR 0017), or null signed out or on
+ * error. Per user, so never cached here; the API answers it `private, no-store`.
+ */
+export async function getFriendsBoard(
+  range: LeaderboardRange,
+): Promise<FriendsBoardResponse | null> {
+  try {
+    const res = await apiFetch(`/v1/leaderboard/friends?range=${range}`);
+    return res.ok ? ((await res.json()) as FriendsBoardResponse) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** How you're connected to `username`, for their profile's button; null signed out or on error. */

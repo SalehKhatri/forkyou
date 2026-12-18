@@ -539,11 +539,11 @@ data: {"username":"linus"}
 
 ### Auth (browser)
 
-| Endpoint                    |                                                                                                                                                                                                                                       |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /auth/github?next=`    | Starts the OAuth flow (redirect). `next` is where to come back to: only a friend link (`/f/<token>`) or a profile (`/u/<username>`), matched by `signInReturnSchema`; anything else is ignored, so it can't send you to another site. |
-| `GET /auth/github/callback` | OAuth callback → sets the session cookie → redirects to `next` if one was given, else `/dashboard` (or `/login?error=…`)                                                                                                              |
-| `POST /auth/logout`         | `204`. Deletes the session and clears the cookie.                                                                                                                                                                                     |
+| Endpoint                    |                                                                                                                                                                                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /auth/github?next=`    | Starts the OAuth flow (redirect). `next` is where to come back to: only a friend link (`/f/<token>`), a profile (`/u/<username>`) or the friends board (`/leaderboard?range=<window>&board=friends`), matched by `signInReturnSchema`; anything else is ignored, so it can't send you to another site. |
+| `GET /auth/github/callback` | OAuth callback → sets the session cookie → redirects to `next` if one was given, else `/dashboard` (or `/login?error=…`)                                                                                                                                                                               |
+| `POST /auth/logout`         | `204`. Deletes the session and clears the cookie.                                                                                                                                                                                                                                                      |
 
 ### Staff (cookie, staff only)
 

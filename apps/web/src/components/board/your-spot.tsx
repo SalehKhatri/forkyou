@@ -1,11 +1,14 @@
 import type { LeaderboardEntry, LeaderboardRange } from "@forkyou/shared";
 import {
   behindNote,
+  FRIENDS_SPOT_HEADING,
   findSpot,
   movementText,
   offBoardNote,
+  ordinal,
   SPOT_HEADING,
   spotLines,
+  type WhoseBoard,
 } from "@/lib/board";
 import { cx } from "@/lib/cx";
 import { formatDuration } from "@/lib/format";
@@ -17,16 +20,20 @@ type YourSpotProps = {
   entries: LeaderboardEntry[];
   range: LeaderboardRange;
   me: { username: string; avatarUrl: string | null };
+  /** Whose board the entries are. The friends board says "2nd of 5" and has no milestones. */
+  board?: WhoseBoard;
 };
 
 /**
  * Your place on the board, as a light card beside it rather than a slice of it: your rank and
  * time, the next people to pass as progress bars, who's right behind you, and Ember. Every number
- * comes from the board, so nothing here is invented (docs/brand.md → The board).
+ * comes from the board, so nothing here is invented (docs/brand.md → The board). On the friends
+ * board it's your place among them ("2nd of 5") and the friend to pass next.
  */
-export function YourSpot({ entries, range, me }: YourSpotProps) {
-  const spot = findSpot(entries, me.username);
-  const heading = SPOT_HEADING[range];
+export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotProps) {
+  const friends = board === "friends";
+  const spot = findSpot(entries, me.username, { board });
+  const heading = (friends ? FRIENDS_SPOT_HEADING : SPOT_HEADING)[range];
   const avatar = (
     <span className="shrink-0 rounded-full border-4 border-surface shadow-[0_0_0_2px_var(--accent),0_10px_24px_-12px_rgb(12_17_22/0.35)]">
       <Avatar src={me.avatarUrl} name={me.username} size={56} />
@@ -42,7 +49,7 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
             {heading}
           </h2>
           <p className="m-0 font-display text-2xl font-bold tracking-[-0.02em]">
-            Not on the board yet
+            {friends ? "Not on your friends board yet" : "Not on the board yet"}
           </p>
           <p className="m-0 text-[15px] text-muted">{offBoardNote(entries)}</p>
         </div>
@@ -50,7 +57,7 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
     );
   }
 
-  const behind = behindNote(spot);
+  const behind = behindNote(spot, board);
   return (
     <Card
       aria-labelledby="your-spot"
@@ -62,11 +69,12 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
           <h2 id="your-spot" className="text-sm font-semibold text-muted">
             {heading}
           </h2>
-          <p className="m-0 flex items-baseline gap-3">
+          <p className="m-0 flex flex-wrap items-baseline gap-x-3">
             <span className="font-display text-[52px] leading-none font-extrabold tracking-[-0.03em] text-accent tabular-nums">
-              #{spot.rank}
+              {friends ? ordinal(spot.rank) : `#${spot.rank}`}
             </span>
-            <span className="text-xl font-semibold tabular-nums">
+            <span className="text-xl font-semibold whitespace-nowrap tabular-nums">
+              {friends && <span className="text-muted">of {entries.length} · </span>}
               {formatDuration(spot.seconds)}
             </span>
           </p>
@@ -89,7 +97,7 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
               Jump to your row
             </a>
             {/* The Rank card is this week's rank, so it's offered on the week's board only. */}
-            {range === "week" && (
+            {range === "week" && !friends && (
               <ShareDialog
                 initialCard="rank"
                 entry={entries.find((e) => e.username === me.username) ?? null}
@@ -129,7 +137,9 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
           </div>
         ))}
         {spot.goals.length === 0 && (
-          <p className="m-0 text-[15px] font-semibold">Top of the board.</p>
+          <p className="m-0 text-[15px] font-semibold">
+            {friends ? "Top of your friends board." : "Top of the board."}
+          </p>
         )}
         {behind && <p className="m-0 text-sm text-muted">{behind}</p>}
       </div>
@@ -137,7 +147,7 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
       <Ember
         size={84}
         label="Ask Ember about your rank"
-        lines={spotLines(spot, range)}
+        lines={spotLines(spot, range, board)}
         className="md:col-span-2 lg:col-span-1"
       />
     </Card>

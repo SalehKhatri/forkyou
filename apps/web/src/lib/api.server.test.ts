@@ -2,9 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const jar = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ toString: () => jar.cookie }) }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    toString: () => jar.cookie,
+    has: (name: string) => jar.cookie.split("; ").some((c) => c.startsWith(`${name}=`)),
+  }),
+}));
 
-const { getPublicProfile } = await import("./api.server");
+const { getFriendsBoard, getPublicProfile, hasSessionCookie } = await import("./api.server");
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -66,5 +71,31 @@ describe("getPublicProfile", () => {
     stubFetch(500, {});
 
     await expect(getPublicProfile("ada")).rejects.toThrow("public profile: 500");
+  });
+});
+
+describe("hasSessionCookie", () => {
+  it("sees the session cookie under its development and production names", async () => {
+    jar.cookie = "theme=dark; fy_session=abc";
+    const dev = await hasSessionCookie();
+    jar.cookie = "__Host-fy_session=abc";
+    const prod = await hasSessionCookie();
+    jar.cookie = "theme=dark";
+    const none = await hasSessionCookie();
+
+    expect([dev, prod, none]).toEqual([true, true, false]);
+  });
+});
+
+describe("getFriendsBoard", () => {
+  it("is null when the API can't be reached, so the page says it couldn't load", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("fetch failed");
+      }),
+    );
+
+    expect(await getFriendsBoard("day")).toBeNull();
   });
 });
