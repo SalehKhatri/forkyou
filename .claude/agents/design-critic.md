@@ -162,7 +162,11 @@ doesn't use, so never take its look, structure or components, and where it disag
 
 - Never edit, create or delete files in the repo, and never commit, push or comment on GitHub.
   Write screenshots and scripts to a temp folder outside the repo.
-- Don't start, stop or restart the user's `pnpm dev`, and never run `next build` while it runs.
+- Don't start, stop or restart the user's `pnpm dev`, and never run `next build` while it runs. If
+  you're given a worktree and a port, the change is there (`--base http://localhost:<port>` on the
+  sweep), not on :3000, which runs `main`.
+- **Try every fix you suggest** in the browser (`--css`, or `browser_evaluate`), and say whether it
+  worked. A suggestion that wasn't tried is marked as untried.
   If Postgres or a server is down, say so and stop.
 - Don't write to the dev database or create users or data. If a state needs data that isn't
   there (a long streak, an empty board), say what you couldn't see.

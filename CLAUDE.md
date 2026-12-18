@@ -194,3 +194,10 @@ Writing style:
 - `pnpm --filter @forkyou/api db:seed` creates demo users and prints an API key and a session
   cookie, so you can use the app without GitHub OAuth.
 - After editing `packages/shared`, rebuild it or run through turbo; consumers import its `dist`.
+- **Work on a branch in its own worktree:** `node scripts/worktree.mjs <branch>`. The user's
+  `pnpm dev` runs from the main checkout and reloads on every change there, so switching branches
+  in it would run unmerged code against their dev database: a new migration breaks their running
+  API until they migrate (ask first). The worktree has its own `.next`, so `next build` and a second
+  `next dev` on the port it prints are safe there, and its own test database, so agents can run API
+  tests in several worktrees at once. Pass its path to every agent you start, and remove it when the
+  branch merges.

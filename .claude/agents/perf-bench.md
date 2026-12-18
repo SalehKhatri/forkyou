@@ -113,6 +113,12 @@ number of rows compared and the number that differed.
   Then check `docker ps -a --filter name=forkyou-load` and `git worktree list` are back to how you
   found them, and say if anything was left.
 - Report numbers you didn't get as missing. Never estimate one and present it as measured.
+- **Build from where you're told.** If you're given a worktree, build the branch image from it, and
+  say which commit you measured. If the branch moves while you run, say so; numbers from an older
+  commit are reported as that commit's.
+- **Check the load test covers the change.** If the change adds or changes an endpoint, check
+  `apps/api/scripts/load/run.ts` (and `seed.sql`) send it traffic. If they don't, say so at the top
+  of your report: the load test can't show a new endpoint slowing others when it never calls it.
 
 ## Your report
 
