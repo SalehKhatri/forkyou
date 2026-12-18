@@ -18,6 +18,22 @@ export const LIMITS = {
  */
 export const FRIEND_REQUESTS_PER_DAY = 20;
 
+/**
+ * Live-event streams (`GET /v1/me/events`) one person may hold open on one API server: a few tabs
+ * and devices, not thousands of idle connections from one account (ADR 0017).
+ */
+export const MAX_EVENT_STREAMS_PER_USER = 5;
+
+/**
+ * Acceptances one catch-up (`GET /v1/friends/notifications`) lists, and one "seen" call takes. The
+ * same number both ways, so whatever one page shows can be marked seen in one call; mark them
+ * and ask again for the rest.
+ */
+export const FRIEND_NOTIFICATIONS_PAGE = 500;
+
+/** What a live friend event says happened. */
+export type FriendEventType = "friend_request" | "friend_accepted";
+
 export const PRESENCE = {
   /** Clients send a heartbeat this often while the user is active. */
   heartbeatSeconds: 60,

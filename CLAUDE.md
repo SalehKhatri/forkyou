@@ -201,3 +201,7 @@ Writing style:
   `next dev` on the port it prints are safe there, and its own test database, so agents can run API
   tests in several worktrees at once. Pass its path to every agent you start, and remove it when the
   branch merges.
+- **Look at a branch's UI on its preview database:** `node scripts/worktree.mjs <branch> --preview`
+  seeds one and prints the commands to start that branch's API and web app, plus a session file for
+  the sweep. Never point a branch's servers at its test database (tests empty it mid-review) or at
+  the user's dev database.

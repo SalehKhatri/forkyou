@@ -102,6 +102,16 @@ sessions can't both pass the overlap check.
 - A friend link carries a random token, stored only as a SHA-256 hash like every token, and sent to
   the API in request bodies, never in a path. It reaches its owner even when their profile is off,
   because sharing it is their consent.
+- **Live notifications** (`GET /v1/me/events`) are Server-Sent Events. Sending or accepting a request
+  runs `pg_notify` in its transaction, so an event goes out only if it commits. Each API server
+  holds one `LISTEN` connection (outside the pool) and passes events to that user's open streams
+  (`EventHub` in `src/lib/events.ts`), so several servers work with no message broker (ADR 0003).
+  If Postgres can't be reached at startup, `LISTEN` retries with backoff; once listening,
+  postgres.js reconnects by itself. An open stream is an idle connection: memory, no queries. Each
+  ends after an hour (the browser reconnects and signs in again), and on shutdown the server ends
+  them all first, since `server.close` waits for every connection. Browsers reach it through the web's
+  `/api` rewrite; whether Vercel streams it without buffering is to be checked once the API is
+  hosted (#63), with a poll as the fallback (ADR 0017).
 
 ### Reads
 

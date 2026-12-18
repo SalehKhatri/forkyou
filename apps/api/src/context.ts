@@ -4,6 +4,7 @@ import type { Db } from "./db/client.js";
 import type { User } from "./db/schema.js";
 import type { Env } from "./env.js";
 import type { TtlCache } from "./lib/cache.js";
+import type { EventHub } from "./lib/events.js";
 import type { Logger } from "./lib/log.js";
 import type { GithubOAuth } from "./services/github.js";
 import type { RankStandings } from "./services/rank-badges.js";
@@ -28,6 +29,15 @@ export type Deps = {
    * with `getRankStandings`.
    */
   rankCache: TtlCache<RankStandings>;
+  /** This server's open live-event streams, fed by Postgres `NOTIFY` (ADR 0017). */
+  events: EventHub;
+  /** How often an idle event stream gets a comment, so proxies don't close it: 25 s. */
+  eventKeepAliveMs: number;
+  /**
+   * How long one event stream stays open: an hour. The browser then reconnects, and its session is
+   * checked again, so a signed-out tab doesn't keep getting events forever.
+   */
+  eventMaxLifetimeMs: number;
   log: Logger;
   now: () => Date;
 };
