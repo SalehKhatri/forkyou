@@ -4,6 +4,7 @@ import type { FriendRequestResult, FriendStatus } from "@forkyou/shared";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api.client";
+import { cx } from "@/lib/cx";
 import { friendStatusLine } from "@/lib/friends";
 import { Button, buttonClass, Pill } from "../ui";
 
@@ -101,14 +102,20 @@ export function FriendButton({
           // would start a second OAuth round.
           <a
             href={`/api/auth/github?next=${encodeURIComponent(returnTo)}`}
-            className={buttonClass("primary", "sm")}
+            className={cx(buttonClass("primary", "sm"), "max-sm:min-h-11")}
           >
             <PlusIcon />
             Add friend
           </a>
         )}
         {status === "none" && (
-          <Button variant="primary" size="sm" busy={busy === "ask"} onClick={ask}>
+          <Button
+            variant="primary"
+            size="sm"
+            className="max-sm:min-h-11"
+            busy={busy === "ask"}
+            onClick={ask}
+          >
             <PlusIcon />
             Add friend
           </Button>
@@ -119,6 +126,7 @@ export function FriendButton({
             <Button
               variant="quiet"
               size="sm"
+              className="max-sm:min-h-11"
               busy={busy === "cancel"}
               aria-label={`Cancel your request to ${username}`}
               onClick={() => drop("cancel")}
@@ -132,6 +140,7 @@ export function FriendButton({
             <Button
               variant="primary"
               size="sm"
+              className="max-sm:min-h-11"
               busy={busy === "accept"}
               disabled={locked}
               onClick={accept}
@@ -141,6 +150,7 @@ export function FriendButton({
             <Button
               variant="quiet"
               size="sm"
+              className="max-sm:min-h-11"
               busy={busy === "decline"}
               disabled={locked}
               aria-label={`Decline ${username}`}
