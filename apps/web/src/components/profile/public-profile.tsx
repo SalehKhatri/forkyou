@@ -1,5 +1,6 @@
 import type { PublicProfile as Profile } from "@forkyou/shared";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { earnedShelf } from "@/lib/badges";
 import { WINDOW_LABEL } from "@/lib/board";
 import { cx } from "@/lib/cx";
@@ -19,7 +20,14 @@ const TILTS = ["-rotate-[5deg]", "rotate-[4deg]", "rotate-[5deg]", "-rotate-[4de
  * Everything here is from `GET /v1/users/:username`, which only has what's public: never
  * projects, days, hours, lines, editors, or their name.
  */
-export function PublicProfile({ profile }: { profile: Profile }) {
+export function PublicProfile({
+  profile,
+  action,
+}: {
+  profile: Profile;
+  /** Under the name: what you can do about this person, like Add friend (ADR 0017). */
+  action?: ReactNode;
+}) {
   const { username, week, codingNow } = profile;
   const boards = publicBoards(profile);
   const badges = earnedShelf(profile.badges);
@@ -42,8 +50,15 @@ export function PublicProfile({ profile }: { profile: Profile }) {
         aria-labelledby="profile-name"
         className="grid items-center gap-x-10 gap-y-6 p-6.5 lg:grid-cols-2"
       >
-        <div className="flex min-w-0 items-center gap-5">
-          <span className="shrink-0 rounded-full border-4 border-surface shadow-[0_0_0_1px_var(--border),0_10px_24px_-12px_rgb(12_17_22/0.35)]">
+        {/* Below sm the action takes a full row under the avatar, so its buttons fit on one line on
+            a phone; from sm up it sits under the name. */}
+        <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 sm:gap-y-2">
+          <span
+            className={cx(
+              "shrink-0 self-center rounded-full border-4 border-surface shadow-[0_0_0_1px_var(--border),0_10px_24px_-12px_rgb(12_17_22/0.35)]",
+              action != null && "sm:row-span-2",
+            )}
+          >
             <Avatar src={profile.avatarUrl} name={username} size={80} />
           </span>
           <div className="flex min-w-0 flex-col gap-2">
@@ -71,6 +86,7 @@ export function PublicProfile({ profile }: { profile: Profile }) {
               )}
             </p>
           </div>
+          {action && <div className="col-span-2 sm:col-span-1 sm:col-start-2">{action}</div>}
         </div>
         <div className="min-w-0">
           <Ember size={104} label="Ask Ember for something else" lines={publicLines(profile)} />

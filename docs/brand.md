@@ -39,7 +39,7 @@ Students and working developers are both the audience: approachable, never child
 | `accent`                   | `#0e7490`            | `#22d3ee`            | **You and your time**: links, primary buttons, your row, the clock                |
 | `accent-hover`             | `#155e75`            | `#67e8f9`            | Primary buttons under the pointer                                                 |
 | `field`                    | `#7a8590`            | `#5b6b78`            | Borders of inputs, selects and switches: 3:1 against the page, as inputs need     |
-| `win`                      | `#fbbf24`            | `#fbbf24`            | **Wins**: streaks, personal bests, medals. Always a fill with `win-fg` text on it |
+| `win`                      | `#fbbf24`            | `#fbbf24`            | **Wins**: streaks, bests, medals, friends. Always a fill with `win-fg` text on it |
 | `win-text`                 | `#b45309`            | `#fbbf24`            | Amber as text, where it has to be                                                 |
 | `led`                      | `#070a0d`            | `#070a0d`            | Scoreboard panels (`led-matrix`), dark in both themes                             |
 | `led-off`, `led-raised`    | `#151d24`, `#0d1318` | `#151d24`, `#0d1318` | On LED panels: unlit lights and heatmap cells; tiles raised off the panel         |
@@ -191,8 +191,25 @@ amber. If it's your own page, a notice says everyone sees it like this and links
 
 In Settings → Privacy, the "Public profile" switch shows its result in the preview: the address to
 share (this site's host and `/u/<username>`; on a narrow screen the host gives way, never the name)
-as a live link marked "Public", or struck through with "404 not found" while it's off or while staff
-hide the account, since its profile answers 404 then too.
+as a live link marked "Public"; marked "Friends only" while it's off, since friends still see it
+(ADR 0017); or struck through with "404 not found" while staff hide the account, which hides it
+from friends too.
+
+### Friends
+
+Friends (ADR 0017) are built from the same parts as the rest of the site:
+
+- **Add friend** sits under the name on someone's profile (`FriendButton` in
+  `src/components/friends/`), on its own full-width row below the avatar on phones so its buttons
+  stay on one line: the primary button to ask, then a "Request sent" pill with Cancel, Accept and
+  Decline when they asked you, a win-coloured "Friends" pill (becoming friends is a win), or
+  "Unblock in Settings" if you blocked them. Signed out, it signs you in and brings you back.
+- **A friend link** opens `/f/<token>`: one centred card with their avatar, name and Add friend,
+  then Ember saying where you stand ("eve wants to race you.", from `friendLinkLine` in
+  `src/lib/friends.ts`), so the owner leads. Add friend goes through the link, so it reaches them
+  even when their profile is off. Signed out, the card says someone wants to race you and Ember
+  offers to tell you who, with the same "Continue with GitHub" button as `/login`
+  (`GitHubSignIn`); you come back after signing in.
 
 ## Charts
 

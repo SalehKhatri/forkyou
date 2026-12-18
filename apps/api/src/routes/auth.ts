@@ -1,3 +1,4 @@
+import { signInReturnSchema } from "@forkyou/shared";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { AppEnv } from "../context.js";
@@ -7,6 +8,8 @@ import { sessionCookieName, sessionCookieOptions } from "../middleware/auth.js";
 import { createAuthSession, deleteAuthSession, upsertGithubUser } from "../services/auth.js";
 
 const STATE_COOKIE = "fy_oauth_state";
+/** Where to send you after signing in, if you started from a friend link or a profile. */
+const NEXT_COOKIE = "fy_oauth_next";
 
 /** GitHub login. Mounted at /auth; reached by the browser via the web app's /api proxy. */
 export const authRoutes = new Hono<AppEnv>()
@@ -14,13 +17,18 @@ export const authRoutes = new Hono<AppEnv>()
     const { github, env } = c.var.deps;
     if (!github) throw new AppError(503, "oauth_unconfigured", "GitHub login is not configured");
     const state = generateToken();
-    setCookie(c, STATE_COOKIE, state, {
+    const cookie = {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
-      sameSite: "Lax",
+      sameSite: "Lax" as const,
       path: "/",
       maxAge: 600,
-    });
+    };
+    setCookie(c, STATE_COOKIE, state, cookie);
+    // Only the exact shapes signInReturnSchema allows; anything else is ignored, never followed.
+    const next = signInReturnSchema.safeParse(c.req.query("next"));
+    if (next.success) setCookie(c, NEXT_COOKIE, next.data, cookie);
+    else deleteCookie(c, NEXT_COOKIE, { path: "/" });
     return c.redirect(github.authorizationUrl(state).toString());
   })
 
@@ -31,7 +39,9 @@ export const authRoutes = new Hono<AppEnv>()
     const state = c.req.query("state");
     const code = c.req.query("code");
     const expected = getCookie(c, STATE_COOKIE);
+    const next = signInReturnSchema.safeParse(getCookie(c, NEXT_COOKIE));
     deleteCookie(c, STATE_COOKIE, { path: "/" });
+    deleteCookie(c, NEXT_COOKIE, { path: "/" });
     if (!state || !code || !expected || state !== expected) {
       return c.redirect(`${env.WEB_URL}/login?error=state`);
     }
@@ -52,7 +62,7 @@ export const authRoutes = new Hono<AppEnv>()
       session.token,
       sessionCookieOptions(env, session.expiresAt),
     );
-    return c.redirect(`${env.WEB_URL}/dashboard`);
+    return c.redirect(`${env.WEB_URL}${next.success ? next.data : "/dashboard"}`);
   })
 
   .post("/logout", async (c) => {

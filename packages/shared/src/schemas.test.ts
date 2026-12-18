@@ -6,6 +6,7 @@ import {
   presenceInputSchema,
   sessionBatchSchema,
   sessionInputSchema,
+  signInReturnSchema,
   staffUserSearchSchema,
   statsResponseSchema,
 } from "./schemas.js";
@@ -153,5 +154,24 @@ describe("leaderboardEntrySchema: previousRank (ADR 0016)", () => {
 
   it("rejects a rank below 1", () => {
     expect(leaderboardEntrySchema.safeParse({ ...entry, previousRank: 0 }).success).toBe(false);
+  });
+});
+
+describe("signInReturnSchema", () => {
+  const ok = (next: string) => signInReturnSchema.safeParse(next).success;
+
+  it("allows a friend link's page and a profile", () => {
+    expect(ok(`/f/${"a".repeat(43)}`)).toBe(true);
+    expect(ok("/u/ada")).toBe(true);
+  });
+
+  it("refuses anything that could leave the site or reach another page", () => {
+    expect(ok("//example.com")).toBe(false);
+    expect(ok("https://example.com/u/ada")).toBe(false);
+    expect(ok("/\\example.com")).toBe(false);
+    expect(ok("/u/ada/../../admin")).toBe(false);
+    expect(ok("/u/ada?x=1")).toBe(false);
+    expect(ok("/dashboard")).toBe(false);
+    expect(ok("/f/short")).toBe(false);
   });
 });

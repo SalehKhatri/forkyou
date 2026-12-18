@@ -20,12 +20,17 @@ const cookiesOf = (res: Response) =>
     }),
   );
 
-async function login(appUnderTest = app) {
-  const start = await appUnderTest.request("/auth/github");
-  const state = cookiesOf(start).fy_oauth_state;
-  return appUnderTest.request(`/auth/github/callback?state=${state}&code=good-code`, {
-    headers: { Cookie: `fy_oauth_state=${state}` },
-  });
+async function login(appUnderTest = app, next?: string) {
+  const start = await appUnderTest.request(
+    `/auth/github${next === undefined ? "" : `?next=${encodeURIComponent(next)}`}`,
+  );
+  const cookies = cookiesOf(start);
+  const sent = [`fy_oauth_state=${cookies.fy_oauth_state}`];
+  if (cookies.fy_oauth_next) sent.push(`fy_oauth_next=${cookies.fy_oauth_next}`);
+  return appUnderTest.request(
+    `/auth/github/callback?state=${cookies.fy_oauth_state}&code=good-code`,
+    { headers: { Cookie: sent.join("; ") } },
+  );
 }
 
 describe("GitHub login", () => {
@@ -35,6 +40,32 @@ describe("GitHub login", () => {
     const state = cookiesOf(res).fy_oauth_state;
     expect(state).toBeTruthy();
     expect(res.headers.get("location")).toContain(`state=${state}`);
+  });
+
+  it("sends you back to the friend link or profile you signed in from", async () => {
+    const token = "a".repeat(43);
+
+    const fromLink = await login(app, `/f/${token}`);
+    const fromProfile = await login(app, "/u/ada");
+
+    expect(fromLink.headers.get("location")).toBe(`http://localhost:3000/f/${token}`);
+    expect(fromProfile.headers.get("location")).toBe("http://localhost:3000/u/ada");
+  });
+
+  it("ignores any other next, so it can't send you to another site", async () => {
+    const tries = [
+      "//evil.example",
+      "https://evil.example/f/aaaaaaaaaaaaaaaaaaaaaaaaa",
+      "/dashboard?x=1",
+      "/f/short",
+      "/u/ada/../../evil",
+      "/settings",
+    ];
+
+    const locations = [];
+    for (const next of tries) locations.push((await login(app, next)).headers.get("location"));
+
+    expect(locations).toEqual(tries.map(() => "http://localhost:3000/dashboard"));
   });
 
   it("rejects a callback whose state doesn't match", async () => {

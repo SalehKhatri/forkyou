@@ -319,7 +319,8 @@ export const v1Routes = new Hono<AppEnv>()
     return c.body(null, 204);
   })
   // Your friend link, under /me so it can't collide with /friends/:username for someone named
-  // "link". The token travels in request bodies, never in a URL the API sees.
+  // "link". The friend endpoints take the token in request bodies, never in a URL. The one URL
+  // that carries it is `/auth/github?next=/f/<token>`, when someone signs in from the link.
   .post("/me/friend-link", requireAuth("session"), async (c) => {
     const { db, now } = c.var.deps;
     return c.json(await createFriendLink(db, c.var.user, now()), 201);
