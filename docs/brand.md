@@ -413,11 +413,12 @@ a designer: you pick a card, a size and a style, and that's it.
 ## Dialogs
 
 A dialog is for something that needs your full attention for a moment: confirming what can't be
-undone (name the thing in the button: "Revoke key"), or an editor like "Customise your row" (`Dialog`
+undone (name the thing in the button: "Revoke key"), an editor like "Customise your row" (`Dialog`
 in `src/components/ui`, `size="lg"`), or a short list you manage from somewhere it's counted, like
-your friends from "3 friends" on your profile. It sits on a dimmed page as a surface card with a title, an
-optional line under it and a close button. Focus stays inside while it's open, Escape closes it,
-and focus goes back to what opened it (the Radix Dialog primitive).
+your friends from "3 friends" on your profile. It sits on a dimmed page as a surface card with a
+title, an optional line under it and a close button, which stay in view while a long one scrolls.
+Focus stays inside while it's open, Escape closes it, and focus goes back to what opened it (the
+Radix Dialog primitive).
 
 ## Toasts
 

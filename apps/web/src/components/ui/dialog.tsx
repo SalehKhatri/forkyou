@@ -43,7 +43,10 @@ export function Dialog({
           )}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
-          <div className="flex items-start gap-4">
+          {/* The title and Close stay in view while a long dialog scrolls: the row sticks to the
+              top edge (-top-6 undoes the padding the stick is measured from) and covers that
+              padding with its background, so nothing shows above it. */}
+          <div className="sticky -top-6 z-10 -mx-6 -mt-6 flex items-start gap-4 bg-surface px-6 pt-6 pb-1">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <RadixDialog.Title className="font-display text-2xl font-extrabold tracking-[-0.02em]">
                 {title}
@@ -56,7 +59,8 @@ export function Dialog({
             </div>
             <RadixDialog.Close
               aria-label="Close"
-              className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              // 40 px to look at, 44 px to tap (docs/brand.md → Pages).
+              className="relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted after:absolute after:-inset-0.5 after:rounded-full after:content-[''] hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
                 <path

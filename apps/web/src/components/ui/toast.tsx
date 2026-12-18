@@ -56,7 +56,9 @@ export function Toast({ children, icon, onDismiss, durationMs = 6000, className 
         type="button"
         aria-label="Dismiss"
         onClick={onDismiss}
-        className="ml-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-inherit hover:bg-bg/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        // 32 px to look at, 44 px to tap (docs/brand.md → Pages): the ::after reaches past it
+        // without making the toast taller.
+        className="relative ml-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-inherit after:absolute after:-inset-1.5 after:rounded-full after:content-[''] hover:bg-bg/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24">
           <path
