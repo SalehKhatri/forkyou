@@ -86,4 +86,25 @@ describe("YourSpot", () => {
     expect(screen.getByText("Code a little and you're on it.")).toBeDefined();
     expect(screen.queryByRole("link", { name: "Jump to your row" })).toBeNull();
   });
+
+  it("on the friends board, says your place among them and the friend to pass", () => {
+    const friends = STILL.filter((e) => ["ada", "tove", "you", "ken"].includes(e.username)).map(
+      (e, i) => ({ ...e, rank: i + 1 }),
+    );
+
+    render(<YourSpot entries={friends} range="week" me={YOU} board="friends" />);
+
+    expect(screen.getByRole("heading", { name: "Among your friends this week" })).toBeDefined();
+    expect(screen.getByText("3rd")).toBeDefined();
+    expect(screen.getByText("of 4 ·")).toBeDefined();
+    expect(screen.getByText("Pass tove")).toBeDefined();
+    expect(screen.queryByText("Reach the top 10")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Share your rank" })).toBeNull();
+  });
+
+  it("says you're not on your friends board until you have time", () => {
+    render(<YourSpot entries={[]} range="day" me={YOU} board="friends" />);
+
+    expect(screen.getByText("Not on your friends board yet")).toBeDefined();
+  });
 });

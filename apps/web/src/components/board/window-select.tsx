@@ -3,10 +3,16 @@
 import { LEADERBOARD_RANGES, type LeaderboardRange } from "@forkyou/shared";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
-import { WINDOW_LABEL } from "@/lib/board";
+import { type WhoseBoard, WINDOW_LABEL } from "@/lib/board";
 
-/** The board's time window, on the LED panel. Changing it loads that board. */
-export function WindowSelect({ range }: { range: LeaderboardRange }) {
+/** The board's time window, on the LED panel. Changing it loads that board, on the same tab. */
+export function WindowSelect({
+  range,
+  board = "everyone",
+}: {
+  range: LeaderboardRange;
+  board?: WhoseBoard;
+}) {
   const router = useRouter();
   const id = useId();
   return (
@@ -17,7 +23,9 @@ export function WindowSelect({ range }: { range: LeaderboardRange }) {
       <select
         id={id}
         value={range}
-        onChange={(e) => router.push(`/leaderboard?range=${e.target.value}`, { scroll: false })}
+        onChange={(e) =>
+          router.push(boardHref(e.target.value as LeaderboardRange, board), { scroll: false })
+        }
         className="min-h-11 cursor-pointer appearance-none rounded-full border border-led-line bg-led-raised pr-10 pl-4 text-[15px] font-semibold text-led-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent"
       >
         {LEADERBOARD_RANGES.map((r) => (
@@ -43,4 +51,9 @@ export function WindowSelect({ range }: { range: LeaderboardRange }) {
       </svg>
     </span>
   );
+}
+
+/** The leaderboard's address for a window and a tab: `/leaderboard?range=week&board=friends`. */
+export function boardHref(range: LeaderboardRange, board: WhoseBoard): string {
+  return `/leaderboard?range=${range}${board === "friends" ? "&board=friends" : ""}`;
 }

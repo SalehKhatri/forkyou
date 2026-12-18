@@ -130,7 +130,17 @@ What the page designs settled, for anything new:
 - **Your row is unmistakable**, whatever style it wears: a cyan ring with a glow, a "YOU" tag on its
   top edge and Ember peeking over the corner. Every other row style must stay distinguishable from it.
 - **Columns have headers** (rank, developer, badges, top language, time). "Everyone / Friends" are
-  tabs inside the board; the time window is one dropdown.
+  tabs inside the board (`TabList variant="led"`: underlined words, the chosen one white with a cyan
+  line); the time window is one dropdown, and changing it keeps the tab. The tab is in the address
+  (`?board=friends`).
+- **The friends board** ([ADR 0017](adr/0017-friends.md)) is the same board: the same rows, medals
+  and your row, for you and your friends. Your spot follows the tab: "1st of 3 · 3h 38m" and the
+  friend to pass next, with no top-10 goals (they mean nothing among five people) and no share
+  button. While it's only you, the board says so and links to your friend link. Beside it, the
+  side card shows the board you're not looking at, so the column never repeats the board and keeps
+  its size: on Everyone, "Your friends" (the top five with rank and time, your row tinted, "Invite
+  a friend"); on Friends, "Top of the board". Numbers use the display font, not the pixel one:
+  it's a light card. Signed out, the Friends tab's "Sign in" brings you back to it.
 - **Your spot is a separate light card**, not a slice of the board: your rank and time, then goals
   from your neighbours as progress bars ("Pass tove for #11, 1h 18m to go", "Reach the top 10"), then
   Ember.

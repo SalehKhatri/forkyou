@@ -1,12 +1,16 @@
 import { LEADERBOARD_RANGES, type LeaderboardRange } from "@forkyou/shared";
 import type { Metadata } from "next";
-import { Board } from "@/components/board/board";
 import { CodingNow } from "@/components/board/coding-now";
-import { WindowSelect } from "@/components/board/window-select";
-import { YourSpot } from "@/components/board/your-spot";
-import { HiddenNotice } from "@/components/hidden-notice";
-import { getLeaderboard, getMe, getOnline } from "@/lib/api.server";
-import { DEFAULT_WINDOW, WINDOW_LABEL } from "@/lib/board";
+import { LeaderboardView } from "@/components/board/leaderboard-view";
+import {
+  getFriends,
+  getFriendsBoard,
+  getLeaderboard,
+  getMe,
+  getOnline,
+  hasSessionCookie,
+} from "@/lib/api.server";
+import { DEFAULT_WINDOW } from "@/lib/board";
 
 export const metadata: Metadata = { title: "Leaderboard" };
 
@@ -21,8 +25,22 @@ export default async function LeaderboardPage({
 }: {
   searchParams: Promise<{ range?: string }>;
 }) {
-  const range = parseRange((await searchParams).range);
-  const [board, online, me] = await Promise.all([getLeaderboard(range), getOnline(), getMe()]);
+  const params = await searchParams;
+  const range = parseRange(params.range);
+  // Without a session cookie the friends calls could only answer 401, so they're skipped. With
+  // one, they run beside getMe rather than waiting on it.
+  const signedIn = await hasSessionCookie();
+  const [board, online, me, friendsBoard, friendLists] = await Promise.all([
+    getLeaderboard(range),
+    getOnline(),
+    getMe(),
+    signedIn ? getFriendsBoard(range) : null,
+    signedIn ? getFriends() : null,
+  ]);
+  const friends =
+    me && friendsBoard
+      ? { entries: friendsBoard.entries, count: friendLists ? friendLists.friends.length : null }
+      : null;
 
   return (
     <div className="flex flex-col gap-5.5 pt-3">
@@ -35,34 +53,13 @@ export default async function LeaderboardPage({
         </p>
       </div>
 
-      {me &&
-        (me.leaderboardHidden ? (
-          <HiddenNotice reason={me.leaderboardHiddenReason} />
-        ) : (
-          <YourSpot entries={board.entries} range={range} me={me} />
-        ))}
-
-      <div className="flex flex-wrap items-start gap-5.5">
-        <section aria-labelledby="board" className="min-w-0 flex-[999_1_640px]">
-          <Board
-            entries={board.entries}
-            you={me && !me.leaderboardHidden ? me.username : undefined}
-            label={`Leaderboard, ${WINDOW_LABEL[range].toLowerCase()}`}
-            range={range}
-            controls={
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="board" className="font-pixel text-xl glow-accent">
-                  TOP 100
-                </h2>
-                <WindowSelect range={range} />
-              </div>
-            }
-          />
-        </section>
-        <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-5">
-          <CodingNow count={online.count} users={online.users} />
-        </aside>
-      </div>
+      <LeaderboardView
+        range={range}
+        everyone={board.entries}
+        friends={friends}
+        me={me}
+        aside={<CodingNow count={online.count} users={online.users} />}
+      />
     </div>
   );
 }

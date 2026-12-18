@@ -160,9 +160,16 @@ describe("leaderboardEntrySchema: previousRank (ADR 0016)", () => {
 describe("signInReturnSchema", () => {
   const ok = (next: string) => signInReturnSchema.safeParse(next).success;
 
-  it("allows a friend link's page and a profile", () => {
+  it("allows a friend link's page, a profile and the friends board", () => {
     expect(ok(`/f/${"a".repeat(43)}`)).toBe(true);
     expect(ok("/u/ada")).toBe(true);
+    expect(ok("/leaderboard?range=week&board=friends")).toBe(true);
+  });
+
+  it("allows the leaderboard only as the friends board, with a known window", () => {
+    expect(ok("/leaderboard")).toBe(false);
+    expect(ok("/leaderboard?range=year&board=friends")).toBe(false);
+    expect(ok("/leaderboard?range=week&board=friends&x=//example.com")).toBe(false);
   });
 
   it("refuses anything that could leave the site or reach another page", () => {

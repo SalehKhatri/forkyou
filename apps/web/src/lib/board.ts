@@ -19,6 +19,23 @@ export const SPOT_HEADING: Record<LeaderboardRange, string> = {
   month: "Your spot this month",
 };
 
+/** Whose board: the public top 100, or you and your friends (ADR 0017). */
+export type WhoseBoard = "everyone" | "friends";
+
+/** The same heading on the friends board. */
+export const FRIENDS_SPOT_HEADING: Record<LeaderboardRange, string> = {
+  day: "Among your friends today",
+  week: "Among your friends this week",
+  month: "Among your friends this month",
+};
+
+/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st. */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
+}
+
 /** Each board's comparison point in words (ADR 0016, `RANK_CHANGE_HOURS`). */
 export const CHANGE_SINCE: Record<LeaderboardRange, string> = {
   day: "in the last hour",
@@ -83,7 +100,7 @@ export function passedSomeone(
 export type Goal = {
   /** "Pass tove", "Reach the top 10". */
   title: string;
-  /** "for #11", "pass matz". */
+  /** "for #11" ("for 2nd" among friends), "pass matz". */
   sub: string;
   /** How much more time it takes to get there. */
   leftSeconds: number;
@@ -112,10 +129,16 @@ const MILESTONES = [
 
 /**
  * Where you are on a board and what to chase next: the person above you, and then the next
- * milestone (top 10, then top 3) unless passing that person already gets you there. Null when
- * you're not on the board. Every number comes from the board itself.
+ * milestone (top 10, then top 3) unless passing that person already gets you there. The friends
+ * board (`board: "friends"`) has no milestones, since the top 10 of five people means nothing, and
+ * names places as on its spot ("for 2nd"). Null
+ * when you're not on the board. Every number comes from the board itself.
  */
-export function findSpot(entries: LeaderboardEntry[], username: string): Spot | null {
+export function findSpot(
+  entries: LeaderboardEntry[],
+  username: string,
+  { board = "everyone" }: { board?: WhoseBoard } = {},
+): Spot | null {
   const i = entries.findIndex((e) => e.username === username);
   const me = entries[i];
   if (!me) return null;
@@ -135,9 +158,18 @@ export function findSpot(entries: LeaderboardEntry[], username: string): Spot | 
 
   const goals: Goal[] = [];
   const above = entries[i - 1];
-  if (above) goals.push(goal(above, `Pass ${above.username}`, `for #${above.rank}`, "accent"));
+  if (above)
+    goals.push(
+      goal(
+        above,
+        `Pass ${above.username}`,
+        `for ${board === "friends" ? ordinal(above.rank) : `#${above.rank}`}`,
+        "accent",
+      ),
+    );
   // The milestone the person above doesn't already get you: passing #11 is reaching the top 10.
-  const milestone = [...MILESTONES].reverse().find((m) => me.rank > m.top + 1);
+  const milestone =
+    board === "everyone" ? [...MILESTONES].reverse().find((m) => me.rank > m.top + 1) : undefined;
   const target = milestone && entries.find((e) => e.rank === milestone.top);
   if (milestone && target) {
     goals.push(goal(target, milestone.title, `pass ${target.username}`, "win"));
@@ -160,10 +192,12 @@ export function findSpot(entries: LeaderboardEntry[], username: string): Spot | 
   };
 }
 
-/** "ken at #13 is 38m behind you." */
-export function behindNote(spot: Spot): string | null {
+/** "ken at #13 is 38m behind you." ("ada in 2nd …" on the friends board). */
+export function behindNote(spot: Spot, board: WhoseBoard = "everyone"): string | null {
   const b = spot.behind;
-  return b ? `${b.username} at #${b.rank} is ${formatDuration(b.gapSeconds)} behind you.` : null;
+  if (!b) return null;
+  const place = board === "friends" ? `in ${ordinal(b.rank)}` : `at #${b.rank}`;
+  return `${b.username} ${place} is ${formatDuration(b.gapSeconds)} behind you.`;
 }
 
 /** How a gap feels, so Ember doesn't say the same thing about 5 minutes and 5 hours. */
@@ -177,7 +211,11 @@ function sizeUp(seconds: number): string {
  * Ember's lines beside your spot, in order: who you passed, the next person, the milestone, who's
  * behind. The pass is the one place a line names someone you overtook (docs/brand.md → Voice).
  */
-export function spotLines(spot: Spot, range: LeaderboardRange): EmberLine[] {
+export function spotLines(
+  spot: Spot,
+  range: LeaderboardRange,
+  board: WhoseBoard = "everyone",
+): EmberLine[] {
   const lines: EmberLine[] = [];
   if (spot.passed) {
     lines.push({
@@ -187,7 +225,13 @@ export function spotLines(spot: Spot, range: LeaderboardRange): EmberLine[] {
   }
   const [next, milestone] = spot.goals;
   if (spot.rank === 1) {
-    lines.push({ mood: "shades", text: "#1. Everyone's chasing you now." });
+    lines.push({
+      mood: "shades",
+      text:
+        board === "friends"
+          ? "First among your friends. They're all chasing you."
+          : "#1. Everyone's chasing you now.",
+    });
   } else if (next) {
     const name = next.title.replace(/^Pass /, "");
     lines.push({

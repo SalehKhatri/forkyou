@@ -31,4 +31,14 @@ describe("WindowSelect", () => {
 
     expect(push).toHaveBeenCalledWith("/leaderboard?range=month", { scroll: false });
   });
+
+  it("stays on the friends board when you change the window", () => {
+    render(<WindowSelect range="day" board="friends" />);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Time window" }), {
+      target: { value: "week" },
+    });
+
+    expect(push).toHaveBeenCalledWith("/leaderboard?range=week&board=friends", { scroll: false });
+  });
 });

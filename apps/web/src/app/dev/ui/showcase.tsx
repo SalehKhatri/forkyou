@@ -47,6 +47,7 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
   const [language, setLanguage] = useState(true);
   const [busy, setBusy] = useState(false);
   const [range, setRange] = useState("7d");
+  const [whose, setWhose] = useState("everyone");
   const [toast, setToast] = useState(true);
 
   return (
@@ -204,6 +205,21 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
             Showing {range}.
           </TabPanel>
         </Tabs>
+        <LedPanel className="px-4 pt-2 pb-4">
+          <Tabs value={whose} onValueChange={setWhose}>
+            <TabList variant="led" aria-label="Whose board">
+              <Tab variant="led" value="everyone">
+                Everyone
+              </Tab>
+              <Tab variant="led" value="friends">
+                Friends
+              </Tab>
+            </TabList>
+            <TabPanel value={whose} className="mt-3 text-[15px] text-led-muted">
+              Showing {whose === "friends" ? "you and your friends" : "the top 100"}.
+            </TabPanel>
+          </Tabs>
+        </LedPanel>
         <div aria-busy className="flex flex-col gap-2">
           <Skeleton className="h-11.5 w-32" />
           <Skeleton className="h-4 w-44" />

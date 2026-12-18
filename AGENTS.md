@@ -121,7 +121,9 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   `src/components/charts/`, rules in `src/lib/` (`day-rows.ts`, `heatmap.ts`, `streak-track.ts`).
   Reuse them wherever stats are drawn; `src/lib/sample-week.ts` when there's no real data.
 - Badges are drawn via `badgeArt()` and the shelf/progress helpers in `src/lib/badges.ts`.
-- Board rows are always `BoardRow` (`src/components/board/`, goals in `src/lib/board.ts`).
+- Board rows are always `BoardRow` (`src/components/board/`, goals in `src/lib/board.ts`); a list
+  of them is `BoardList`, and the leaderboard's Everyone / Friends tabs are `LeaderboardView`
+  (`TabList variant="led"` for tabs on an LED panel).
 
 ### Extensions (`extensions/*`)
 
