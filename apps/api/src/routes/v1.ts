@@ -60,7 +60,7 @@ import {
 import { ingestSessions } from "../services/ingest.js";
 import { getFriendsBoard, getLeaderboard } from "../services/leaderboard.js";
 import { listOnlineUsers, recordPresence } from "../services/presence.js";
-import { getProfileForFriend, getPublicProfile } from "../services/profile.js";
+import { getPrivateProfile, getProfileForFriend, getPublicProfile } from "../services/profile.js";
 import { getRankStandings } from "../services/rank-badges.js";
 import { saveRow } from "../services/row.js";
 import { getTodaySeconds, getUserStats } from "../services/stats.js";
@@ -457,6 +457,21 @@ export const v1Routes = new Hono<AppEnv>()
       }
       c.header("Cache-Control", "public, max-age=30");
       return c.json(profile);
+    },
+  )
+  .get(
+    "/users/:username/private",
+    validate("param", z.object({ username: z.string().min(1).max(39) })),
+    async (c) => {
+      const { db } = c.var.deps;
+      const page = await getPrivateProfile(db, c.req.valid("param").username);
+      c.header("X-Robots-Tag", "noindex");
+      // Unknown, public and hidden by staff all answer alike; only a switched-off profile has one.
+      if (!page) throw notFound("User");
+      // The same for everyone, and only a username and avatar: cached like a public profile, but
+      // not in the server's own cache, so switching the profile off shows it at once.
+      c.header("Cache-Control", "public, max-age=30");
+      return c.json(page);
     },
   )
   .get("/presence/online", async (c) => {

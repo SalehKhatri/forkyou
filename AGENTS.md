@@ -65,10 +65,10 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   `{ "error": { "code", "message" } }`. Never leak stack traces or SQL.
 - Time: `c.var.deps.now()` in handlers, never `new Date()`.
 - Never reveal whether an account exists or why it can't be seen: an endpoint taking a username
-  answers unknown, profile-off, staff-hidden and blocked-the-caller exactly alike (status, body,
-  headers). Exceptions: a request or friendship lets a profile-off account (never a staff-hidden
-  one) be reached, and your own block is yours to see. Test with `expectSameAnswer`
-  (`test/helpers.ts`). ADR 0012 and 0017 promise this publicly.
+  answers unknown, staff-hidden and blocked-the-caller exactly alike (status, body, headers).
+  Exceptions: a profile-off account shows a private page to everyone, so it may be revealed (ADR
+  0019), never a staff-hidden one; and your own block is yours to see. Test with
+  `expectSameAnswer` (`test/helpers.ts`). ADR 0012, 0017 and 0019 promise this publicly.
 - A read-then-write on a row two requests can change at once takes a lock first (advisory lock,
   `select … for update`, or one checked conditional `update … returning`). Test the race with
   `untilSomeoneWaitsOnALock` (`test/helpers.ts`), never a sleep.

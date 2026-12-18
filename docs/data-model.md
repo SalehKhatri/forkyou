@@ -135,8 +135,9 @@ moderation keeps them off boards, not out of friends.
 
 **`friend_blocks`**: who has blocked whom (ADR 0017). Blocking deletes the pair's `friendships` row,
 under the same pair lock as sending, so a request racing a block can't slip in after it. A row is
-written only for someone the blocker can already see (a public profile, or a request or friendship
-between them), so the blocked list never reveals an account whose profile is off or hidden. Checks
+written only for someone the blocker can already see (a public profile or a switched-off one's
+private page, or a request or friendship between them), so the blocked list never reveals an
+account hidden by staff. Checks
 during a request use the primary key; `friend_blocks_blocked_idx` serves the cascade when the
 blocked account is deleted.
 

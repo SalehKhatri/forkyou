@@ -13,6 +13,7 @@ import {
   codedAt,
   createUserWithKey,
   createUserWithSession,
+  expectSameAnswer,
   json,
   makeApp,
   NOW,
@@ -107,7 +108,7 @@ describe("GET /v1/users/:username", () => {
     expect(await profile("nobody")).toEqual({ status: 404, body: NOT_FOUND });
   });
 
-  it("answers 404, exactly as for an unknown name, when the profile is switched off", async () => {
+  it("answers 404 when the profile is switched off: its private page is a separate address", async () => {
     const { user } = await createUserWithKey(db, "ada");
     await setUser(user.id, { profilePublic: false });
 
@@ -316,5 +317,70 @@ describe("Public profile setting", () => {
       ["ada", true],
       ["linus", false],
     ]);
+  });
+});
+
+describe("GET /v1/users/:username/private", () => {
+  const privatePage = (username: string, app = makeApp(db)) =>
+    app.request(`/v1/users/${username}/private`);
+
+  it("shows only the avatar and username of a switched-off profile, to everyone", async () => {
+    const { user } = await createUserWithKey(db, "ada");
+    await setUser(user.id, {
+      profilePublic: false,
+      name: "Ada Lovelace",
+      avatarUrl: "https://avatars.githubusercontent.com/u/1",
+    });
+
+    const res = await privatePage("ADA");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      username: "ada",
+      avatarUrl: "https://avatars.githubusercontent.com/u/1",
+    });
+    expect(res.headers.get("cache-control")).toBe("public, max-age=30");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex");
+  });
+
+  it("answers a public profile like an unknown name: its full profile is the page to show", async () => {
+    await createUserWithKey(db, "ada");
+
+    const res = await privatePage("ada");
+
+    expect(res.status).toBe(404);
+    await expectSameAnswer(res, await privatePage("nobody"));
+  });
+
+  it("refuses a name longer than GitHub allows", async () => {
+    const res = await privatePage("a".repeat(40));
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: "invalid_request" } });
+  });
+
+  it("answers an account hidden by staff exactly like an unknown name, profile on or off", async () => {
+    const ada = await createUserWithKey(db, "ada");
+    const ken = await createUserWithKey(db, "ken");
+    await setUser(ada.user.id, { leaderboardHiddenAt: NOW });
+    await setUser(ken.user.id, { leaderboardHiddenAt: NOW, profilePublic: false });
+
+    const hidden = await privatePage("ada");
+    const hiddenAndOff = await privatePage("ken");
+
+    expect(hidden.status).toBe(404);
+    expect(await hidden.clone().json()).toEqual(NOT_FOUND);
+    await expectSameAnswer(hidden, await privatePage("nobody"));
+    await expectSameAnswer(hiddenAndOff, await privatePage("nobody"));
+  });
+
+  it("shows the private page at once when the profile is switched off, even while cached", async () => {
+    const { cookie } = await createUserWithSession(db, "ada");
+    const app = cachingApp();
+    expect((await privatePage("ada", app)).status).toBe(404);
+
+    await app.request("/v1/me/settings", patch({ profilePublic: false }, cookie));
+
+    expect((await privatePage("ada", app)).status).toBe(200);
   });
 });

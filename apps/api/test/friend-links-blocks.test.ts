@@ -298,22 +298,27 @@ describe("blocking", () => {
     expect(unblocked.status).toBe(201);
   });
 
-  it("stores nothing for someone whose profile is off or hidden, with nothing between you", async () => {
+  it("stores nothing for someone hidden by staff, with nothing between you", async () => {
     const ada = await createUserWithSession(db, "ada");
-    const ken = await createUser(db, "ken");
     const grace = await createUser(db, "grace");
-    await setUser(ken.id, { profilePublic: false });
     await setUser(grace.id, { leaderboardHiddenAt: NOW });
 
-    const off = await block(ada.cookie, "ken");
     const hidden = await block(ada.cookie, "grace");
 
-    expect([await off.json(), await hidden.json()]).toEqual([
-      { blocked: false },
-      { blocked: false },
-    ]);
+    expect(await hidden.json()).toEqual({ blocked: false });
     expect(await db.select().from(friendBlocks)).toEqual([]);
     expect((await friendsOf(ada.cookie)).blocked).toEqual([]);
+  });
+
+  it("blocks someone whose profile is off, as their private page shows they're there (ADR 0019)", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const ken = await createUser(db, "ken");
+    await setUser(ken.id, { profilePublic: false });
+
+    const res = await block(ada.cookie, "ken");
+
+    expect(await res.json()).toEqual({ blocked: true });
+    expect((await friendsOf(ada.cookie)).blocked.map((b) => b.username)).toEqual(["ken"]);
   });
 
   it("does block someone whose profile is off once they've asked you", async () => {
@@ -366,11 +371,11 @@ describe("blocking", () => {
     );
   });
 
-  it("says the block didn't take for someone whose profile is off once nothing is between you", async () => {
+  it("says the block didn't take for someone hidden by staff once nothing is between you", async () => {
     const ada = await createUserWithSession(db, "ada");
     const ken = await createUserWithSession(db, "ken");
-    await setUser(ken.user.id, { profilePublic: false });
     await askByName(ken.cookie, "ada");
+    await setUser(ken.user.id, { leaderboardHiddenAt: NOW });
     await app().request("/v1/friends/requests/ken", { method: "DELETE", headers: ada.cookie });
 
     const res = await block(ada.cookie, "ken");

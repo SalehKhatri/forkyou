@@ -71,8 +71,10 @@ Your public profile at `/u/<username>` ([ADR 0012](adr/0012-public-profiles.md))
 board already does (your ranks, this week's time and top language, your row, whether you're coding
 now if you allow it), your badges, and one more figure: your current streak, as a number of days.
 Never which days, your hours, projects, lines or editors. Search engines are asked not to index it,
-and "Public profile" in Settings → Privacy turns it off: it then answers "not found", as for an
-account that doesn't exist, to everyone but your friends.
+and "Public profile" in Settings → Privacy turns it off. Off, everyone but your friends sees only
+your username and avatar, as on the board, and that the profile is private
+([ADR 0019](adr/0019-private-profiles.md)). So anyone can tell your account exists, and send you a
+friend request.
 
 Friends ([ADR 0017](adr/0017-friends.md)) are people you've both said yes to: one of you asks, the
 other accepts, and either can remove the other or block them at any time, without them being told.

@@ -305,19 +305,33 @@ describe("POST /v1/friends/requests", () => {
     expect(await res.json()).toEqual({ status: "friends" });
   });
 
-  it("answers like an unknown name for an account whose profile is off or hidden (ADR 0012)", async () => {
+  it("reaches someone whose profile is off, since their private page shows they're there (ADR 0019)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const ken = await createUser(db, "ken");
-    const grace = await createUser(db, "grace");
     await db.update(users).set({ profilePublic: false }).where(eq(users.id, ken.id));
+
+    const res = await ask(ada.cookie, "ken");
+
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ status: "pending" });
+  });
+
+  it("answers like an unknown name for an account hidden by staff, profile on or off (ADR 0019)", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const grace = await createUser(db, "grace");
+    const ken = await createUser(db, "ken");
     await db.update(users).set({ leaderboardHiddenAt: NOW }).where(eq(users.id, grace.id));
+    await db
+      .update(users)
+      .set({ leaderboardHiddenAt: NOW, profilePublic: false })
+      .where(eq(users.id, ken.id));
 
-    const off = await ask(ada.cookie, "ken");
     const hidden = await ask(ada.cookie, "grace");
+    const hiddenAndOff = await ask(ada.cookie, "ken");
 
-    expect(off.status).toBe(404);
-    await expectSameAnswer(off, await ask(ada.cookie, "nobody"));
+    expect(hidden.status).toBe(404);
     await expectSameAnswer(hidden, await ask(ada.cookie, "nobody"));
+    await expectSameAnswer(hiddenAndOff, await ask(ada.cookie, "nobody"));
     expect(await db.select().from(friendships)).toEqual([]);
   });
 

@@ -221,10 +221,25 @@ to friends too.
 Never included: projects, days and hours, lines changed, editors, the name or email from GitHub,
 or the time zone itself.
 
-| Error                 | When                                                                                                                 |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `404 not_found`       | No such account, the profile is switched off (unless you're their friend), or staff hid the account. All look alike. |
-| `400 invalid_request` | The name is longer than 39 characters (GitHub's limit)                                                               |
+| Error                 | When                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `404 not_found`       | No such account, the profile is switched off (unless you're their friend; its private page is below), or staff hid the account. |
+| `400 invalid_request` | The name is longer than 39 characters (GitHub's limit)                                                                          |
+
+### `GET /v1/users/:username/private` (public)
+
+The page a switched-off profile shows everyone ([ADR 0019](adr/0019-private-profiles.md)): who
+they are, as the board already shows them, and nothing else. Ask for it after
+`GET /v1/users/:username` answers `404`. The name matches in any case. Cached 30 s
+(`Cache-Control: public, max-age=30`), and `X-Robots-Tag: noindex`.
+
+```json
+{ "username": "ada", "avatarUrl": "https://avatars.githubusercontent.com/u/1" }
+```
+
+`404 not_found` for no such account, a public profile (show `GET /v1/users/:username` instead) and
+an account hidden by staff, all alike, so it never says someone was moderated. `400
+invalid_request` for a name longer than 39 characters.
 
 ### `GET /v1/me` (API key or cookie)
 
@@ -462,19 +477,21 @@ cannot_friend_self` for your own link.
 **Blocks** answer like nothing is there. A blocked person asking you, by name or by link, gets the
 same `404` as an unknown name or link, and resolving your link answers `404` too. Your own block is
 always checked first, so someone blocking you back never changes what you see. A block is stored
-only on someone you can already see: a public profile, or anyone with a request or friendship with
-you, or someone you've blocked already. For an unknown name, or a profile that's off or hidden with
-nothing between you, blocking stores nothing and answers `{ "blocked": false }`, the same for both,
-so neither the answer nor your blocked list can be used to find accounts. Block from a request or a
+only on someone you can already see: a public profile or a switched-off one's private page, anyone
+with a request or friendship with you, or someone you've blocked already. For an unknown name, or
+an account hidden by staff with nothing between you, blocking stores nothing and answers
+`{ "blocked": false }`, the same for both, so neither the answer nor your blocked list can be used
+to find hidden accounts. Block from a request or a
 friend's row, while something is between you, and it always takes.
 `400 cannot_block_self` for yourself.
 
-These endpoints never say whether a username exists. An account whose public profile is off, or
-that staff have hidden, answers a request by name with the same `404` as an unknown one, as its
-profile does ([ADR 0012](adr/0012-public-profiles.md)), unless they've already asked you: then
-asking back accepts as usual. Those people can still send requests, and be reached through a
-friend link. Accept, decline and remove answer the same `404` for an unknown
-name as for someone with nothing between you. A friend whom staff later hide stays in your list:
+These endpoints never say whether a username exists that staff have hidden: such an account
+answers a request or block by name with the same `404` (or `{ "blocked": false }`) as an unknown
+one, as its profile does ([ADR 0007](adr/0007-leaderboard-moderation.md)), unless they've already
+asked you: then asking back accepts as usual. They can still send requests, and be reached through
+a friend link. An account whose public profile is off is reached by name like any other, since its
+private page shows it's there ([ADR 0019](adr/0019-private-profiles.md)). Accept, decline and
+remove answer the same `404` for an unknown name as for someone with nothing between you. A friend whom staff later hide stays in your list:
 moderation keeps them off boards, not out of friends.
 
 ### `GET /v1/leaderboard/friends?range=day|week|month` (cookie)
