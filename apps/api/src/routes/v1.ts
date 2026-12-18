@@ -4,6 +4,7 @@ import {
   badgesSeenSchema,
   friendBlockSchema,
   friendLinkResolveSchema,
+  friendNotificationsSeenSchema,
   friendRequestSchema,
   type IngestResult,
   isBadgeId,
@@ -13,6 +14,7 @@ import {
   type LeaderboardRange,
   type LeaderboardResponse,
   leaderboardQuerySchema,
+  MAX_EVENT_STREAMS_PER_USER,
   type MeResponse,
   presenceInputSchema,
   rowUpdateSchema,
@@ -26,6 +28,7 @@ import { eq } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie } from "hono/cookie";
+import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import type { AppEnv } from "../context.js";
 import { users } from "../db/schema.js";
@@ -45,8 +48,10 @@ import {
   deleteFriendLink,
   deleteFriendRequest,
   friendIds,
+  friendNotifications,
   friendStatus,
   listFriends,
+  markAcceptancesSeen,
   removeFriend,
   resolveFriendLink,
   sendFriendRequest,
@@ -232,6 +237,68 @@ export const v1Routes = new Hono<AppEnv>()
       return c.json(board);
     },
   )
+  // What a returning tab missed while its event stream was closed (ADR 0017).
+  .get("/friends/notifications", requireAuth("session"), async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    return c.json(await friendNotifications(c.var.deps.db, c.var.user));
+  })
+  .post(
+    "/friends/notifications/seen",
+    requireAuth("session"),
+    validate("json", friendNotificationsSeenSchema),
+    async (c) => {
+      const { db, now } = c.var.deps;
+      await markAcceptancesSeen(db, c.var.user, c.req.valid("json").usernames, now());
+      return c.body(null, 204);
+    },
+  )
+  /*
+   * Live friend events (ADR 0017), as Server-Sent Events: `ready` once it's open, then
+   * `friend_request` and `friend_accepted` as they happen, and a comment every
+   * `eventKeepAliveMs` so proxies don't close an idle stream. The session is checked once, when it
+   * opens. An open stream costs memory, not queries: events come from Postgres `NOTIFY`.
+   */
+  .get("/me/events", requireAuth("session"), (c) => {
+    const { events, eventKeepAliveMs, eventMaxLifetimeMs } = c.var.deps;
+    const me = c.var.user;
+    if (events.count(me.id) >= MAX_EVENT_STREAMS_PER_USER) {
+      throw new AppError(
+        429,
+        "too_many_streams",
+        `At most ${MAX_EVENT_STREAMS_PER_USER} live streams at once. Close another tab.`,
+      );
+    }
+    const res = streamSSE(c, async (stream) => {
+      // Resolves when the client goes, or the server ends the stream (shutdown, lifetime), so the
+      // wait between keep-alives never holds a closed stream open.
+      const ended = new Promise<void>((resolve) => stream.onAbort(resolve));
+      const stop = events.subscribe(
+        me.id,
+        (event) => {
+          void stream.writeSSE({
+            event: event.type,
+            data: JSON.stringify({ username: event.username }),
+          });
+        },
+        () => stream.abort(),
+      );
+      const deadline = performance.now() + eventMaxLifetimeMs;
+      await stream.writeSSE({ event: "ready", data: "{}" });
+      while (!stream.aborted && performance.now() < deadline) {
+        const wait = Math.min(eventKeepAliveMs, Math.max(0, deadline - performance.now()));
+        await Promise.race([stream.sleep(wait), ended]);
+        if (!stream.aborted && performance.now() < deadline) {
+          await stream.write(": keep-alive\n\n");
+        }
+      }
+      stop();
+    });
+    // streamSSE sets `no-cache`; this is one person's stream, so never store it anywhere, and ask
+    // proxies that buffer (nginx) to pass each event straight on.
+    res.headers.set("Cache-Control", "private, no-store");
+    res.headers.set("X-Accel-Buffering", "no");
+    return res;
+  })
   .post(
     "/friends/requests",
     requireAuth("session"),

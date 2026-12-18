@@ -28,6 +28,8 @@ Most pages need one. Keep the token in a file outside the repo (`chmod 600`), pa
 never print the token or commit it.
 
 - If the user gave you a token file, use it.
+- In a worktree made with `--preview` (`node scripts/worktree.mjs <branch> --preview`), use its
+  `.preview-session`: its servers run on a seeded preview database, so nothing needs asking.
 - Otherwise ask before writing to their dev database. With their OK,
   `pnpm --filter @forkyou/api db:seed` creates the demo users and prints a `fy_session` value for
   `demo`.

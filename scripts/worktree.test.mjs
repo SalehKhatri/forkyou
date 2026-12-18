@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { firstFreePort, parseArgs, testDatabaseUrl, worktreePath } from "./worktree.mjs";
+import {
+  firstFreePort,
+  parseArgs,
+  previewDatabaseUrl,
+  seededSession,
+  testDatabaseUrl,
+  withExcludes,
+  worktreePath,
+} from "./worktree.mjs";
 
 describe("worktreePath", () => {
   it("puts a branch's worktree beside the repository, never inside it", () => {
@@ -59,20 +67,68 @@ describe("testDatabaseUrl", () => {
   });
 });
 
+describe("previewDatabaseUrl", () => {
+  it("names a preview database, never the test one, for the same branch", () => {
+    const preview = previewDatabaseUrl("feat/friends-web");
+
+    assert.match(
+      preview,
+      /^postgres:\/\/localhost:5432\/forkyou_v2_preview_feat_friends_web_[0-9a-f]{8}$/,
+    );
+    assert.notEqual(preview, testDatabaseUrl("feat/friends-web"));
+  });
+
+  it("stays within Postgres's 63 characters for a long branch", () => {
+    const name = new URL(previewDatabaseUrl(`feat/${"a".repeat(80)}`)).pathname.slice(1);
+
+    assert.ok(name.length <= 63, `${name} is ${name.length} characters`);
+  });
+});
+
+describe("seededSession", () => {
+  it("finds demo's session cookie in db:seed's output", () => {
+    const output = "Seeded 4 users.\n\nBrowser login: …\n  fy_session = abc_DEF-123\n";
+
+    assert.equal(seededSession(output), "abc_DEF-123");
+  });
+
+  it("is null when the output has none", () => {
+    assert.equal(seededSession("Seeded 4 users."), null);
+  });
+});
+
 describe("parseArgs", () => {
+  it("takes --preview, at creation or for a worktree that exists", () => {
+    assert.deepEqual(parseArgs(["feat/x", "--preview"]), {
+      remove: false,
+      preview: true,
+      branch: "feat/x",
+      from: "origin/main",
+    });
+  });
+
+  it("refuses --preview with --remove, which drops the preview database anyway", () => {
+    assert.deepEqual(parseArgs(["--remove", "feat/x", "--preview"]), {
+      error: "--remove already drops the preview database",
+    });
+  });
+
   it("takes a branch, and --from and --remove", () => {
     assert.deepEqual(parseArgs(["feat/x"]), {
       remove: false,
+      preview: false,
       branch: "feat/x",
       from: "origin/main",
     });
     assert.deepEqual(parseArgs(["feat/x", "--from", "main"]), {
       remove: false,
+      preview: false,
       branch: "feat/x",
       from: "main",
     });
     assert.deepEqual(parseArgs(["--remove", "feat/x"]), {
       remove: true,
+      preview: false,
       branch: "feat/x",
       from: "origin/main",
     });
@@ -103,6 +159,27 @@ describe("firstFreePort", () => {
     await assert.rejects(
       firstFreePort(3100, async () => false, 3),
       /No free port in 3100–3102/,
+    );
+  });
+});
+
+describe("withExcludes", () => {
+  it("adds the names it isn't excluding yet, under a note saying who wrote them", () => {
+    assert.equal(
+      withExcludes("# git's own comment\n", [".preview-session"]),
+      "# git's own comment\n# Written by scripts/worktree.mjs\n/.preview-session\n",
+    );
+  });
+
+  it("changes nothing when every name is already there", () => {
+    const text = "/.test-database-url\n/.preview-session\n";
+    assert.equal(withExcludes(text, [".test-database-url", ".preview-session"]), text);
+  });
+
+  it("starts a new line when the file doesn't end with one", () => {
+    assert.equal(
+      withExcludes("*.log", [".preview-session"]),
+      "*.log\n# Written by scripts/worktree.mjs\n/.preview-session\n",
     );
   });
 });

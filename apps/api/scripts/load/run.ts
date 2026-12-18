@@ -12,7 +12,7 @@
  * for a switched-off profile is the uncached friend's view. Prints latency per endpoint every 30 s
  * and a summary at the end.
  */
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4100";
 const CLIENTS = Number(process.env.CLIENTS ?? 800);
@@ -23,6 +23,10 @@ const LEADERBOARD_RPS = Number(process.env.LEADERBOARD_RPS ?? 2);
 const ONLINE_RPS = Number(process.env.ONLINE_RPS ?? 1);
 const FRIENDS_RPS = Number(process.env.FRIENDS_RPS ?? 2);
 const PROFILE_RPS = Number(process.env.PROFILE_RPS ?? 2);
+/** Live-event streams held open all run, like visible tabs (ADR 0017), one user each. */
+const EVENT_STREAMS = Number(process.env.EVENT_STREAMS ?? 500);
+/** Friend requests sent per second between random users, so the streams get real events. */
+const REQUEST_RPS = Number(process.env.REQUEST_RPS ?? 0.5);
 /** seed.sql's users: friends boards and profiles pick from all of them, not just CLIENTS. */
 const USERS = 2000;
 
@@ -128,12 +132,62 @@ async function fixedRate(
 
 const RANGES = ["day", "week", "month"];
 const randomRange = () => RANGES[Math.floor(Math.random() * 3)];
-const randomUser = () => 1 + Math.floor(Math.random() * USERS);
+// randomInt, not Math.random: the user picked here is the one whose session a request sends.
+const randomUser = () => randomInt(1, USERS + 1);
 /** Signed in as seed user `n`, by the session cookie seed.sql made (both cookie names, so it works
  * against a production build too). */
 const signedIn = (n: number): RequestInit => ({
   headers: { cookie: `fy_session=fy_load_session_${n}; __Host-fy_session=fy_load_session_${n}` },
 });
+
+const streamsDone = new AbortController();
+let eventsReceived = 0;
+
+/**
+ * Holds a live-event stream open as seed user `n` for the whole run, as a visible tab does: records
+ * how long it took to say `ready`, then keeps reading so every event and keep-alive is consumed,
+ * and counts the friend events it gets.
+ */
+async function eventStream(n: number) {
+  // Opened 20 ms apart: from the host, Docker Desktop refuses a few hundred of 2,000 connections
+  // opened at once, which isn't the API (docs/performance.md → Live friend notifications).
+  await sleep((n - 1) * 20);
+  if (stopping) return;
+  const endpoint = "GET /v1/me/events (ready)";
+  const opened = performance.now();
+  try {
+    const res = await fetch(`${BASE_URL}/v1/me/events`, {
+      ...signedIn(n),
+      signal: streamsDone.signal,
+    });
+    if (!res.ok || !res.body) {
+      record(endpoint, performance.now() - opened, String(res.status));
+      return;
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let text = "";
+    let ready = false;
+    while (!stopping) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value, { stream: true });
+      if (!ready && text.includes("event: ready")) {
+        ready = true;
+        record(endpoint, performance.now() - opened, "200");
+      }
+      // Count only complete events (ended by a blank line); keep the unfinished rest for later, so
+      // an event split across two reads is counted once.
+      const end = text.lastIndexOf("\n\n");
+      if (end === -1) continue;
+      eventsReceived += text.slice(0, end).match(/event: friend_\w+/g)?.length ?? 0;
+      text = text.slice(end + 2);
+    }
+  } catch (error) {
+    if (!stopping)
+      record(endpoint, performance.now() - opened, `error:${(error as Error).message}`);
+  }
+}
 
 function percentile(sorted: number[], p: number) {
   if (sorted.length === 0) return 0;
@@ -181,11 +235,31 @@ const work = [
     }
     return `/v1/users/load${randomUser()}`;
   }),
+  // Streams for the first EVENT_STREAMS users, then requests between random users to wake them.
+  ...Array.from({ length: Math.min(EVENT_STREAMS, USERS) }, (_, i) => eventStream(i + 1)),
+  fixedRate("POST /v1/friends/requests", REQUEST_RPS, () => {
+    const from = randomUser();
+    // Never yourself (a 400 that would wake no stream): step 1 to USERS - 1 places on, wrapping.
+    const to = ((from - 1 + randomInt(1, USERS)) % USERS) + 1;
+    return [
+      "/v1/friends/requests",
+      {
+        method: "POST",
+        headers: {
+          ...(signedIn(from).headers as Record<string, string>),
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ username: `load${to}` }),
+      },
+    ];
+  }),
 ];
 await sleep(DURATION_MS);
 stopping = true;
+streamsDone.abort();
 clearInterval(ticker);
 report("whole run", new Map());
+console.log(`--- friend events received by the streams: ${eventsReceived}`);
 console.log("--- status codes");
 for (const [key, count] of [...statuses].sort()) console.log(`${key.padEnd(40)} ${count}`);
 process.exit(0);

@@ -43,6 +43,7 @@ pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from codi
 pnpm --filter @forkyou/api db:award-badges     # award the badges everyone's history earned
 pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
 node scripts/worktree.mjs feat/my-branch      # a worktree for a branch, beside the repo (docs/development.md)
+node scripts/worktree.mjs feat/my-branch --preview  # plus a seeded database to run its app on
 node .claude/skills/verify-ui/sweep.mjs --pages '/' --session-file <file>  # look at pages (docs/development.md)
 ```
 

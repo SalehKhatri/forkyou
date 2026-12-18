@@ -164,7 +164,7 @@ doesn't use, so never take its look, structure or components, and where it disag
   Write screenshots and scripts to a temp folder outside the repo.
 - Don't start, stop or restart the user's `pnpm dev`, and never run `next build` while it runs. If
   you're given a worktree and a port, the change is there (`--base http://localhost:<port>` on the
-  sweep), not on :3000, which runs `main`.
+  sweep), not on :3000, which runs `main`, and its `.preview-session` signs you in as `demo`.
 - **Try every fix you suggest** in the browser (`--css`, or `browser_evaluate`), and say whether it
   worked. A suggestion that wasn't tried is marked as untried.
   If Postgres or a server is down, say so and stop.
