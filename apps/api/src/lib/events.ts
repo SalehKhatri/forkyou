@@ -12,8 +12,13 @@ import type { Logger } from "./log.js";
 /** The channel every API server listens on. */
 export const FRIEND_EVENTS = "friend_events";
 
-/** What goes through Postgres: who it's for, what happened, and who did it (a username). */
-export type FriendEvent = { to: string; type: FriendEventType; username: string };
+/** What goes through Postgres: who it's for, what happened, and who did it (as their profile shows). */
+export type FriendEvent = {
+  to: string;
+  type: FriendEventType;
+  username: string;
+  avatarUrl: string | null;
+};
 
 type Send = (event: FriendEvent) => void;
 type Stream = { send: Send; close: () => void };

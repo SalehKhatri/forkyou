@@ -2,7 +2,7 @@ import type { MeBadgesResponse } from "@forkyou/shared";
 import type { ReactNode } from "react";
 import { badgeArt, earnedMessage, nextBadge, shelf } from "@/lib/badges";
 import { cx } from "@/lib/cx";
-import { Card, Notice, ProgressBar, Skeleton, Toast } from "../ui";
+import { Card, InToastArea, Notice, ProgressBar, Skeleton, Toast } from "../ui";
 import type { Unseen } from "./use-my-badges";
 
 /** Each sticker leans a little, never two neighbours the same way (docs/brand.md → Badges). */
@@ -156,9 +156,8 @@ export function EarnedToast({ unseen, onDismiss }: { unseen: Unseen; onDismiss: 
   if (!message || !first) return null;
   const art = badgeArt(first.badge, first.tier);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+    <InToastArea>
       <Toast
-        className="pointer-events-auto"
         onDismiss={onDismiss}
         durationMs={8000}
         icon={
@@ -174,6 +173,6 @@ export function EarnedToast({ unseen, onDismiss }: { unseen: Unseen; onDismiss: 
       >
         <strong className="font-semibold">{message}</strong>
       </Toast>
-    </div>
+    </InToastArea>
   );
 }

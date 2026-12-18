@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Dialog, Pill } from "../ui";
 import { FriendGroups, type FriendPeople } from "./friend-groups";
@@ -12,15 +13,35 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
  * waiting for you show as a win-coloured count on the button, so you see them without opening it.
  * The lists live here, not in the dialog, so the count follows every change and reopening shows
  * the latest. Your friend link and the people you blocked stay in Settings.
+ *
+ * `?friends` in the address opens it (the account menu's Friends links there), and closing it
+ * takes that back off, so reloading doesn't open it again. When the page's data is refreshed (a
+ * live friend event, or a change saved here), the lists start again from it.
  */
 export function FriendsDialog({ initial }: { initial: FriendPeople }) {
   const [people, setPeople] = useState(initial);
+  const [shownFrom, setShownFrom] = useState(initial);
+  if (initial !== shownFrom) {
+    // Fresh server data: adopt it during render, so there's no frame showing the old lists.
+    setShownFrom(initial);
+    setPeople(initial);
+  }
+  const asked = useSearchParams().has("friends");
+  const pathname = usePathname();
+  const router = useRouter();
+  const [opened, setOpened] = useState(false);
+  function onOpenChange(open: boolean) {
+    setOpened(open);
+    if (!open && asked) router.replace(pathname, { scroll: false });
+  }
   const friends = people.friends.length;
   const asking = people.incoming.length;
 
   return (
     <Dialog
       title="Friends"
+      open={opened || asked}
+      onOpenChange={onOpenChange}
       trigger={
         <button
           type="button"

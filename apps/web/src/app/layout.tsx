@@ -8,6 +8,7 @@ import {
 } from "next/font/google";
 import { cookies } from "next/headers";
 import { SiteHeader } from "@/components/site-header";
+import { ToastArea } from "@/components/ui";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme";
 import "./globals.css";
 
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh overflow-x-clip font-sans">
         <SiteHeader theme={theme} />
         <main className="mx-auto max-w-300 px-6 py-10">{children}</main>
+        <ToastArea />
       </body>
     </html>
   );

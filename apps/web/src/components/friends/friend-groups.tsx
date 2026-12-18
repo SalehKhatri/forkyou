@@ -13,6 +13,7 @@ import {
 } from "react";
 import { api } from "@/lib/api.client";
 import { formatDate } from "@/lib/format";
+import { announceFriendsChanged } from "@/lib/friend-events";
 import { Avatar, Button, Notice } from "../ui";
 
 type Person = FriendsResponse["friends"][number];
@@ -67,7 +68,8 @@ export function FriendGroups({
   /**
    * Runs one change, keyed so only its own button shows as busy; the rest wait for it. After it
    * saves, the page's server data is refreshed: Back and Forward reuse it, and would otherwise
-   * start these lists (and a count beside them) from before the change.
+   * start these lists (and a count beside them) from before the change. The header's count hears
+   * about it too, since no live event comes back for your own changes.
    */
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key);
@@ -76,6 +78,7 @@ export function FriendGroups({
     try {
       await action();
       router.refresh();
+      announceFriendsChanged();
     } catch (err) {
       setError((err as Error).message);
     } finally {

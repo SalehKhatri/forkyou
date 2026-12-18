@@ -126,6 +126,9 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   (`TabList variant="led"` for tabs on an LED panel).
 - Lists of your friends, requests or blocks are `FriendGroups` (`src/components/friends/`), fed by
   a parent that keeps the lists: your profile's `FriendsDialog` and Settings' `FriendsSettings`.
+- Live friend events reach the web through `useFriendNotifications` in the account menu only. Don't
+  open another `EventSource`: each tab's streams count against `MAX_EVENT_STREAMS_PER_USER`. A
+  page that should follow an event gets it as fresh server data (the hook calls `router.refresh()`).
 
 ### Extensions (`extensions/*`)
 

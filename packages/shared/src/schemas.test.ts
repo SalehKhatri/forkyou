@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "./constants.js";
 import {
+  friendEventDataSchema,
   leaderboardEntrySchema,
   meResponseSchema,
   presenceInputSchema,
@@ -18,6 +19,18 @@ const valid = {
   language: "typescript",
   editor: "vscode",
 };
+
+describe("friendEventDataSchema", () => {
+  it("reads who and their avatar, and an event from an older server without one", () => {
+    expect(
+      friendEventDataSchema.parse({ username: "ada", avatarUrl: "https://a.example/1" }),
+    ).toEqual({ username: "ada", avatarUrl: "https://a.example/1" });
+    expect(friendEventDataSchema.parse({ username: "ada" })).toEqual({
+      username: "ada",
+      avatarUrl: null,
+    });
+  });
+});
 
 describe("sessionInputSchema", () => {
   it("accepts a minimal session and defaults line counts", () => {

@@ -196,6 +196,18 @@ describe("FriendGroups", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("tells the rest of the page your friends changed, so a count elsewhere follows", async () => {
+    api.mockResolvedValueOnce(undefined);
+    const heard = vi.fn();
+    window.addEventListener("forkyou:friends-changed", heard);
+    render(<Harness initial={{ ...EMPTY, incoming: [person("linus")] }} />);
+
+    await click("Accept linus");
+    window.removeEventListener("forkyou:friends-changed", heard);
+
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
   it("says why a change failed", async () => {
     api.mockRejectedValueOnce(new Error("Friend request not found"));
     render(<Harness initial={{ ...EMPTY, incoming: [person("linus")] }} />);

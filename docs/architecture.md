@@ -110,8 +110,11 @@ sessions can't both pass the overlap check.
   postgres.js reconnects by itself. An open stream is an idle connection: memory, no queries. Each
   ends after an hour (the browser reconnects and signs in again), and on shutdown the server ends
   them all first, since `server.close` waits for every connection. Browsers reach it through the web's
-  `/api` rewrite; whether Vercel streams it without buffering is to be checked once the API is
-  hosted (#63), with a poll as the fallback (ADR 0017).
+  `/api` rewrite, which compresses responses: the stream says `Cache-Control: no-transform`, or the
+  rewrite would hold every event until it ended. Whether Vercel streams it without buffering is to
+  be checked once the API is hosted (#63), with a poll as the fallback (ADR 0017). On the web,
+  `watchFriendEvents` (`src/lib/friend-events.ts`) keeps one stream open while the tab is visible,
+  and `useFriendNotifications` in the account menu catches up on every `ready`.
 
 ### Reads
 

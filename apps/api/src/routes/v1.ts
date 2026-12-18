@@ -277,7 +277,7 @@ export const v1Routes = new Hono<AppEnv>()
         (event) => {
           void stream.writeSSE({
             event: event.type,
-            data: JSON.stringify({ username: event.username }),
+            data: JSON.stringify({ username: event.username, avatarUrl: event.avatarUrl }),
           });
         },
         () => stream.abort(),
@@ -294,8 +294,10 @@ export const v1Routes = new Hono<AppEnv>()
       stop();
     });
     // streamSSE sets `no-cache`; this is one person's stream, so never store it anywhere, and ask
-    // proxies that buffer (nginx) to pass each event straight on.
-    res.headers.set("Cache-Control", "private, no-store");
+    // proxies that buffer (nginx) to pass each event straight on. no-transform stops a proxy from
+    // compressing it: the web app's /api rewrite gzips otherwise, holding every event until the
+    // stream ends.
+    res.headers.set("Cache-Control", "private, no-store, no-transform");
     res.headers.set("X-Accel-Buffering", "no");
     return res;
   })

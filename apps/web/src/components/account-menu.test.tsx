@@ -5,6 +5,12 @@ import { AccountMenu } from "./account-menu";
 
 const signOut = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/use-sign-out", () => ({ useSignOut: () => signOut }));
+const notifications = vi.hoisted(() => ({
+  value: { incoming: 0, toast: null as null | Record<string, unknown>, dismiss: vi.fn() },
+}));
+vi.mock("./friends/use-friend-notifications", () => ({
+  useFriendNotifications: () => notifications.value,
+}));
 
 // jsdom lacks the layout APIs Radix's positioning uses; they don't affect what's tested here.
 beforeAll(() => {
@@ -19,6 +25,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   signOut.mockClear();
+  notifications.value = { incoming: 0, toast: null, dismiss: vi.fn() };
 });
 
 function open() {
@@ -82,5 +89,46 @@ describe("AccountMenu", () => {
 
     expect(screen.queryByRole("menu")).toBeNull();
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("links to your friends, without a count when nobody's asking", () => {
+    open();
+
+    expect(screen.getByRole("menuitem", { name: "Friends" }).getAttribute("href")).toBe(
+      "/dashboard?friends",
+    );
+  });
+
+  it("counts requests waiting for you on the avatar and on Friends", () => {
+    notifications.value = { ...notifications.value, incoming: 2 };
+    render(<AccountMenu username="ada" name="Ada" avatarUrl={null} />);
+    const trigger = screen.getByRole("button", { name: "Your account, 2 friend requests" });
+    act(() => {
+      fireEvent.keyDown(trigger, { key: "Enter" });
+    });
+
+    expect(trigger.textContent).toContain("2");
+    expect(screen.getByRole("menuitem", { name: "Friends, 2 friend requests" })).toBeDefined();
+  });
+
+  it("shows a friend toast, and dismisses it", () => {
+    const dismiss = vi.fn();
+    notifications.value = {
+      incoming: 1,
+      toast: {
+        key: "request:linus",
+        text: "linus sent you a friend request.",
+        username: "linus",
+        avatarUrl: null,
+      },
+      dismiss,
+    };
+    render(<AccountMenu username="ada" name="Ada" avatarUrl={null} />);
+
+    expect(screen.getByRole("status").textContent).toContain("linus sent you a friend request.");
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    });
+    expect(dismiss).toHaveBeenCalledTimes(1);
   });
 });
