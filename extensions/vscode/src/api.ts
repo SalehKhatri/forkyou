@@ -14,8 +14,7 @@ export type ApiFailure =
   | "network";
 
 export type ApiResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; failure: ApiFailure; status?: number; message: string };
+  { ok: true; data: T } | { ok: false; failure: ApiFailure; status?: number; message: string };
 
 /** Anything with Zod's `safeParse`, so this module doesn't need its own zod dependency. */
 type Schema<T> = { safeParse(value: unknown): { success: true; data: T } | { success: false } };
