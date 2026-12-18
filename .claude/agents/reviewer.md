@@ -39,6 +39,9 @@ Trace the code paths yourself. For each changed function, ask what happens with:
   additive (new optional fields), documented in `docs/api.md`;
 - the database: migrations generated (not hand-written), rollback-safe (expand, migrate,
   contract), indexes that match real queries, no N+1 queries, no unbounded selects;
+- what an answer reveals, and races: check the change against AGENTS.md → API's rules (accounts
+  that can't be seen answer like unknown ones, read-then-write takes a lock, id lists go as one
+  array, per-viewer responses are `private, no-store`). Each one has caught real bugs here;
 - the web: server components through `api.server.ts`, client ones through `api()`, async
   `cookies()`/`params` awaited, loading and error states handled, no flash of wrong content.
 
@@ -50,6 +53,9 @@ Reading isn't enough. Run what's affected and look at the output.
 
 - **Before testing**, check the environment so a stopped service doesn't look like a bug:
   `pg_isready -h localhost -p 5432`, and whether the dev servers answer on :3000 and :4000.
+- **Where:** if you're given a worktree (`node scripts/worktree.mjs`), run everything from it. The
+  main checkout runs the user's `pnpm dev` on `main`, so the API on :4000 doesn't have the branch's
+  changes; a worktree's own web app may run on the port its author gives you.
 - **Tests:** the changed test files first
   (`pnpm --filter @forkyou/api exec vitest run test/ingest.test.ts`), then the full suite of each
   touched package (`pnpm --filter @forkyou/web test`). API tests need Postgres; if it's down, say so.
@@ -73,8 +79,9 @@ Reading isn't enough. Run what's affected and look at the output.
   Never report the author's numbers as verified; if you couldn't reproduce one, say so under "What I
   couldn't check".
 
-Never run `next build` while `pnpm dev` is running (both write `apps/web/.next`): check
-`lsof -iTCP:3000 -sTCP:LISTEN` first, and leave the build to CI if it is.
+Never run `next build` in the checkout `pnpm dev` runs from while it's running (both write
+`apps/web/.next`): check `lsof -iTCP:3000 -sTCP:LISTEN` first, and leave the build to CI if it is.
+A worktree has its own `.next`, so building there is fine.
 
 ## 3. Are the tests good enough?
 

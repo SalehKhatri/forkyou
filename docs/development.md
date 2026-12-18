@@ -114,7 +114,8 @@ the `/share/card` route.
 
 - **API** (`apps/api/test/`): integration tests against a real Postgres. Each test starts from empty
   tables, the clock is fixed (`NOW` in `helpers.ts`), and GitHub is faked. The setup refuses to run
-  against a database whose name doesn't contain `test`.
+  against a database whose name doesn't contain `test`. The database is `TEST_DATABASE_URL`, else a
+  worktree's own (see Worktrees), else `forkyou_v2_test` (`apps/api/test/database-url.ts`).
 - **Shared** (`packages/shared/src/*.test.ts`): schema rules.
 - **Web** (`apps/web/src/**/*.test.ts` and `*.test.tsx`): pure helpers (formatting), and the shared
   components in `src/components/ui/` and `src/components/charts/`, rendered in jsdom with Testing
@@ -168,6 +169,36 @@ then start a new session so its tools load:
 ```bash
 claude mcp add --scope user playwright -- npx @playwright/mcp@latest
 ```
+
+## Worktrees
+
+Keep the checkout your `pnpm dev` runs from on `main`, and do each branch in a worktree:
+
+```bash
+node scripts/worktree.mjs feat/my-branch                 # new branch from origin/main, or an existing one
+node scripts/worktree.mjs feat/my-branch --from main     # start the new branch from another ref
+node scripts/worktree.mjs --remove feat/my-branch        # remove it when the branch has merged
+```
+
+It goes next to the repository, in `../<repo folder>-worktrees/feat-my-branch`, so nothing in the
+repository sees a second copy. Creating one installs dependencies, builds `packages/shared`, makes
+the worktree its own test database and prints a free port. Removing it drops that database. Why it
+matters:
+
+- `pnpm dev` reloads on every change in its checkout. A branch with a migration there would make
+  the running API query columns your dev database doesn't have yet, until you run `pnpm db:migrate`.
+- `next build` and `next dev` both write `apps/web/.next`. A worktree has its own, so you can build,
+  or run that branch's web app against your running API, without stopping `pnpm dev`:
+
+  ```bash
+  API_URL=http://localhost:4000 pnpm --filter @forkyou/web exec next dev -p 3100
+  ```
+
+- API tests empty every table before each test and apply the branch's migrations. Each worktree's
+  tests use their own database (`forkyou_v2_test_<branch>`, named in the worktree's gitignored
+  `.test-database-url`), so two branches tested at the same time don't wipe each other's rows or
+  mix their migrations. `TEST_DATABASE_URL` still wins if you set it; the main checkout uses
+  `forkyou_v2_test` as before.
 
 ## Making changes
 

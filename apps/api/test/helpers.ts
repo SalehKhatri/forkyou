@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SessionInput } from "@forkyou/shared";
 import { sql } from "drizzle-orm";
-import { afterAll, beforeEach } from "vitest";
+import { afterAll, beforeEach, expect } from "vitest";
 import { createApp } from "../src/app.js";
 import type { Deps } from "../src/context.js";
 import { createDb } from "../src/db/client.js";
@@ -18,6 +18,36 @@ import type { GithubOAuth } from "../src/services/github.js";
 import { ingestSessions } from "../src/services/ingest.js";
 
 export const NOW = new Date("2026-11-16T12:00:00.000Z");
+
+/**
+ * Asserts two responses look the same to whoever gets them: status, body and every header but the
+ * request id. For the rule that an account you can't see answers exactly like one that doesn't
+ * exist (AGENTS.md → API): comparing only the status or the body would miss a telling header.
+ */
+export async function expectSameAnswer(actual: Response, expected: Response) {
+  const headers = (r: Response) =>
+    Object.fromEntries([...r.headers].filter(([name]) => name !== "x-request-id"));
+  expect(actual.status).toBe(expected.status);
+  expect(headers(actual)).toEqual(headers(expected));
+  expect(await actual.text()).toBe(await expected.text());
+}
+
+/**
+ * Waits until some query in the test database is blocked on a lock, by asking Postgres rather than
+ * guessing a delay, so a race test can hold one side's transaction open and release it once the
+ * other side is waiting on it (AGENTS.md → API). Gives up after 10 s, so a broken test fails
+ * instead of hanging.
+ */
+export async function untilSomeoneWaitsOnALock(db: Deps["db"]) {
+  const giveUpAt = Date.now() + 10_000;
+  while (Date.now() < giveUpAt) {
+    const [row] = await db.execute<{ n: number }>(sql`
+      select count(*)::int as n from pg_stat_activity
+      where datname = current_database() and wait_event_type = 'Lock'`);
+    if ((row?.n ?? 0) > 0) return;
+  }
+  throw new Error("nothing ever waited on a lock");
+}
 
 /** One DB connection per test file; every table is truncated before each test. */
 export function setupTestDb() {

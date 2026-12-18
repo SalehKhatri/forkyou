@@ -13,6 +13,7 @@ import {
   createUser,
   createUserWithKey,
   createUserWithSession,
+  expectSameAnswer,
   json,
   makeApp,
   NOW,
@@ -154,8 +155,7 @@ describe("POST /v1/friends/links/resolve", () => {
     const blocked = await resolve(linus.cookie, token);
 
     expect(unknown.status).toBe(404);
-    expect(blocked.status).toBe(404);
-    expect(await blocked.json()).toEqual(await unknown.json());
+    await expectSameAnswer(blocked, unknown);
   });
 
   it("says you've blocked the owner, and does so even after they block you back", async () => {
@@ -279,8 +279,8 @@ describe("blocking", () => {
     const unknownLink = await askByLink(linus.cookie, UNKNOWN_TOKEN);
 
     expect([byName.status, byLink.status]).toEqual([404, 404]);
-    expect(await byName.json()).toEqual(await unknownName.json());
-    expect(await byLink.json()).toEqual(await unknownLink.json());
+    await expectSameAnswer(byName, unknownName);
+    await expectSameAnswer(byLink, unknownLink);
     expect(await db.select().from(friendships)).toEqual([]);
   });
 

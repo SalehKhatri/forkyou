@@ -42,6 +42,7 @@ pnpm --filter @forkyou/api db:seed             # demo users; prints an API key a
 pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from coding_sessions
 pnpm --filter @forkyou/api db:award-badges     # award the badges everyone's history earned
 pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
+node scripts/worktree.mjs feat/my-branch      # a worktree for a branch, beside the repo (docs/development.md)
 node .claude/skills/verify-ui/sweep.mjs --pages '/' --session-file <file>  # look at pages (docs/development.md)
 ```
 
@@ -71,6 +72,25 @@ Run a single test file: `pnpm --filter @forkyou/api exec vitest run test/ingest.
 - Errors: throw `AppError(status, code, message)`. Every non-2xx response uses the envelope
   `{ "error": { "code", "message" } }`. Never leak stack traces or SQL.
 - Time: use `c.var.deps.now()` in handlers, never `new Date()` directly, so tests can control the clock.
+- Never reveal whether an account exists, or why it can't be seen. An endpoint that takes a
+  username answers an unknown account, one with its profile off, one hidden by staff and one that
+  blocked the caller exactly alike: same status, body and headers. The only exceptions are what the
+  caller already knows: a request or friendship between them lets a profile-off account be reached
+  (never a staff-hidden one), and their own block on someone is theirs to see. Test it by comparing
+  the responses (`expectSameAnswer` in `test/helpers.ts`). ADR 0012 and ADR 0017 promise this in
+  public.
+- A read-then-write on a row two requests can change at once (accepting what someone else can
+  cancel, a counter, a pair) takes a lock first: an advisory lock, `select … for update`, or one
+  conditional `update … returning` whose result you check. Test the race by holding the other
+  side's transaction open (`untilSomeoneWaitsOnALock` in `test/helpers.ts`), not with a sleep.
+- Pass a list of ids with no fixed upper size (a user's friends, everyone flagged) as one array
+  parameter (`= any('{…}'::uuid[])`), not one parameter each (`inArray`): Postgres stops at 65,535
+  parameters, and the SQL would change with every list's length. `inArray` is fine for a list with
+  a small cap, like one upload's sessions.
+- A response that depends on who's asking is never stored in a shared cache, in the API or over
+  HTTP. A new endpoint that answers some callers differently from others (a friend's view of a
+  profile, a friends board) sends `Cache-Control: private, no-store`. Public, everyone-alike
+  answers may be cached.
 - Auth: `requireAuth("apiKey")` for editor endpoints, `requireAuth("session")` for web-only
   endpoints, both when either is fine. API keys must never be able to create API keys.
 - Staff: staff endpoints use `requireStaff(capability)` (`src/middleware/staff.ts`). Roles and

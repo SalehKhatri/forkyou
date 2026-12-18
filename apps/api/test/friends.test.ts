@@ -4,7 +4,7 @@ import {
   friendRequestResultSchema,
   friendsResponseSchema,
 } from "@forkyou/shared";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createDb } from "../src/db/client.js";
 import { friendships, users } from "../src/db/schema.js";
@@ -12,10 +12,12 @@ import {
   createUser,
   createUserWithKey,
   createUserWithSession,
+  expectSameAnswer,
   json,
   makeApp,
   NOW,
   setupTestDb,
+  untilSomeoneWaitsOnALock,
 } from "./helpers.js";
 
 const db = setupTestDb();
@@ -40,21 +42,6 @@ async function lists(cookie: Headers) {
     incoming: body.incoming.map((f) => f.username),
     outgoing: body.outgoing.map((f) => f.username),
   };
-}
-
-/**
- * Waits until some query in the test database is blocked on a lock, by asking Postgres rather than
- * guessing a delay. Gives up after 10 s, so a broken test fails instead of hanging.
- */
-async function untilSomeoneWaitsOnALock() {
-  const giveUpAt = Date.now() + 10_000;
-  while (Date.now() < giveUpAt) {
-    const [row] = await db.execute<{ n: number }>(sql`
-      select count(*)::int as n from pg_stat_activity
-      where datname = current_database() and wait_event_type = 'Lock'`);
-    if ((row?.n ?? 0) > 0) return;
-  }
-  throw new Error("nothing ever waited on a lock");
 }
 
 const at = (iso: string) => makeApp(db, { now: () => new Date(iso) });
@@ -324,14 +311,13 @@ describe("POST /v1/friends/requests", () => {
     const grace = await createUser(db, "grace");
     await db.update(users).set({ profilePublic: false }).where(eq(users.id, ken.id));
     await db.update(users).set({ leaderboardHiddenAt: NOW }).where(eq(users.id, grace.id));
-    const unknown = await (await ask(ada.cookie, "nobody")).json();
 
     const off = await ask(ada.cookie, "ken");
     const hidden = await ask(ada.cookie, "grace");
 
-    expect([off.status, hidden.status]).toEqual([404, 404]);
-    expect(await off.json()).toEqual(unknown);
-    expect(await hidden.json()).toEqual(unknown);
+    expect(off.status).toBe(404);
+    await expectSameAnswer(off, await ask(ada.cookie, "nobody"));
+    await expectSameAnswer(hidden, await ask(ada.cookie, "nobody"));
     expect(await db.select().from(friendships)).toEqual([]);
   });
 
@@ -379,7 +365,7 @@ describe("POST /v1/friends/requests", () => {
 
     const asking = ask(linus.cookie, "ada");
     try {
-      await untilSomeoneWaitsOnALock();
+      await untilSomeoneWaitsOnALock(db);
     } finally {
       // Always let the cancel finish, so a failure here can't leave a lock that stalls later tests.
       release();
@@ -516,12 +502,12 @@ describe("every friends endpoint", () => {
     const removeUnknown = await unfriend(ada.cookie, "nobody");
     const removeNothing = await unfriend(ada.cookie, "linus");
 
-    expect(acceptUnknown.status).toBe(404);
-    expect(await acceptNothing.json()).toEqual(await acceptUnknown.json());
-    expect(dropUnknown.status).toBe(404);
-    expect(await dropNothing.json()).toEqual(await dropUnknown.json());
-    expect(removeUnknown.status).toBe(404);
-    expect(await removeNothing.json()).toEqual(await removeUnknown.json());
+    expect([acceptUnknown.status, dropUnknown.status, removeUnknown.status]).toEqual([
+      404, 404, 404,
+    ]);
+    await expectSameAnswer(acceptNothing, acceptUnknown);
+    await expectSameAnswer(dropNothing, dropUnknown);
+    await expectSameAnswer(removeNothing, removeUnknown);
   });
 });
 
