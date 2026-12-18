@@ -4,6 +4,7 @@ import type {
   AuditPage,
   FriendLinkOwner,
   FriendStatus,
+  FriendsResponse,
   HiddenAccount,
   LeaderboardRange,
   LeaderboardResponse,
@@ -63,6 +64,12 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
   if (res.status === 404 || res.status === 400) return null;
   if (!res.ok) throw new Error(`public profile: ${res.status}`);
   return (await res.json()) as PublicProfile;
+}
+
+/** Your friends, requests, blocks and link (ADR 0017), or null if they didn't load. */
+export async function getFriends(): Promise<FriendsResponse | null> {
+  const res = await apiFetch("/v1/friends");
+  return res.ok ? ((await res.json()) as FriendsResponse) : null;
 }
 
 /** How you're connected to `username`, for their profile's button; null signed out or on error. */
