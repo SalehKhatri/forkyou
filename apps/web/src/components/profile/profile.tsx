@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type FriendsResponse,
   type LeaderboardEntry,
   type MeResponse,
   STATS_RANGES,
@@ -25,6 +26,7 @@ import { DayByDay } from "../charts/day-by-day";
 import { Streak } from "../charts/streak-track";
 import { WhenYouCode } from "../charts/when-you-code";
 import { Ember } from "../ember";
+import { FriendsDialog } from "../friends/friends-dialog";
 import { ShareDialog } from "../share/share-dialog";
 import { ShareNudge } from "../share/share-nudge";
 import {
@@ -61,6 +63,8 @@ type ProfileProps = {
   /** Your entry on this week's board, and the board, for "Your row on the board". */
   entry: LeaderboardEntry | null;
   board: LeaderboardEntry[];
+  /** Your friends and requests, for "3 friends" in the header; null if they didn't load. */
+  friends: FriendsResponse | null;
 };
 
 const tileLabel = "text-sm font-semibold";
@@ -74,7 +78,7 @@ const tileValue =
  * Your profile: who you are, then your stats for the chosen range. Stats are fetched in the
  * browser so days are bucketed in your own time zone, and each range is kept once loaded.
  */
-export function Profile({ me, rank, entry, board }: ProfileProps) {
+export function Profile({ me, rank, entry, board, friends }: ProfileProps) {
   const [range, setRange] = useState<StatsRange>("7d");
   const [loaded, setLoaded] = useState<Partial<Record<StatsRange, StatsResponse>>>({});
   const [error, setError] = useState<string | null>(null);
@@ -150,6 +154,7 @@ export function Profile({ me, rank, entry, board }: ProfileProps) {
             <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-[15px] text-muted">
               {rank && <span>#{rank.rank} this week</span>}
               <span>Coding since {formatDate(me.createdAt)}</span>
+              {friends && <FriendsDialog initial={friends} />}
             </p>
           </div>
         </div>

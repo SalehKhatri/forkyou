@@ -124,6 +124,8 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Board rows are always `BoardRow` (`src/components/board/`, goals in `src/lib/board.ts`); a list
   of them is `BoardList`, and the leaderboard's Everyone / Friends tabs are `LeaderboardView`
   (`TabList variant="led"` for tabs on an LED panel).
+- Lists of your friends, requests or blocks are `FriendGroups` (`src/components/friends/`), fed by
+  a parent that keeps the lists: your profile's `FriendsDialog` and Settings' `FriendsSettings`.
 
 ### Extensions (`extensions/*`)
 

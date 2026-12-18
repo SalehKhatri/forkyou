@@ -6,6 +6,7 @@ import { FriendsSettings } from "./friends-settings";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api.client", () => ({ api }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 afterEach(() => {
   cleanup();
@@ -16,109 +17,44 @@ const SINCE = "2026-12-01T12:00:00.000Z";
 const person = (username: string) => ({ username, avatarUrl: null, since: SINCE });
 const EMPTY: FriendsResponse = { friends: [], incoming: [], outgoing: [], blocked: [], link: null };
 
-const click = (name: string | RegExp, within_?: HTMLElement) =>
+const click = (name: string | RegExp) =>
   act(async () => {
-    fireEvent.click((within_ ? within(within_) : screen).getByRole("button", { name }));
+    fireEvent.click(screen.getByRole("button", { name }));
   });
 const group = (name: string) => screen.queryByRole("region", { name });
 
 describe("FriendsSettings", () => {
-  it("says how to start when there's nobody yet", () => {
+  it("offers a friend link, and points to your profile for requests and friends", () => {
     render(<FriendsSettings initial={EMPTY} />);
 
     expect(screen.getByRole("heading", { name: "Friends" })).toBeDefined();
-    expect(screen.getByText(/No friends yet/)).toBeDefined();
     expect(screen.getByRole("button", { name: "Make a friend link" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "your profile" }).getAttribute("href")).toBe(
+      "/dashboard",
+    );
   });
 
-  it("lists requests, friends and blocks in their own groups, linking only friends", () => {
+  it("lists the people you blocked, and leaves requests and friends to your profile", () => {
     render(
       <FriendsSettings
         initial={{
           ...EMPTY,
           incoming: [person("linus")],
-          outgoing: [person("ken")],
           friends: [person("ada")],
           blocked: [person("eve")],
         }}
       />,
     );
 
-    expect(within(group("Requests for you") as HTMLElement).getByText("linus")).toBeDefined();
-    expect(within(group("Requests you sent") as HTMLElement).getByText("ken")).toBeDefined();
     expect(within(group("Blocked") as HTMLElement).getByText("eve")).toBeDefined();
-    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/u/ada"]);
+    expect(screen.queryByText("linus")).toBeNull();
+    expect(screen.queryByText("ada")).toBeNull();
   });
 
-  it("accepts a request, moving them to your friends", async () => {
-    api.mockResolvedValueOnce(undefined);
-    render(<FriendsSettings initial={{ ...EMPTY, incoming: [person("linus")] }} />);
-
-    await click("Accept linus");
-
-    expect(api).toHaveBeenCalledWith("/v1/friends/requests/linus/accept", { method: "POST" });
-    expect(group("Requests for you")).toBeNull();
-    expect(within(group("Your friends") as HTMLElement).getByText("linus")).toBeDefined();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove linus" }));
-    expect(screen.getByRole("status").textContent).toBe("You and linus are friends.");
-  });
-
-  it("declines a request, and cancels one you sent", async () => {
-    api.mockResolvedValue(undefined);
-    render(
-      <FriendsSettings
-        initial={{ ...EMPTY, incoming: [person("linus")], outgoing: [person("ken")] }}
-      />,
-    );
-
-    await click("Decline linus");
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Friends" }));
-    await click("Cancel your request to ken");
-
-    expect(api.mock.calls).toEqual([
-      ["/v1/friends/requests/linus", { method: "DELETE" }],
-      ["/v1/friends/requests/ken", { method: "DELETE" }],
-    ]);
-    expect(screen.getByText(/No friends yet/)).toBeDefined();
-  });
-
-  it("asks before removing a friend, and removes them", async () => {
-    api.mockResolvedValueOnce(undefined);
+  it("says when you haven't blocked anyone", () => {
     render(<FriendsSettings initial={{ ...EMPTY, friends: [person("ada")] }} />);
 
-    await click("Remove ada");
-    expect(api).not.toHaveBeenCalled();
-    expect(screen.getByText(/They aren't told/).textContent).toBe(
-      "Remove ada? They aren't told. Block them too and they can't ask again.",
-    );
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep" }));
-    await click(/^Remove$/);
-
-    expect(api).toHaveBeenCalledWith("/v1/friends/ada", { method: "DELETE" });
-    expect(group("Your friends")).toBeNull();
-  });
-
-  it("blocks someone who asked, moving them to Blocked", async () => {
-    api.mockResolvedValueOnce({ blocked: true });
-    render(<FriendsSettings initial={{ ...EMPTY, incoming: [person("eve")] }} />);
-
-    await click("Block eve");
-
-    expect(api).toHaveBeenCalledWith("/v1/friends/blocks", {
-      method: "POST",
-      body: JSON.stringify({ username: "eve" }),
-    });
-    expect(within(group("Blocked") as HTMLElement).getByText("eve")).toBeDefined();
-  });
-
-  it("says so when a block didn't take", async () => {
-    api.mockResolvedValueOnce({ blocked: false });
-    render(<FriendsSettings initial={{ ...EMPTY, incoming: [person("eve")] }} />);
-
-    await click("Block eve");
-
-    expect(group("Blocked")).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("eve wasn't blocked");
+    expect(screen.getByText("You haven't blocked anyone.")).toBeDefined();
   });
 
   it("unblocks someone", async () => {
@@ -159,41 +95,6 @@ describe("FriendsSettings", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Make a new link" }));
   });
 
-  it("puts focus back on Remove when you keep a friend", async () => {
-    render(<FriendsSettings initial={{ ...EMPTY, friends: [person("ada")] }} />);
-
-    await click("Remove ada");
-    await click("Keep");
-
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove ada" }));
-  });
-
-  it("waits for one change before allowing another", async () => {
-    api.mockReturnValueOnce(new Promise(() => {}));
-    render(<FriendsSettings initial={{ ...EMPTY, incoming: [person("linus"), person("ken")] }} />);
-
-    await click("Accept linus");
-
-    expect(screen.getByRole("button", { name: "Decline linus" }).hasAttribute("disabled")).toBe(
-      true,
-    );
-    expect(screen.getByRole("button", { name: "Accept ken" }).hasAttribute("disabled")).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "Make a friend link" }).hasAttribute("disabled"),
-    ).toBe(true);
-  });
-
-  it("says when each request was made, and since when you've been friends", () => {
-    render(
-      <FriendsSettings
-        initial={{ ...EMPTY, incoming: [person("linus")], friends: [person("ada")] }}
-      />,
-    );
-
-    expect(screen.getByText("Asked 1 Dec 2026")).toBeDefined();
-    expect(screen.getByText("Friends since 1 Dec 2026")).toBeDefined();
-  });
-
   it("shows an existing link by date, with a new one or off as the choices", async () => {
     api.mockResolvedValueOnce(undefined);
     render(<FriendsSettings initial={{ ...EMPTY, link: { createdAt: SINCE } }} />);
@@ -203,15 +104,16 @@ describe("FriendsSettings", () => {
 
     expect(api).toHaveBeenCalledWith("/v1/me/friend-link", { method: "DELETE" });
     expect(screen.getByRole("button", { name: "Make a friend link" })).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Make a friend link" }));
   });
 
-  it("says why a change failed", async () => {
-    api.mockRejectedValueOnce(new Error("Friend request not found"));
-    render(<FriendsSettings initial={{ ...EMPTY, incoming: [person("linus")] }} />);
+  it("says why a link change failed", async () => {
+    api.mockRejectedValueOnce(new Error("Too many requests"));
+    render(<FriendsSettings initial={EMPTY} />);
 
-    await click("Accept linus");
+    await click("Make a friend link");
 
-    expect(screen.getByRole("alert").textContent).toBe("Friend request not found");
-    expect(within(group("Requests for you") as HTMLElement).getByText("linus")).toBeDefined();
+    expect(screen.getByRole("alert").textContent).toBe("Too many requests");
+    expect(screen.getByRole("button", { name: "Make a friend link" })).toBeDefined();
   });
 });

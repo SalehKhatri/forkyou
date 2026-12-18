@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { HiddenNotice } from "@/components/hidden-notice";
 import { Profile } from "@/components/profile/profile";
 import { ButtonLink, Notice } from "@/components/ui";
-import { getApiKeys, getLeaderboard, getMe } from "@/lib/api.server";
+import { getApiKeys, getFriends, getLeaderboard, getMe } from "@/lib/api.server";
 import { findRank } from "@/lib/profile";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -21,7 +21,12 @@ async function weekBoard(): Promise<LeaderboardEntry[]> {
 export default async function ProfilePage() {
   const me = await getMe();
   if (!me) redirect("/login");
-  const [keys, board] = await Promise.all([getApiKeys(), weekBoard()]);
+  const [keys, board, friends] = await Promise.all([
+    getApiKeys(),
+    weekBoard(),
+    // Without them the header just leaves out "3 friends"; the profile still works.
+    getFriends().catch(() => null),
+  ]);
   // Hidden accounts aren't on the board; keep them off it here too.
   const rank = me.leaderboardHidden ? null : findRank(board, me.username);
   const entry = rank ? (board.find((e) => e.username === me.username) ?? null) : null;
@@ -39,7 +44,7 @@ export default async function ProfilePage() {
           </span>
         </Notice>
       )}
-      <Profile me={me} rank={rank} entry={entry} board={board} />
+      <Profile me={me} rank={rank} entry={entry} board={board} friends={friends} />
     </div>
   );
 }
