@@ -92,8 +92,8 @@ this change. Most changes won't need it; say which way you decided.
 - **`perf-bench` agent:** needed when the change touches a query, ingestion, presence, stats or
   the leaderboard.
 
-If one is needed and hasn't run on the current state of the branch, run it now. Show the user each
-report in full, then what was done about every finding.
+If one is needed and hasn't run on the current state of the branch, run it now. Show the user its
+verdict, each finding with what was done about it, and the report file's path.
 
 ## 7. Nothing private
 
