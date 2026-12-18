@@ -78,7 +78,9 @@ sessions can't both pass the overlap check.
 2. GitHub redirects to `/api/auth/github/callback`. The API checks the state, exchanges the code,
    fetches the profile, and upserts the user by GitHub id.
 3. The API creates a session (random 256-bit token; only its SHA-256 is stored), sets it as an
-   `HttpOnly`, `SameSite=Lax` cookie (`__Host-fy_session` in production), and redirects to `/dashboard`.
+   `HttpOnly`, `SameSite=Lax` cookie (`__Host-fy_session` in production), and redirects to `/dashboard`,
+   or back to the friend link or profile you started from (`?next=`, ADR 0017). Only those two
+   shapes are accepted (`signInReturnSchema` in `packages/shared`), so it can't redirect elsewhere.
 4. Sessions last 30 days and slide: use in the second half extends them.
 
 ### Presence

@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const jar = vi.hoisted(() => ({ cookie: "" }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ cookies: async () => ({ toString: () => "" }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ toString: () => jar.cookie }) }));
 
 const { getPublicProfile } = await import("./api.server");
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  jar.cookie = "";
 });
 
 function stubFetch(status: number, body: unknown) {
@@ -24,6 +26,19 @@ describe("getPublicProfile", () => {
     await getPublicProfile("ada");
 
     expect(fetch).toHaveBeenCalledWith("http://localhost:4000/v1/users/ada", {
+      headers: {},
+      cache: "no-store",
+    });
+  });
+
+  it("sends the visitor's cookie, so a friend sees a switched-off profile (ADR 0017)", async () => {
+    jar.cookie = "fy_session=abc";
+    const fetch = stubFetch(200, { username: "ada" });
+
+    await getPublicProfile("ada");
+
+    expect(fetch).toHaveBeenCalledWith("http://localhost:4000/v1/users/ada", {
+      headers: { cookie: "fy_session=abc" },
       cache: "no-store",
     });
   });
@@ -42,6 +57,7 @@ describe("getPublicProfile", () => {
     await getPublicProfile("a/b?c");
 
     expect(fetch).toHaveBeenCalledWith("http://localhost:4000/v1/users/a%2Fb%3Fc", {
+      headers: {},
       cache: "no-store",
     });
   });

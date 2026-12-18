@@ -3,7 +3,11 @@ import type { MeResponse, PublicProfile } from "@forkyou/shared";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const server = vi.hoisted(() => ({ getPublicProfile: vi.fn(), getMe: vi.fn() }));
+const server = vi.hoisted(() => ({
+  getPublicProfile: vi.fn(),
+  getMe: vi.fn(),
+  getFriendStatus: vi.fn(),
+}));
 vi.mock("@/lib/api.server", () => server);
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -35,6 +39,7 @@ afterEach(() => {
   cleanup();
   server.getPublicProfile.mockReset();
   server.getMe.mockReset();
+  server.getFriendStatus.mockReset();
 });
 
 describe("/u/[username]", () => {
@@ -68,6 +73,40 @@ describe("/u/[username]", () => {
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ada");
     expect(screen.queryByText("This is your public profile")).toBeNull();
+  });
+
+  it("offers Add friend to a signed-out visitor, signing them in and back here", async () => {
+    server.getPublicProfile.mockResolvedValueOnce(ADA);
+    server.getMe.mockResolvedValueOnce(null);
+    server.getFriendStatus.mockResolvedValueOnce(null); // the API's 401, signed out
+
+    render(await PublicProfilePage(params("ada")));
+
+    expect(screen.getByRole("link", { name: "Add friend" }).getAttribute("href")).toBe(
+      "/api/auth/github?next=%2Fu%2Fada",
+    );
+  });
+
+  it("shows where you stand with them when you're signed in", async () => {
+    server.getPublicProfile.mockResolvedValueOnce(ADA);
+    server.getMe.mockResolvedValueOnce({ username: "linus" } as MeResponse);
+    server.getFriendStatus.mockResolvedValueOnce("incoming");
+
+    render(await PublicProfilePage(params("ada")));
+
+    expect(server.getFriendStatus).toHaveBeenCalledWith("ada");
+    expect(screen.getByRole("button", { name: "Accept ada" })).toBeDefined();
+  });
+
+  it("shows no friend button on your own profile", async () => {
+    server.getPublicProfile.mockResolvedValueOnce(ADA);
+    server.getMe.mockResolvedValueOnce({ username: "ada" } as MeResponse);
+    server.getFriendStatus.mockResolvedValueOnce("self");
+
+    render(await PublicProfilePage(params("ada")));
+
+    expect(screen.queryByRole("button", { name: /Add friend|Accept/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add friend" })).toBeNull();
   });
 
   it("tells you it's your own public profile, in any case, and where to turn it off", async () => {

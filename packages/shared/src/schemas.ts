@@ -212,6 +212,15 @@ export type PublicProfile = z.infer<typeof publicProfileSchema>;
 
 // ---------------------------------------------------------------- friends (ADR 0017)
 
+/**
+ * Where sign-in may send you back to (`/api/auth/github?next=…`): a friend link's page
+ * (`/f/<token>`) or a profile (`/u/<username>`), so following one signed out doesn't lose it. Only
+ * these exact shapes, never anything else, so `next` can't be used to send people to another site.
+ */
+export const signInReturnSchema = z
+  .string()
+  .regex(/^\/(?:f\/[A-Za-z0-9_-]{20,100}|u\/[A-Za-z0-9-]{1,39})$/);
+
 /** A friend link's token, as it appears in the link (`/f/<token>`). */
 const friendLinkToken = z.string().min(20).max(100);
 
