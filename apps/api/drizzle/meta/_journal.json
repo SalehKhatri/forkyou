@@ -78,6 +78,13 @@
       "when": 1797551009190,
       "tag": "0010_friend_blocks_and_links",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797560724436,
+      "tag": "0011_friend_accept_seen",
+      "breakpoints": true
     }
   ]
 }

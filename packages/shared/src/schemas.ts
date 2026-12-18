@@ -291,6 +291,35 @@ export const friendStatusSchema = z.object({
 });
 export type FriendStatus = z.infer<typeof friendStatusSchema>;
 
+/**
+ * The data of each event on `GET /v1/me/events` (Server-Sent Events, ADR 0017). The event's name
+ * is what happened (`friend_request`, `friend_accepted`); this says who.
+ */
+export const friendEventDataSchema = z.object({ username: z.string() });
+export type FriendEventData = z.infer<typeof friendEventDataSchema>;
+
+/**
+ * `GET /v1/friends/notifications`: what a returning tab missed. How many requests wait for you,
+ * and who accepted yours since you last saw it (`POST /v1/friends/notifications/seen` clears them).
+ */
+export const friendNotificationsSchema = z.object({
+  incoming: z.number().int().min(0),
+  accepted: z.array(z.object({ username: z.string(), avatarUrl: z.string().nullable() })),
+});
+export type FriendNotifications = z.infer<typeof friendNotificationsSchema>;
+
+/**
+ * `POST /v1/friends/notifications/seen`: the acceptances the web showed, by username. Only those
+ * are marked seen, so one that arrived after the tab last looked is never lost.
+ */
+export const friendNotificationsSeenSchema = z.object({
+  usernames: z
+    .array(z.string().regex(/^[A-Za-z0-9-]{1,39}$/, "Not a username"))
+    .min(1)
+    .max(500),
+});
+export type FriendNotificationsSeen = z.infer<typeof friendNotificationsSeenSchema>;
+
 export const meResponseSchema = z.object({
   id: z.uuid(),
   username: z.string(),

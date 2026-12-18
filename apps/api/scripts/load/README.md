@@ -13,8 +13,10 @@ comparison of `main` and a branch with the `perf-bench` agent (`.claude/agents/p
 - `run.ts` simulates editor extensions on the VS Code extension's schedule (presence every
   60 s, an upload every 3–5 minutes followed by a `/v1/me/today` request) plus leaderboard and
   online-list traffic, and, signed in as random users, friends boards and profiles. Half the
-  profile requests are a friend's, so a switched-off one takes the uncached friend's view. It
-  prints latency per endpoint.
+  profile requests are a friend's, so a switched-off one takes the uncached friend's view. It holds
+  live-event streams open all run (`EVENT_STREAMS`, like visible tabs) and sends friend requests
+  between random users so they get real events. It prints latency per endpoint, the streams' time
+  to `ready`, and how many friend events they received.
 
 **Never run either against a database with real data.** Use the throwaway stack below.
 
@@ -52,6 +54,8 @@ BASE_URL=http://localhost:4100 CLIENTS=800 DURATION_S=600 \
 | `ONLINE_RPS`      | `1`                     | Online-list requests per second                        |
 | `FRIENDS_RPS`     | `2`                     | Friends-board requests per second (random user, range) |
 | `PROFILE_RPS`     | `2`                     | Profile requests per second (half a friend's)          |
+| `EVENT_STREAMS`   | `500`                   | Live-event streams held open all run, one per user     |
+| `REQUEST_RPS`     | `0.5`                   | Friend requests per second, to send the streams events |
 | `BASE_URL`        | `http://localhost:4100` | API to test                                            |
 
 Watch resource use alongside with `docker stats forkyou-load-api-1 forkyou-load-postgres-1`.

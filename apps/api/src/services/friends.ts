@@ -2,17 +2,19 @@ import {
   FRIEND_REQUESTS_PER_DAY,
   type FriendBlockResult,
   type FriendLinkOwner,
+  type FriendNotifications,
   type FriendRequest,
   type FriendRequestResult,
   type FriendStatus,
   type FriendsResponse,
 } from "@forkyou/shared";
-import { and, asc, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client.js";
 import { friendBlocks, friendships, type User, users } from "../db/schema.js";
 import { usernameIs } from "../db/username.js";
 import { generateToken, sha256 } from "../lib/crypto.js";
 import { AppError, notFound } from "../lib/errors.js";
+import { notifyFriend } from "../lib/events.js";
 
 /**
  * Friends and friend requests (ADR 0017). A friendship is mutual: one person asks, the other
@@ -227,18 +229,25 @@ export async function sendFriendRequest(
         .returning({ a: friendships.userA });
       // The row is locked above, so this always accepts; the check only guards against a future
       // change to how the row is read.
-      if (accepted) return { status: "friends" };
+      if (accepted) {
+        await notifyFriend(tx, { to: other.id, type: "friend_accepted", username: me.username });
+        return { status: "friends" };
+      }
     }
 
     await countRequest(tx, me, now);
     await tx
       .insert(friendships)
       .values({ userA: a, userB: b, requestedBy: me.id, status: "pending", createdAt: now });
+    await notifyFriend(tx, { to: other.id, type: "friend_request", username: me.username });
     return { status: "pending" };
   });
 }
 
-/** Accepts the request `username` sent you; 404 if there isn't one waiting. */
+/**
+ * Accepts the request `username` sent you, and tells them live (ADR 0017); 404 if there isn't one
+ * waiting.
+ */
 export async function acceptFriendRequest(
   db: Db,
   me: User,
@@ -248,19 +257,23 @@ export async function acceptFriendRequest(
   const other = await findOther(db, me, username);
   if (!other) throw notFound("Friend request");
   const [a, b] = ordered(me.id, other.id);
-  const [accepted] = await db
-    .update(friendships)
-    .set({ status: "accepted", acceptedAt: now })
-    .where(
-      and(
-        eq(friendships.userA, a),
-        eq(friendships.userB, b),
-        eq(friendships.status, "pending"),
-        eq(friendships.requestedBy, other.id),
-      ),
-    )
-    .returning({ a: friendships.userA });
-  if (!accepted) throw notFound("Friend request");
+  // One transaction, so the event goes out only if the accept commits.
+  await db.transaction(async (tx) => {
+    const [accepted] = await tx
+      .update(friendships)
+      .set({ status: "accepted", acceptedAt: now })
+      .where(
+        and(
+          eq(friendships.userA, a),
+          eq(friendships.userB, b),
+          eq(friendships.status, "pending"),
+          eq(friendships.requestedBy, other.id),
+        ),
+      )
+      .returning({ a: friendships.userA });
+    if (!accepted) throw notFound("Friend request");
+    await notifyFriend(tx, { to: other.id, type: "friend_accepted", username: me.username });
+  });
 }
 
 /**
@@ -418,4 +431,66 @@ export async function friendStatus(db: Db, me: User, username: string): Promise<
   if (!row) return { status: "none" };
   if (row.status === "accepted") return { status: "friends" };
   return { status: row.requestedBy === me.id ? "outgoing" : "incoming" };
+}
+
+/**
+ * What a returning tab missed (ADR 0017): how many requests wait for `me`, and who accepted
+ * `me`'s requests since `me` last saw it, oldest first. Both read through the indexes on the
+ * pair (`user_a`, and `user_b`): `requested_by` alone has none.
+ */
+export async function friendNotifications(db: Db, me: User): Promise<FriendNotifications> {
+  const mine = or(eq(friendships.userA, me.id), eq(friendships.userB, me.id));
+  const [waiting] = await db
+    .select({ n: count() })
+    .from(friendships)
+    .where(
+      and(mine, eq(friendships.status, "pending"), sql`${friendships.requestedBy} <> ${me.id}`),
+    );
+  const otherId = sql<string>`case when ${friendships.userA} = ${me.id}
+    then ${friendships.userB} else ${friendships.userA} end`;
+  const accepted = await db
+    .select({ username: users.username, avatarUrl: users.avatarUrl })
+    .from(friendships)
+    .innerJoin(users, eq(users.id, otherId))
+    .where(
+      and(
+        mine,
+        eq(friendships.status, "accepted"),
+        eq(friendships.requestedBy, me.id),
+        isNull(friendships.acceptSeenAt),
+      ),
+    )
+    .orderBy(asc(friendships.acceptedAt), asc(users.username));
+  return { incoming: waiting?.n ?? 0, accepted };
+}
+
+/**
+ * Marks the acceptances of `me`'s requests by `usernames` as seen: the ones the web showed. Only
+ * those, so an acceptance that arrived after the tab last looked is still shown next time.
+ * Usernames match in any case; ones that aren't an unseen acceptance are ignored.
+ */
+export async function markAcceptancesSeen(
+  db: Db,
+  me: User,
+  usernames: readonly string[],
+  now: Date,
+): Promise<void> {
+  // One parameter however many names (AGENTS.md → API). Each name is quoted: Postgres reads a
+  // bare `null` in an array literal as SQL NULL, and "null" is a valid username. The schema's
+  // username pattern means a name never holds a quote or a backslash.
+  const names = `{${usernames.map((u) => `"${u.toLowerCase()}"`).join(",")}}`;
+  await db
+    .update(friendships)
+    .set({ acceptSeenAt: now })
+    .where(
+      and(
+        or(eq(friendships.userA, me.id), eq(friendships.userB, me.id)),
+        eq(friendships.status, "accepted"),
+        eq(friendships.requestedBy, me.id),
+        isNull(friendships.acceptSeenAt),
+        sql`(case when ${friendships.userA} = ${me.id} then ${friendships.userB}
+          else ${friendships.userA} end) in (
+          select ${users.id} from ${users} where lower(${users.username}) = any(${names}::text[]))`,
+      ),
+    );
 }
