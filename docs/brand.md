@@ -214,13 +214,20 @@ Friends (ADR 0017) are built from the same parts as the rest of the site:
   stay on one line: the primary button to ask, then a "Request sent" pill with Cancel, Accept and
   Decline when they asked you, a win-coloured "Friends" pill (becoming friends is a win), or
   "Unblock in Settings" if you blocked them. Signed out, it signs you in and brings you back.
+- **Your friends** are on your own profile ([ADR 0018](adr/0018-friends-on-your-profile.md)): "3 friends" in the header's muted line, with a
+  win-coloured count beside it when requests are waiting for you (`FriendsDialog`). It opens a
+  dialog with requests for you, requests you sent and your friends. Settings shows "You haven't
+  blocked anyone." rather than an empty space.
 - **Settings → Friends** (`FriendsSettings`) is one card, laid out like Your editor: your friend
-  link first, then each group (requests for you, requests you sent, your friends, blocked) as rows
-  with an avatar, a muted line saying when ("Asked 2 Dec 2026", "Friends since 3 Dec 2026") and the actions
-  on the right. Only friends link to a profile: anyone else's may be switched off. A new link is
-  shown once in the API key's amber callout, with Copy, since only its hash is kept. Removing a
-  friend asks inline first, across the row like revoking a key; nobody is ever told. After each
-  change, focus moves to the control that replaced the one you pressed.
+  link, then the people you blocked. A new link is shown once in the API key's amber callout, with
+  Copy, since only its hash is kept.
+- **Each group** (`FriendGroups`, in the dialog and in Settings) lists rows with an avatar, a muted
+  line saying when ("Asked 2 Dec 2026", "Friends since 3 Dec 2026") and the actions in one column
+  on the right, even when they wrap under the name. Remove is a quiet button in red text, since it's
+  on every friend's row.
+  Only friends link to a profile: anyone else's may be switched off. Removing a friend asks inline
+  first, across the row like revoking a key; nobody is ever told. After each change, focus moves to
+  the control that replaced the one you pressed, or to the list if the row left.
 - **A friend link** opens `/f/<token>`. When you may see the owner's profile (it's public, or
   you're already friends), it's a banner tinted with the accent (`bg-accent-soft`, so it reads as the invite, not one
   more white card) saying where you stand ("ada wants to race you.", from
@@ -392,7 +399,8 @@ a designer: you pick a card, a size and a style, and that's it.
 
 A dialog is for something that needs your full attention for a moment: confirming what can't be
 undone (name the thing in the button: "Revoke key"), or an editor like "Customise your row" (`Dialog`
-in `src/components/ui`, `size="lg"`). It sits on a dimmed page as a surface card with a title, an
+in `src/components/ui`, `size="lg"`), or a short list you manage from somewhere it's counted, like
+your friends from "3 friends" on your profile. It sits on a dimmed page as a surface card with a title, an
 optional line under it and a close button. Focus stays inside while it's open, Escape closes it,
 and focus goes back to what opened it (the Radix Dialog primitive).
 

@@ -1,6 +1,7 @@
 # 0017: Friends
 
-**Status:** accepted · **Date:** 2026-12-17 · Builds on [ADR 0012](0012-public-profiles.md) and
+**Status:** accepted, partly superseded by [ADR 0018](0018-friends-on-your-profile.md) ·
+**Date:** 2026-12-17 · Builds on [ADR 0012](0012-public-profiles.md) and
 [ADR 0007](0007-leaderboard-moderation.md)
 
 ## Context

@@ -73,7 +73,7 @@ afterEach(cleanup);
 
 describe("Profile badges", () => {
   it("shows every badge, with progress and the one closest to next", async () => {
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
 
     const shelf = await screen.findByRole("list", { name: "Your badges" });
     expect(within(shelf).getAllByRole("listitem")).toHaveLength(20);
@@ -86,7 +86,7 @@ describe("Profile badges", () => {
   });
 
   it("celebrates a new badge once, and marks it seen", async () => {
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
 
     expect(await screen.findByText("You earned Seedling!")).toBeDefined();
     expect(api).toHaveBeenCalledWith("/v1/me/badges/seen", {
@@ -110,7 +110,7 @@ describe("Profile badges", () => {
             : stats("7d", H),
       ),
     );
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
 
     expect(await screen.findByText("Kindling, and 2 days in a row.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Share it" })).toBeDefined();
@@ -122,7 +122,7 @@ describe("Profile badges", () => {
         ? Promise.reject(new Error("The API is unreachable."))
         : Promise.resolve(stats("7d", H)),
     );
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
 
     expect(
       await screen.findByText("Your badges didn't load: The API is unreachable."),
@@ -133,7 +133,7 @@ describe("Profile badges", () => {
 
 describe("Profile", () => {
   it("shows who you are straight away, and your stats once loaded", async () => {
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "ada" })).toBeDefined();
     expect(screen.getByText("#12 this week")).toBeDefined();
@@ -149,7 +149,7 @@ describe("Profile", () => {
   });
 
   it("asks for the stats in the browser's time zone", async () => {
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
     await screen.findByText("Coded on all 2 days.");
 
     const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -157,7 +157,7 @@ describe("Profile", () => {
   });
 
   it("loads another range from the tabs, and keeps the ones it has", async () => {
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
     await screen.findByText("Coded on all 2 days.");
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "30 days" }), { button: 0 });
@@ -172,8 +172,25 @@ describe("Profile", () => {
     expect(statsCalls).toHaveLength(2);
   });
 
+  it("counts your friends in the header, and leaves them out if they didn't load", () => {
+    const friends = {
+      friends: [{ username: "ken", avatarUrl: null, since: "2026-12-01T12:00:00.000Z" }],
+      incoming: [],
+      outgoing: [],
+      blocked: [],
+      link: null,
+    };
+    const { rerender } = render(
+      <Profile me={ME} rank={RANK} entry={null} board={[]} friends={friends} />,
+    );
+    expect(screen.getByRole("button", { name: "1 friend" })).toBeDefined();
+
+    rerender(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+    expect(screen.queryByRole("button", { name: /friend/ })).toBeNull();
+  });
+
   it("says when you're not on the board", async () => {
-    render(<Profile me={ME} rank={null} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={null} entry={null} board={[]} friends={null} />);
 
     expect(await screen.findByText("Not in the top 100 yet.")).toBeDefined();
     expect(screen.queryByText(/^#\d+ this week$/)).toBeNull();
@@ -181,7 +198,7 @@ describe("Profile", () => {
 
   it("says when the stats didn't load", async () => {
     api.mockRejectedValue(new Error("The API is unreachable."));
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} />);
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
 
     expect(
       await screen.findByText("Your stats didn't load: The API is unreachable."),
