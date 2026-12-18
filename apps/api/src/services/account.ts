@@ -6,7 +6,7 @@ import { listFriends } from "./friends.js";
 
 /**
  * Deletes a user and everything stored for them: login sessions, API keys, coding sessions, their
- * daily_stats rollup, badges and friendships, all through `on delete cascade`. Takes the user's ingestion lock so a
+ * daily_stats rollup, badges, friendships and blocks, all through `on delete cascade`. Takes the user's ingestion lock so a
  * batch that's being stored finishes first instead of failing halfway.
  */
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
@@ -27,8 +27,8 @@ export async function saveTimeZone(db: Db, user: User, timeZone: string): Promis
 
 /**
  * Everything ForkYou stores about a user, for them to download, including the moderation reason
- * even if it isn't shown on their dashboard (ADR 0008), and their friends and friend requests
- * (ADR 0017). Leaves out secrets: API key and session token hashes.
+ * even if it isn't shown on their dashboard (ADR 0008), and their friends, friend requests and
+ * blocks (ADR 0017). Leaves out secrets: API key and session token hashes.
  */
 export async function exportAccount(
   db: Db,
@@ -73,6 +73,7 @@ export async function exportAccount(
       presenceLanguage: user.presenceLanguage,
       presenceEditor: user.presenceEditor,
       timeZone: user.timeZone,
+      friendLinkCreatedAt: iso(user.friendLinkCreatedAt),
     },
     badges: badges.map((b) => ({
       badge: b.badge,
@@ -115,5 +116,6 @@ export async function exportAccount(
         since: f.since,
       })),
     ],
+    blocked: friends.blocked.map((b) => ({ username: b.username, since: b.since })),
   };
 }

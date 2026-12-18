@@ -32,12 +32,14 @@ Every non-2xx response has this shape:
 | ------ | ----------------------- | -------------------------------------------------------- |
 | 400    | `invalid_request`       | Body or query failed validation. `message` says where.   |
 | 400    | `confirmation_mismatch` | `DELETE /v1/me`: the typed username didn't match         |
-| 400    | `cannot_friend_self`    | A friend request to yourself                             |
+| 400    | `cannot_friend_self`    | A friend request to yourself, or with your own link      |
+| 400    | `cannot_block_self`     | Blocking yourself                                        |
 | 401    | `unauthorized`          | Missing, unknown or revoked credentials                  |
 | 403    | `forbidden`             | Staff endpoint, and your role doesn't allow it           |
 | 403    | `outranked`             | Staff action on yourself or on equal or higher staff     |
 | 404    | `not_found`             | Unknown route or resource (including another user's key) |
 | 409    | `already_friends`       | A friend request to someone who's already your friend    |
+| 409    | `blocked`               | A friend request to someone you've blocked               |
 | 410    | `extension_outdated`    | A ForkYou 1.x endpoint. The client must update.          |
 | 413    | `payload_too_large`     | Body too large (sessions: 512 KB)                        |
 | 429    | `friend_request_limit`  | Today's friend requests are used up (see Limits)         |
@@ -400,16 +402,20 @@ Everything ForkYou stores about you, as a JSON file download
   "sessions": [
     { "id": "…", "startedAt": "…", "durationSeconds": 420, "language": "rust", "…": "…" }
   ],
-  "friends": [{ "username": "linus", "status": "friends", "since": "…" }]
+  "friends": [{ "username": "linus", "status": "friends", "since": "…" }],
+  "blocked": [{ "username": "ken", "since": "…" }]
 }
 ```
 
 `user` is the `/v1/me` response plus `githubId`, the rest of the latest presence and the time zone
-saved for badges and the public streak (`null` until a stats request sent one). `badges` lists every
+saved for badges and the public streak (`null` until a stats request sent one), and
+`friendLinkCreatedAt`, when you made your friend link (`null` without one; treat a missing value as
+`null`). `badges` lists every
 tier you've earned, oldest first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
 shown on the dashboard (ADR 0008). `friends` lists your friends and the requests on either side
-(`friends`, `incoming`, `outgoing`) with when ([ADR 0017](adr/0017-friends.md)); it was added
-later, so treat a missing value as `[]`. Never included: API key and login token hashes. Shape:
+(`friends`, `incoming`, `outgoing`) with when, and `blocked` the people you've blocked
+([ADR 0017](adr/0017-friends.md)). Both were added later, so treat a missing value as `[]`. Your
+friend link's token isn't included: only its hash is kept. Never included: API key and login token hashes. Shape:
 `accountExportSchema` in `packages/shared`.
 
 ### Friends (cookie)
@@ -417,18 +423,40 @@ later, so treat a missing value as `[]`. Never included: API key and login token
 Friendships are mutual: one person asks, the other accepts ([ADR 0017](adr/0017-friends.md)).
 Editors have no business here, so API keys get `401`. Usernames match in any case.
 
-| Endpoint                                     | Body / response                                                                                                                                             |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/friends`                            | `{ friends, incoming, outgoing }`, each `[{ username, avatarUrl, since }]`, newest first. `since` is when you became friends, or when the request was sent. |
-| `POST /v1/friends/requests`                  | `{ username }` → `201 { "status": "pending" }`, or `200 { "status": "friends" }` if they had already asked you, which accepts theirs.                       |
-| `POST /v1/friends/requests/:username/accept` | `204`, or `404` if they haven't asked you                                                                                                                   |
-| `DELETE /v1/friends/requests/:username`      | Declines their request or cancels yours: `204`, or `404` if no request waits between you. Nobody is told.                                                   |
-| `DELETE /v1/friends/:username`               | Ends the friendship, from either side: `204`, or `404` if you aren't friends. Nobody is told.                                                               |
+| Endpoint                                     | Body / response                                                                                                                                                                                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends`                            | `{ friends, incoming, outgoing, blocked, link }`. The lists are `[{ username, avatarUrl, since }]`, newest first; `since` is when you became friends, the request was sent, or you blocked them. `link` is `{ createdAt }` while your friend link is on, else `null`. |
+| `POST /v1/friends/requests`                  | `{ username }` or `{ token }` (from a friend link) → `201 { "status": "pending" }`, or `200 { "status": "friends" }` if they had already asked you, which accepts theirs.                                                                                             |
+| `POST /v1/friends/requests/:username/accept` | `204`, or `404` if they haven't asked you                                                                                                                                                                                                                             |
+| `DELETE /v1/friends/requests/:username`      | Declines their request or cancels yours: `204`, or `404` if no request waits between you. Nobody is told.                                                                                                                                                             |
+| `DELETE /v1/friends/:username`               | Ends the friendship, from either side: `204`, or `404` if you aren't friends. Nobody is told.                                                                                                                                                                         |
+| `POST /v1/me/friend-link`                    | Makes your friend link, replacing the old one, which stops working: `201 { "token": "…" }`. **Shown once**; only its SHA-256 is stored.                                                                                                                               |
+| `DELETE /v1/me/friend-link`                  | Turns your friend link off: `204`, also when there's none                                                                                                                                                                                                             |
+| `POST /v1/friends/links/resolve`             | `{ token }` → `{ username, avatarUrl, status }`: whose link it is, with `status` `none`, `outgoing`, `incoming`, `friends`, `self` or `blocked` (you blocked them). `404` for an unknown link.                                                                        |
+| `POST /v1/friends/blocks`                    | `{ username }` → `200 { "blocked": true }` once they're blocked: any friendship or request between you ends and they can't ask again. They aren't told. `false` when nothing was stored (see below).                                                                  |
+| `DELETE /v1/friends/blocks/:username`        | Unblocks: `204`. Nothing comes back; you'd both have to ask again.                                                                                                                                                                                                    |
 
 Asking again while your request waits changes nothing and isn't counted. A request is refused with
 `404` for an unknown account, `400 cannot_friend_self`, `409 already_friends`, and
 `429 friend_request_limit` once you've sent 20 that UTC day; cancelled requests still count, and
-accepting someone by asking them back doesn't.
+accepting someone by asking them back doesn't. It's also refused with `409 blocked` when you've
+blocked them: unblock them first.
+
+**Friend links** are how someone you don't share a board with finds you. The web shows a link as
+`/f/<token>`; the token travels to the API only in request bodies. A request with a link's
+`token` reaches its owner even when their profile is off or hidden, since sharing the link is
+their consent, and it counts against the daily limit like a request by name. `400
+cannot_friend_self` for your own link.
+
+**Blocks** answer like nothing is there. A blocked person asking you, by name or by link, gets the
+same `404` as an unknown name or link, and resolving your link answers `404` too. Your own block is
+always checked first, so someone blocking you back never changes what you see. A block is stored
+only on someone you can already see: a public profile, or anyone with a request or friendship with
+you, or someone you've blocked already. For an unknown name, or a profile that's off or hidden with
+nothing between you, blocking stores nothing and answers `{ "blocked": false }`, the same for both,
+so neither the answer nor your blocked list can be used to find accounts. Block from a request or a
+friend's row, while something is between you, and it always takes.
+`400 cannot_block_self` for yourself.
 
 These endpoints never say whether a username exists. An account whose public profile is off, or
 that staff have hidden, answers a request by name with the same `404` as an unknown one, as its

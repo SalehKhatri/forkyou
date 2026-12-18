@@ -202,9 +202,45 @@ export type PublicProfile = z.infer<typeof publicProfileSchema>;
 
 // ---------------------------------------------------------------- friends (ADR 0017)
 
-/** `POST /v1/friends/requests`: ask someone to be your friend, by their username. */
-export const friendRequestSchema = z.object({ username: z.string().trim().min(1).max(39) });
+/** A friend link's token, as it appears in the link (`/f/<token>`). */
+const friendLinkToken = z.string().min(20).max(100);
+
+/**
+ * `POST /v1/friends/requests`: ask someone to be your friend, by their username or with the token
+ * from their friend link (ADR 0017). A link reaches its owner even when their profile is off.
+ */
+export const friendRequestSchema = z.union([
+  z.object({ username: z.string().trim().min(1).max(39) }),
+  z.object({ token: friendLinkToken }),
+]);
 export type FriendRequest = z.infer<typeof friendRequestSchema>;
+
+/** `POST /v1/me/friend-link`: your new friend link's token. Shown once; only its hash is kept. */
+export const friendLinkCreatedSchema = z.object({ token: z.string() });
+export type FriendLinkCreated = z.infer<typeof friendLinkCreatedSchema>;
+
+/** `POST /v1/friends/links/resolve`: whose link this is, for the page a friend link opens. */
+export const friendLinkResolveSchema = z.object({ token: friendLinkToken });
+export type FriendLinkResolve = z.infer<typeof friendLinkResolveSchema>;
+
+export const friendLinkOwnerSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+  /** How you're connected already: `self` when it's your own link, `blocked` if you blocked them. */
+  status: z.enum(["none", "outgoing", "incoming", "friends", "self", "blocked"]),
+});
+export type FriendLinkOwner = z.infer<typeof friendLinkOwnerSchema>;
+
+/** `POST /v1/friends/blocks`: block someone, by username. */
+export const friendBlockSchema = z.object({ username: z.string().trim().min(1).max(39) });
+export type FriendBlock = z.infer<typeof friendBlockSchema>;
+
+/**
+ * `POST /v1/friends/blocks`: whether they're blocked now. `false` for an unknown name and for
+ * someone whose profile is off or hidden with nothing between you, alike, so it reveals nothing.
+ */
+export const friendBlockResultSchema = z.object({ blocked: z.boolean() });
+export type FriendBlockResult = z.infer<typeof friendBlockResultSchema>;
 
 /** Someone in your friends list, or on either end of a request. */
 const friendPersonSchema = z.object({
@@ -221,6 +257,10 @@ export const friendsResponseSchema = z.object({
   incoming: z.array(friendPersonSchema),
   /** Requests you sent that haven't been answered. */
   outgoing: z.array(friendPersonSchema),
+  /** People you've blocked; `since` is when. Defaults for servers that predate blocks. */
+  blocked: z.array(friendPersonSchema).default([]),
+  /** Your friend link, if it's on: only when you made it, since the link itself is shown once. */
+  link: z.object({ createdAt: z.iso.datetime() }).nullable().default(null),
 });
 export type FriendsResponse = z.infer<typeof friendsResponseSchema>;
 
@@ -385,6 +425,11 @@ export const accountExportSchema = z.object({
     presenceEditor: z.string().nullable(),
     /** The time zone saved from your latest stats request (ADR 0014), or null until then. */
     timeZone: z.string().nullable(),
+    /**
+     * When you made your friend link (ADR 0017), or null; never the link, of which only a hash is
+     * kept. Defaults so exports from servers that predate it still parse.
+     */
+    friendLinkCreatedAt: z.iso.datetime().nullable().default(null),
   }),
   /** Every badge tier you've earned, oldest first (ADR 0014). */
   badges: z.array(
@@ -410,6 +455,8 @@ export const accountExportSchema = z.object({
       }),
     )
     .default([]),
+  /** The people you've blocked, and when (ADR 0017). Defaults to empty, like `friends`. */
+  blocked: z.array(z.object({ username: z.string(), since: z.iso.datetime() })).default([]),
 });
 export type AccountExport = z.infer<typeof accountExportSchema>;
 
