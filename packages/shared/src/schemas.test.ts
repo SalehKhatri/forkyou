@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { LIMITS } from "./constants.js";
 import {
+  leaderboardEntrySchema,
   meResponseSchema,
   presenceInputSchema,
   sessionBatchSchema,
   sessionInputSchema,
+  signInReturnSchema,
   staffUserSearchSchema,
   statsResponseSchema,
 } from "./schemas.js";
@@ -131,5 +133,45 @@ describe("staffUserSearchSchema", () => {
     expect(staffUserSearchSchema.safeParse({ limit: "0" }).success).toBe(false);
     expect(staffUserSearchSchema.safeParse({ limit: "51" }).success).toBe(false);
     expect(staffUserSearchSchema.safeParse({ q: "x".repeat(40) }).success).toBe(false);
+  });
+});
+
+describe("leaderboardEntrySchema: previousRank (ADR 0016)", () => {
+  const entry = {
+    rank: 3,
+    username: "ada",
+    avatarUrl: null,
+    totalSeconds: 3600,
+    topLanguage: null,
+    online: false,
+  };
+
+  it("keeps a number and null apart, and leaves a missing one missing", () => {
+    expect(leaderboardEntrySchema.parse({ ...entry, previousRank: 140 }).previousRank).toBe(140);
+    expect(leaderboardEntrySchema.parse({ ...entry, previousRank: null }).previousRank).toBeNull();
+    expect("previousRank" in leaderboardEntrySchema.parse(entry)).toBe(false);
+  });
+
+  it("rejects a rank below 1", () => {
+    expect(leaderboardEntrySchema.safeParse({ ...entry, previousRank: 0 }).success).toBe(false);
+  });
+});
+
+describe("signInReturnSchema", () => {
+  const ok = (next: string) => signInReturnSchema.safeParse(next).success;
+
+  it("allows a friend link's page and a profile", () => {
+    expect(ok(`/f/${"a".repeat(43)}`)).toBe(true);
+    expect(ok("/u/ada")).toBe(true);
+  });
+
+  it("refuses anything that could leave the site or reach another page", () => {
+    expect(ok("//example.com")).toBe(false);
+    expect(ok("https://example.com/u/ada")).toBe(false);
+    expect(ok("/\\example.com")).toBe(false);
+    expect(ok("/u/ada/../../admin")).toBe(false);
+    expect(ok("/u/ada?x=1")).toBe(false);
+    expect(ok("/dashboard")).toBe(false);
+    expect(ok("/f/short")).toBe(false);
   });
 });

@@ -48,6 +48,7 @@ export default async function LeaderboardPage({
             entries={board.entries}
             you={me && !me.leaderboardHidden ? me.username : undefined}
             label={`Leaderboard, ${WINDOW_LABEL[range].toLowerCase()}`}
+            range={range}
             controls={
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 id="board" className="font-pixel text-xl glow-accent">

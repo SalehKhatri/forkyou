@@ -39,7 +39,7 @@ Students and working developers are both the audience: approachable, never child
 | `accent`                   | `#0e7490`            | `#22d3ee`            | **You and your time**: links, primary buttons, your row, the clock                |
 | `accent-hover`             | `#155e75`            | `#67e8f9`            | Primary buttons under the pointer                                                 |
 | `field`                    | `#7a8590`            | `#5b6b78`            | Borders of inputs, selects and switches: 3:1 against the page, as inputs need     |
-| `win`                      | `#fbbf24`            | `#fbbf24`            | **Wins**: streaks, personal bests, medals. Always a fill with `win-fg` text on it |
+| `win`                      | `#fbbf24`            | `#fbbf24`            | **Wins**: streaks, bests, medals, friends. Always a fill with `win-fg` text on it |
 | `win-text`                 | `#b45309`            | `#fbbf24`            | Amber as text, where it has to be                                                 |
 | `led`                      | `#070a0d`            | `#070a0d`            | Scoreboard panels (`led-matrix`), dark in both themes                             |
 | `led-off`, `led-raised`    | `#151d24`, `#0d1318` | `#151d24`, `#0d1318` | On LED panels: unlit lights and heatmap cells; tiles raised off the panel         |
@@ -104,6 +104,24 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   `<>` icon. Use `LanguageLogo` and `LanguageLogos` from `@/components/ui`; the names and logos
   live in `apps/web/src/lib/languages.ts`.
 
+## Pages
+
+What the page designs settled, for anything new:
+
+- **Specific, not generic.** If a section would look the same on any other product's site (a row
+  of three look-alike icon cards, plain text cards, an eyebrow, heading and three cards in every
+  section), it isn't ForkYou yet. Use the playful layer (stickers, LED panels, Ember) where it
+  earns its place, and a plain, dense form (a real table) for facts. Don't overdo it either.
+- **Show, don't explain.** A preview shows the result itself, live: the chip with its dot and
+  language logo, changing as the switches change, not a sentence describing what would happen.
+- **Say each thing once.** A section doesn't repeat what the one next to it already shows.
+- **Nothing is "soon".** ForkYou launches when every feature is built, so pages show features as
+  they'll be, never a "coming soon" placeholder.
+- **Inspired, never copied.** Take principles from other products, never their fonts, motifs or
+  exact motion.
+- **Made for every width.** Phones get a layout designed for them, not a shrunken desktop. Tap
+  targets are at least 44 px; names and numbers keep their room at every width.
+
 ## The board
 
 - **One list, no podium.** Every rank is a row, so the top three still show their row style and
@@ -118,17 +136,87 @@ figures there use Bricolage with tabular numerals. Columns of times (the board, 
   Ember.
 - **The whole top 100, as one list.** No paging or loading on scroll: the API sends all 100 at once,
   so the list stays findable with the browser's search and its length is clear to screen readers.
-  The column headers stay in view while you scroll. Rows link to public profiles once they exist
-  (#94, ADR 0012); until then they're plain rows.
+  The column headers stay in view while you scroll.
+- **A row is one link, to the person's public profile** ([ADR 0012](adr/0012-public-profiles.md)),
+  when the board says they have one (`hasProfile`). The name is the link, and its `::after` covers
+  the whole row, so a click anywhere opens `/u/<username>`, the focus ring goes round the row, and
+  nothing in the row is a second control. The pinned badges sit above it so their names still show
+  on hover; that small spot isn't clickable. A plain row lights up on hover like an LED tile
+  (`led-off` with a `led-line` border); a styled one keeps its colours. Copies of a row (the
+  previews in Settings and on the profile, the rows on someone's own profile) never link.
 
 - **Columns follow the board's own width**, not the window's (container queries): from 288 px a
   row shows the avatar, from 448 px its pinned badges and its top language's logo, and from 672 px
   the language's name too, so a row in a narrow card never squeezes out the name. The time never
   wraps: its column fits a month's "123h 45m", and its LED digits grow with the row.
+- **Movement sits after the name**, with the online dot, Ember's flame and Night's moon, never in
+  the rank column ([ADR 0016](adr/0016-rank-history.md)): an amber arrow and the places going up
+  ("▲2"), a muted one going down ("▼1", never red: dropping a place isn't failing), an amber
+  "NEW" for someone with no time back then, and nothing when unchanged. All three are the pixel
+  font at its 14 px floor, so they read as one mark; the arrow is the one on the landing hero's
+  "You passed linus" sticker, and a styled row draws the mark in its own rank colour. On a board
+  under 512 px the name needs the room, so it drops to the line under the name, beside the title. Screen readers hear "Up 2 places since yesterday".
+  The 24-hour board compares with an hour ago, the others with yesterday. ADR 0016 sketched it
+  "next to the rank" and amber on every row; in design review, marks under the rank or medal
+  cluttered the rank column and amber vanished on the Gold row, so it moved here and styled rows
+  use their own colour. ADR 0016 left the exact drawing to this file.
+- **Passing someone is named only on the board**, once: your spot says "Up 1 place since
+  yesterday." and Ember, right beside it, leads with "You passed demo. You're #2 this week." The
+  profile's tile says only "Up 1 place since yesterday."
 
 The board is `Board` and `BoardRow` in `apps/web/src/components/board/`; the goals and Ember's lines
 are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up people in
-`src/lib/sample-board.ts`, four of them in row styles.
+`src/lib/sample-board.ts`, four of them in row styles and a few with movement (up, down, new, and
+"you" passing ken).
+
+### Someone's profile
+
+`/u/<username>` is built from your own profile's parts, showing only what ADR 0012 makes public,
+and says each thing once. The header has their name, top language (board rows under 448 px hide
+it) and whether they're coding now, with Ember; the rank is on the board panel right under it.
+
+Then their row on each board they're in the top 100 of, on a full-width LED panel, so the rows keep
+their avatars and names on a phone. Each board's name links to that board. The rows show no top
+language: the header names the week's, the API sends only that one, and on the other boards it
+could differ, so a row would disagree with its board. There are no tiles: they only repeated the board. Then the
+streak, then the badges they've earned, never progress.
+
+Ember talks about them in the third person, from the response's numbers: a place in the top 3
+first, then coding now, then their week. A place further down, and the streak, she leaves to the
+panel and the card that show them. That card shows the number and that many flames, on a track to
+the next ten, so a short streak doesn't look like it fell short. There's no start date, record,
+"Today" or flickering last flame: which days someone coded stays theirs. A streak of 0 is muted, not
+amber. If it's your own page, a notice says everyone sees it like this and links to the switch. It's
+`PublicProfile` in `apps/web/src/components/profile/`, its words in `src/lib/public-profile.ts`.
+
+In Settings → Privacy, the "Public profile" switch shows its result in the preview: the address to
+share (this site's host and `/u/<username>`; on a narrow screen the host gives way, never the name)
+as a live link marked "Public"; marked "Friends only" while it's off, since friends still see it
+(ADR 0017); or struck through with "404 not found" while staff hide the account, which hides it
+from friends too.
+
+### Friends
+
+Friends (ADR 0017) are built from the same parts as the rest of the site:
+
+- **Add friend** sits under the name on someone's profile (`FriendButton` in
+  `src/components/friends/`), on its own full-width row below the avatar on phones so its buttons
+  stay on one line: the primary button to ask, then a "Request sent" pill with Cancel, Accept and
+  Decline when they asked you, a win-coloured "Friends" pill (becoming friends is a win), or
+  "Unblock in Settings" if you blocked them. Signed out, it signs you in and brings you back.
+- **Settings → Friends** (`FriendsSettings`) is one card, laid out like Your editor: your friend
+  link first, then each group (requests for you, requests you sent, your friends, blocked) as rows
+  with an avatar, a muted line saying when ("Asked 2 Dec 2026", "Friends since 3 Dec 2026") and the actions
+  on the right. Only friends link to a profile: anyone else's may be switched off. A new link is
+  shown once in the API key's amber callout, with Copy, since only its hash is kept. Removing a
+  friend asks inline first, across the row like revoking a key; nobody is ever told. After each
+  change, focus moves to the control that replaced the one you pressed.
+- **A friend link** opens `/f/<token>`: one centred card with their avatar, name and Add friend,
+  then Ember saying where you stand ("eve wants to race you.", from `friendLinkLine` in
+  `src/lib/friends.ts`), so the owner leads. Add friend goes through the link, so it reaches them
+  even when their profile is off. Signed out, the card says someone wants to race you and Ember
+  offers to tell you who, with the same "Continue with GitHub" button as `/login`
+  (`GitHubSignIn`); you come back after signing in.
 
 ## Charts
 
@@ -353,7 +441,8 @@ when you earn it. Buttons lift a pixel on hover and press on click; linked cards
 grow a little under the pointer. Keep it under a second, never fade content in on scroll, and turn it
 all off under `prefers-reduced-motion`. The exceptions are slow ambient loops (Ember breathing, the
 live ticker, floating hero stickers, today's flickering streak flame, the gentle pulse of a loading
-`Skeleton`); they stop under reduced motion too.
+`Skeleton`); they stop under reduced motion too. Animate `transform`, `opacity` and colour, never
+width, height or margin, which make the page jump.
 
 The landing hero's stickers are spread over its free space, on both sides, in one fixed
 arrangement that everyone sees, at different sizes, never straight and leaning the other way from

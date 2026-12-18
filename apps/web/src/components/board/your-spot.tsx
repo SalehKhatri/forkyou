@@ -1,5 +1,12 @@
 import type { LeaderboardEntry, LeaderboardRange } from "@forkyou/shared";
-import { behindNote, findSpot, offBoardNote, SPOT_HEADING, spotLines } from "@/lib/board";
+import {
+  behindNote,
+  findSpot,
+  movementText,
+  offBoardNote,
+  SPOT_HEADING,
+  spotLines,
+} from "@/lib/board";
 import { cx } from "@/lib/cx";
 import { formatDuration } from "@/lib/format";
 import { Ember } from "../ember";
@@ -63,6 +70,17 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
               {formatDuration(spot.seconds)}
             </span>
           </p>
+          {spot.movement && (
+            <p
+              className={cx(
+                "m-0 text-sm font-semibold text-balance",
+                spot.movement.kind === "down" ? "text-muted" : "text-win-text",
+              )}
+            >
+              {/* Who you passed is Ember's first line, right beside this, so it isn't said twice. */}
+              {movementText(spot.movement, range)}.
+            </p>
+          )}
           <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <a
               href="#me"
@@ -119,7 +137,7 @@ export function YourSpot({ entries, range, me }: YourSpotProps) {
       <Ember
         size={84}
         label="Ask Ember about your rank"
-        lines={spotLines(spot)}
+        lines={spotLines(spot, range)}
         className="md:col-span-2 lg:col-span-1"
       />
     </Card>

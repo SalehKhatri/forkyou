@@ -10,6 +10,8 @@ erDiagram
   users ||--o{ daily_stats : "rolled up into"
   users |o--o{ admin_actions : "acts / is acted on"
   users ||--o{ user_badges : earns
+  users ||--o{ friendships : "is in"
+  users ||--o{ friend_blocks : "blocks / is blocked"
   users {
     uuid id PK
     bigint github_id UK
@@ -17,6 +19,7 @@ erDiagram
     bool show_presence
     bool show_language
     bool show_moment_badges
+    bool profile_public
     text time_zone "IANA, null until known"
     text row_style "id from ROW_STYLES"
     text title "id from TITLES, or null"
@@ -25,6 +28,24 @@ erDiagram
     timestamptz offline_at
     timestamptz leaderboard_hidden_at
     text staff_role "moderator | admin | null"
+    date friend_requests_day "UTC day of the count below"
+    int friend_requests_sent
+    text friend_link_hash UK "sha256(link token), null when off"
+    timestamptz friend_link_created_at
+  }
+  friend_blocks {
+    uuid blocker_id PK
+    uuid blocked_id PK
+    timestamptz created_at
+  }
+  friendships {
+    uuid user_a PK "the smaller id"
+    uuid user_b PK
+    uuid requested_by "user_a or user_b"
+    text status "pending | accepted"
+    timestamptz created_at
+    timestamptz accepted_at "null while pending"
+    timestamptz accept_seen_at "when the asker saw it"
   }
   admin_actions {
     uuid id PK
@@ -83,12 +104,41 @@ off the leaderboard ([ADR 0007](adr/0007-leaderboard-moderation.md)); the reason
 `staff_role` is `moderator`, `admin` or null, set by a super admin
 ([ADR 0009](adr/0009-staff-roles.md)). Super admins aren't stored: `SUPER_ADMIN_GITHUB_IDS`
 overrides this column. `show_moment_badges` (default false) lets others see the user's moment
-badges, and `time_zone` is the IANA zone from their latest `/v1/me/stats?tz=` request, null until
-then. The zone is used only for the badges' local days, nights, mornings and weeks
-([ADR 0014](adr/0014-badges.md)). `row_style` (default `plain`), `title` and `pinned_badges` (up to
-three badge ids) are the user's leaderboard row ([ADR 0015](adr/0015-row-styles.md)), checked against
-their badges when saved. The ids come from the catalogues in `packages/shared`, so they're never
+badges, and `profile_public` (default true) turns their public profile on
+([ADR 0012](adr/0012-public-profiles.md)). `time_zone` is the IANA zone from their latest
+`/v1/me/stats?tz=` request, null until then. The zone is used only for the badges' local days,
+nights, mornings and weeks ([ADR 0014](adr/0014-badges.md)) and the days of the public profile's
+streak; it's never shown to anyone. Profiles and staff routes find an account by name in any case,
+so `users_username_lower_idx` indexes `lower(username)`. `row_style` (default `plain`), `title` and
+`pinned_badges` (up to three badge ids) are the user's leaderboard row
+([ADR 0015](adr/0015-row-styles.md)), checked against their badges when saved. The ids come from the catalogues in `packages/shared`, so they're never
 renamed; one the catalogue no longer knows reads as the default.
+
+`friend_requests_day` and `friend_requests_sent` count the friend requests the user sent on one UTC
+day, for the daily limit (`FRIEND_REQUESTS_PER_DAY`, [ADR 0017](adr/0017-friends.md)). It's a
+counter rather than a count of `friendships` rows, because cancelling or declining a request deletes
+its row, and the limit has to hold anyway. `friend_link_hash` is the SHA-256 of the user's friend
+link token (unique, null while they have no link), and `friend_link_created_at` when they made it.
+Making a new link replaces the hash, so the old link stops working; the token itself is never
+stored.
+
+**`friendships`**: friendships and friend requests (ADR 0017), one row per pair. `user_a` is always
+the smaller id (a check constraint), so a pair can't be stored twice in either order. `requested_by`
+is whoever asked; `status` is `pending` until the other person accepts, then `accepted` with
+`accepted_at` set. `accept_seen_at` is when the person who asked saw that it was accepted (null until
+then), so the web says "ada accepted your friend request" once. Declining or cancelling a request, and removing a friend, deletes the row, so
+nothing records that it happened. Sending a request locks the pair (an advisory lock) and reads its
+row `for update`, so two people asking each other at once become friends instead of both waiting,
+and a request crossing a cancel never acts on a row that's gone. The primary key finds a user's
+rows as `user_a`; `friendships_user_b_idx` finds them as `user_b`. Hidden accounts keep their rows:
+moderation keeps them off boards, not out of friends.
+
+**`friend_blocks`**: who has blocked whom (ADR 0017). Blocking deletes the pair's `friendships` row,
+under the same pair lock as sending, so a request racing a block can't slip in after it. A row is
+written only for someone the blocker can already see (a public profile, or a request or friendship
+between them), so the blocked list never reveals an account whose profile is off or hidden. Checks
+during a request use the primary key; `friend_blocks_blocked_idx` serves the cascade when the
+blocked account is deleted.
 
 **`user_badges`**: one row per badge tier a user has earned (ADR 0014). `badge` is an id from the
 catalogue in `packages/shared/src/badges.ts`, so ids are never renamed. `tier` counts from 1; for
@@ -133,20 +183,22 @@ inserted. `pnpm --filter @forkyou/api db:rebuild-rollups` recomputes it from scr
 `started_at` for leaderboard windows. File paths are deliberately not stored.
 
 **Deleting an account** (`DELETE /v1/me`) deletes the `users` row; `on delete cascade` removes its
-`auth_sessions`, `api_keys`, `coding_sessions`, `daily_stats` and `user_badges`. Rows in `admin_actions` that
+`auth_sessions`, `api_keys`, `coding_sessions`, `daily_stats`, `user_badges`, and `friendships` and
+`friend_blocks` on either side. Rows in `admin_actions` that
 mention the account stay, so the staff record stays complete, but their `actor_id` or `target_id`
 becomes null, so they no longer say who.
 
 ## Invariants
 
-| Invariant                                                                        | Enforced by                                              |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| A user's sessions never overlap (beyond 2 s edge tolerance)                      | `ingestSessions` under a per-user advisory lock          |
-| `ended_at > started_at`, `duration_seconds > 0`                                  | Check constraints                                        |
-| A session id is stored at most once                                              | Primary key + `ON CONFLICT DO NOTHING`                   |
-| One user per GitHub id; usernames unique                                         | Unique constraints + `upsertGithubUser`                  |
-| No plaintext secrets at rest                                                     | Only hashes stored for session tokens and API keys       |
-| `daily_stats` equals the sum of `coding_sessions` per user, UTC day and language | `ingestSessions` (same transaction); `rebuildDailyStats` |
+| Invariant                                                                        | Enforced by                                                      |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A user's sessions never overlap (beyond 2 s edge tolerance)                      | `ingestSessions` under a per-user advisory lock                  |
+| `ended_at > started_at`, `duration_seconds > 0`                                  | Check constraints                                                |
+| A session id is stored at most once                                              | Primary key + `ON CONFLICT DO NOTHING`                           |
+| One user per GitHub id; usernames unique                                         | Unique constraints + `upsertGithubUser`                          |
+| No plaintext secrets at rest                                                     | Only hashes stored for session tokens, API keys and friend links |
+| `daily_stats` equals the sum of `coding_sessions` per user, UTC day and language | `ingestSessions` (same transaction); `rebuildDailyStats`         |
+| One `friendships` row per pair, whoever asked                                    | `user_a < user_b` check + primary key + pair lock                |
 
 Because sessions never overlap, a user's total time over any window can't exceed the wall-clock
 length of that window. That's the core anti-cheat property.

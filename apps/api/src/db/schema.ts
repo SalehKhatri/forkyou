@@ -32,10 +32,13 @@ export const users = pgTable(
     showLanguage: boolean("show_language").notNull().default(true),
     /** Moment badges (ADR 0014) say when and how long you code, so they're private by default. */
     showMomentBadges: boolean("show_moment_badges").notNull().default(false),
+    /** Your page at `/u/<username>` (ADR 0012). On by default: everything on it is public anyway. */
+    profilePublic: boolean("profile_public").notNull().default(true),
 
     /**
      * IANA time zone from the user's latest `/v1/me/stats?tz=` request, or null until then. Used
-     * only for the badges' local days, nights, mornings and weeks (ADR 0014).
+     * only for the badges' local days, nights, mornings and weeks (ADR 0014) and the days of the
+     * streak on the public profile (ADR 0012). Never shown to anyone.
      */
     timeZone: text("time_zone"),
 
@@ -63,6 +66,17 @@ export const users = pgTable(
       .notNull()
       .default(false),
 
+    // Friend requests sent on one UTC day (ADR 0017), for FRIEND_REQUESTS_PER_DAY. A counter rather
+    // than a count of rows, because a cancelled or declined request deletes its row.
+    friendRequestsDay: date("friend_requests_day", { mode: "string" }),
+    friendRequestsSent: integer("friend_requests_sent").notNull().default(0),
+    /**
+     * Your friend link (ADR 0017): only the SHA-256 of its token, like every token here, and when
+     * it was made. Null while you have no link; making a new one replaces the old.
+     */
+    friendLinkHash: text("friend_link_hash").unique(),
+    friendLinkCreatedAt: timestamp("friend_link_created_at", { withTimezone: true }),
+
     // Staff (ADR 0009): appointed by a super admin. Super admins aren't stored; they come from
     // SUPER_ADMIN_GITHUB_IDS, which overrides this column.
     staffRole: text("staff_role", { enum: ["moderator", "admin"] }),
@@ -73,7 +87,11 @@ export const users = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [check("users_staff_role_valid", sql`${t.staffRole} in ('moderator', 'admin')`)],
+  (t) => [
+    check("users_staff_role_valid", sql`${t.staffRole} in ('moderator', 'admin')`),
+    // Profiles (public) and staff routes find an account by name in any case.
+    index("users_username_lower_idx").on(sql`lower(${t.username})`),
+  ],
 );
 
 /** Browser login sessions. Only the SHA-256 of the cookie token is stored. */
@@ -195,6 +213,68 @@ export const userBadges = pgTable(
   (t) => [
     primaryKey({ columns: [t.userId, t.badge, t.tier] }),
     check("user_badges_tier_positive", sql`${t.tier} > 0`),
+  ],
+);
+
+/**
+ * Friendships and friend requests (ADR 0017), one row per pair: `user_a` is always the smaller id,
+ * so a pair can't be stored twice. `requested_by` is whoever asked. A declined or cancelled request,
+ * and a removed friend, deletes the row; both accounts' rows go with either account.
+ */
+export const friendships = pgTable(
+  "friendships",
+  {
+    userA: uuid("user_a")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    userB: uuid("user_b")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    requestedBy: uuid("requested_by").notNull(),
+    status: text("status", { enum: ["pending", "accepted"] }).notNull(),
+    ...timestamps,
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    /**
+     * When the person who asked saw that it was accepted (ADR 0017), so the web says "ada accepted
+     * your friend request" once. Null until then, and for requests still waiting.
+     */
+    acceptSeenAt: timestamp("accept_seen_at", { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userA, t.userB] }),
+    check("friendships_ordered", sql`${t.userA} < ${t.userB}`),
+    check("friendships_requester", sql`${t.requestedBy} in (${t.userA}, ${t.userB})`),
+    check("friendships_status_valid", sql`${t.status} in ('pending', 'accepted')`),
+    check(
+      "friendships_accepted_at",
+      sql`(${t.status} = 'accepted') = (${t.acceptedAt} is not null)`,
+    ),
+    // The primary key finds a user's rows as `user_a`; this finds them as `user_b`.
+    index("friendships_user_b_idx").on(t.userB),
+  ],
+);
+
+/**
+ * Who has blocked whom (ADR 0017). A block ends any friendship or request between the two and stops
+ * the blocked person sending requests, by name or by link. They aren't told. Both sides' rows go
+ * with either account.
+ */
+export const friendBlocks = pgTable(
+  "friend_blocks",
+  {
+    blockerId: uuid("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: uuid("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    check("friend_blocks_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+    // The primary key finds whom you've blocked; this finds who has blocked you.
+    index("friend_blocks_blocked_idx").on(t.blockedId),
   ],
 );
 

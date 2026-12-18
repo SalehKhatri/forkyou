@@ -57,6 +57,34 @@
       "when": 1796707449033,
       "tag": "0007_row_styles",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797539673732,
+      "tag": "0008_public_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797549009466,
+      "tag": "0009_friendships",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797551009190,
+      "tag": "0010_friend_blocks_and_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797560724436,
+      "tag": "0011_friend_accept_seen",
+      "breakpoints": true
     }
   ]
 }

@@ -7,12 +7,13 @@ import {
   publicRow,
   type SettingsUpdate,
 } from "@forkyou/shared";
-import { useState } from "react";
+import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api.client";
 import { earnedTiers } from "@/lib/row-editor";
 import { CodingNowRow } from "./board/coding-now";
 import { RowPreview } from "./board/row-preview";
-import { Card, Notice, Switch } from "./ui";
+import { Card, Notice, Pill, Switch } from "./ui";
 
 /**
  * What others see of you while you code. Each switch saves at once and undoes itself on error.
@@ -33,6 +34,7 @@ export function PrivacySettings({
     showPresence: me.showPresence,
     showLanguage: me.showLanguage,
     showMomentBadges: me.showMomentBadges,
+    profilePublic: me.profilePublic,
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +50,11 @@ export function PrivacySettings({
     }
   }
 
-  const { showPresence, showLanguage, showMomentBadges } = settings;
+  const { showPresence, showLanguage, showMomentBadges, profilePublic } = settings;
+  const profilePath = `/u/${encodeURIComponent(me.username)}`;
+  // The address to share, on whichever site this is (forkyou.dev, a preview, localhost). The
+  // server doesn't know it, so the first render shows the path alone.
+  const host = useSyncExternalStore(noSubscribe, browserHost, noHost);
 
   return (
     <Card id="privacy" aria-labelledby="privacy-title" className="flex flex-col gap-1.5">
@@ -86,6 +92,15 @@ export function PrivacySettings({
         />
       </div>
 
+      <div className="border-t border-border py-4">
+        <Switch
+          label="Public profile"
+          description="A page with your boards, streak and badges, linked from your row on the board."
+          checked={profilePublic}
+          onCheckedChange={(v) => update({ profilePublic: v })}
+        />
+      </div>
+
       {/* Shows rather than tells: the real board row and "Coding right now" line, changing as the
           switches do. The board shows your top language either way; the switch is about the
           language next to your name while you code. */}
@@ -119,6 +134,44 @@ export function PrivacySettings({
               : { style: entry?.style, title: entry?.title, badges: entry?.badges }),
           }}
         />
+        <span className="text-[13px] text-muted">Your profile</span>
+        <span className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2 font-mono text-[13px]">
+          {/* A hidden account's profile answers 404 too (ADR 0012). Settings already says it's
+              hidden, so this tells them nothing new. */}
+          {profilePublic && !me.leaderboardHidden ? (
+            <>
+              {/* On a narrow screen the host gives way, never the name. */}
+              <Link
+                href={profilePath}
+                className="flex min-w-0 font-semibold text-accent underline-offset-2 hover:underline"
+              >
+                <span className="truncate">{host}</span>
+                <span className="shrink-0">{profilePath}</span>
+              </Link>
+              <Pill tone="accent" className="ml-auto shrink-0">
+                Public
+              </Pill>
+            </>
+          ) : me.leaderboardHidden ? (
+            // Staff hiding the account hides its profile from friends too (ADR 0017).
+            <>
+              <span className="flex min-w-0 text-muted line-through">
+                <span className="truncate">{host}</span>
+                <span className="shrink-0">{profilePath}</span>
+              </span>
+              <Pill className="ml-auto shrink-0">404 not found</Pill>
+            </>
+          ) : (
+            // Off: everyone else gets a 404, but friends still see it (ADR 0017).
+            <>
+              <span className="flex min-w-0 text-muted">
+                <span className="truncate">{host}</span>
+                <span className="shrink-0">{profilePath}</span>
+              </span>
+              <Pill className="ml-auto shrink-0">Friends only</Pill>
+            </>
+          )}
+        </span>
         {showPresence && (
           <>
             <span className="text-[13px] text-muted">In “Coding right now”</span>
@@ -149,3 +202,7 @@ export function PrivacySettings({
     </Card>
   );
 }
+
+const noSubscribe = () => () => {};
+const browserHost = () => window.location.host;
+const noHost = () => "";

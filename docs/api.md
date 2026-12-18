@@ -32,25 +32,33 @@ Every non-2xx response has this shape:
 | ------ | ----------------------- | -------------------------------------------------------- |
 | 400    | `invalid_request`       | Body or query failed validation. `message` says where.   |
 | 400    | `confirmation_mismatch` | `DELETE /v1/me`: the typed username didn't match         |
+| 400    | `cannot_friend_self`    | A friend request to yourself, or with your own link      |
+| 400    | `cannot_block_self`     | Blocking yourself                                        |
 | 401    | `unauthorized`          | Missing, unknown or revoked credentials                  |
 | 403    | `forbidden`             | Staff endpoint, and your role doesn't allow it           |
 | 403    | `outranked`             | Staff action on yourself or on equal or higher staff     |
 | 404    | `not_found`             | Unknown route or resource (including another user's key) |
+| 409    | `already_friends`       | A friend request to someone who's already your friend    |
+| 409    | `blocked`               | A friend request to someone you've blocked               |
 | 410    | `extension_outdated`    | A ForkYou 1.x endpoint. The client must update.          |
 | 413    | `payload_too_large`     | Body too large (sessions: 512 KB)                        |
+| 429    | `friend_request_limit`  | Today's friend requests are used up (see Limits)         |
+| 429    | `too_many_streams`      | Too many live-event streams open for you (see Limits)    |
 | 503    | `oauth_unconfigured`    | GitHub login isn't configured on this server             |
 | 500    | `internal`              | Bug. Logged with a request id.                           |
 
 ## Limits
 
-| Limit                           | Value                                                   |
-| ------------------------------- | ------------------------------------------------------- |
-| Sessions per batch              | 500                                                     |
-| Session length                  | 1 s – 15 min (extensions split longer stretches)        |
-| Session age                     | ≤ 7 days old (older offline-queue entries are rejected) |
-| Clock skew tolerated            | 60 s                                                    |
-| Lines added/removed per session | ≤ 100,000                                               |
-| Presence heartbeat              | every 60 s; online window 150 s                         |
+| Limit                           | Value                                                       |
+| ------------------------------- | ----------------------------------------------------------- |
+| Sessions per batch              | 500                                                         |
+| Session length                  | 1 s – 15 min (extensions split longer stretches)            |
+| Session age                     | ≤ 7 days old (older offline-queue entries are rejected)     |
+| Clock skew tolerated            | 60 s                                                        |
+| Lines added/removed per session | ≤ 100,000                                                   |
+| Presence heartbeat              | every 60 s; online window 150 s                             |
+| Friend requests sent            | 20 per UTC day (`FRIEND_REQUESTS_PER_DAY`)                  |
+| Live-event streams              | 5 open per person per server (`MAX_EVENT_STREAMS_PER_USER`) |
 
 ## Endpoints
 
@@ -119,8 +127,8 @@ Up to 100 users, most recent first. Respects each user's privacy settings. Cache
 
 ### `GET /v1/leaderboard?range=day|week|month` (public)
 
-Rolling 24 h / 7 d / 30 d windows. Top 100. Cached 30 s. Accounts hidden by the maintainer
-(ADR 0007) are left out.
+Rolling 24 h / 7 d / 30 d windows. Top 100, ties broken by username. Cached 30 s. Accounts hidden
+by the maintainer (ADR 0007) are left out.
 
 ```json
 {
@@ -135,7 +143,9 @@ Rolling 24 h / 7 d / 30 d windows. Top 100. Cached 30 s. Accounts hidden by the 
       "online": true,
       "style": "ember",
       "title": "streak-keeper",
-      "badges": [{ "badge": "polyglot", "tier": 2 }]
+      "badges": [{ "badge": "polyglot", "tier": 2 }],
+      "previousRank": 4,
+      "hasProfile": true
     }
   ]
 }
@@ -146,6 +156,75 @@ from `ROW_STYLES`, one from `TITLES` or `null`, and up to three pinned badges at
 They never change the ranking. Anything that comes from a moment badge is left out while the user
 doesn't show those, so their row falls back to `plain`, no title and their other pins. These fields
 were added after 2.0; treat missing values as `plain`, `null` and `[]`.
+
+`previousRank` is where the person ranked on the same board at its comparison point
+([ADR 0016](adr/0016-rank-history.md)): an hour ago for `day`, 24 hours ago for `week` and `month`
+(`RANK_CHANGE_HOURS`). It's recomputed from the stored sessions, with the same rules, among everyone
+visible, so it can be above 100 for someone who climbed onto the board. Keep its three meanings
+apart:
+
+| Value    | Meaning                                      | Show        |
+| -------- | -------------------------------------------- | ----------- |
+| a number | their rank at the comparison point           | the change  |
+| `null`   | no time in that window, so new to the board  | "new"       |
+| missing  | a server that predates the field, so unknown | no movement |
+
+A late upload (editors may send sessions up to 7 days late) can change a `previousRank` after the
+fact, since it reflects the sessions as stored now.
+
+`hasProfile` says the person has a public profile (`GET /v1/users/:username`), so their row can link
+to it ([ADR 0012](adr/0012-public-profiles.md)). Treat a missing value as `false`: no link.
+
+### `GET /v1/users/:username` (public)
+
+Someone's public profile ([ADR 0012](adr/0012-public-profiles.md)): only what's already public on
+the board, plus their current streak. The name matches in any case. Cached 30 s
+(`Cache-Control: public, max-age=30`).
+
+A friend sees the profile even when it's switched off ([ADR 0017](adr/0017-friends.md)): with the
+friend's session cookie, a switched-off profile answers `200` with the same shape and
+`Cache-Control: private, no-store`. It's built outside the shared cache, so one friend's view never
+reaches anyone else. Everyone else still gets the `404`, and an account hidden by staff stays `404`
+to friends too.
+
+```json
+{
+  "username": "ada",
+  "avatarUrl": null,
+  "boards": [
+    { "range": "day", "rank": 3, "totalSeconds": 7200, "previousRank": 5 },
+    { "range": "week", "rank": 1, "totalSeconds": 54000, "previousRank": 1 }
+  ],
+  "week": { "totalSeconds": 54000, "topLanguage": "rust" },
+  "codingNow": { "language": "rust" },
+  "streak": 12,
+  "badges": [{ "badge": "kindling", "tier": 1 }, { "badge": "polyglot", "tier": 2 }],
+  "row": {
+    "style": "ember",
+    "title": "streak-keeper",
+    "badges": [{ "badge": "polyglot", "tier": 2 }]
+  }
+}
+```
+
+- `boards`: each board they're in the top 100 of, exactly as `GET /v1/leaderboard` has them,
+  `previousRank` included.
+- `week`: the last 7 days, the same window as the week's board, whether they're on it or not.
+- `codingNow`: `null` unless they're online and show their presence; `language` is `null` while
+  they hide it.
+- `streak`: consecutive days with any coding, counted in their own saved time zone (UTC until one is
+  known), so it's the same for everyone who looks.
+- `badges`: every badge they've earned, at its highest tier, in catalogue order. Moment badges
+  only while they show them.
+- `row`: their row as the board draws it (see `GET /v1/leaderboard`).
+
+Never included: projects, days and hours, lines changed, editors, the name or email from GitHub,
+or the time zone itself.
+
+| Error                 | When                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `404 not_found`       | No such account, the profile is switched off (unless you're their friend), or staff hid the account. All look alike. |
+| `400 invalid_request` | The name is longer than 39 characters (GitHub's limit)                                                               |
 
 ### `GET /v1/me` (API key or cookie)
 
@@ -190,6 +269,11 @@ ever returned for you. Treat a missing value as `null`.
 `row` is your row on the board as you chose it ([ADR 0015](adr/0015-row-styles.md)). Others may see
 less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
 
+`profilePublic` says your public profile is on ([ADR 0012](adr/0012-public-profiles.md)). It's on
+by default; off, `GET /v1/users/:username` answers `404` to everyone but your friends, and your row
+on the public board isn't a link. Treat a missing
+value as `true`.
+
 ### `PATCH /v1/me/row` (cookie)
 
 Your row on the board: any of `style`, `title` (`null` removes it) and `pinnedBadges` (up to three
@@ -210,8 +294,9 @@ Every choice must be unlocked by a badge you've earned (`ROW_STYLES` and `TITLES
 
 ### `PATCH /v1/me/settings` (cookie)
 
-`{ "showPresence"?: boolean, "showLanguage"?: boolean, "showMomentBadges"?: boolean }` → the
-updated user.
+`{ "showPresence"?: boolean, "showLanguage"?: boolean, "showMomentBadges"?: boolean,
+"profilePublic"?: boolean }` → the updated user. Changes show on the board and on profiles at
+once.
 
 ### `GET /v1/me/today?tz=<IANA zone>` (API key or cookie)
 
@@ -326,15 +411,123 @@ Everything ForkYou stores about you, as a JSON file download
   "apiKeys": [{ "id": "…", "name": "Laptop", "prefix": "fy_ab12", "revokedAt": null, "…": "…" }],
   "sessions": [
     { "id": "…", "startedAt": "…", "durationSeconds": 420, "language": "rust", "…": "…" }
-  ]
+  ],
+  "friends": [{ "username": "linus", "status": "friends", "since": "…" }],
+  "blocked": [{ "username": "ken", "since": "…" }]
 }
 ```
 
-`user` is the `/v1/me` response plus `githubId`, the rest of the latest presence and the time zone saved for
-badges (`null` until a stats request sent one). `badges` lists every tier you've earned, oldest
-first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
-shown on the dashboard (ADR 0008). Never included: API key and login token hashes. Shape:
+`user` is the `/v1/me` response plus `githubId`, the rest of the latest presence and the time zone
+saved for badges and the public streak (`null` until a stats request sent one), and
+`friendLinkCreatedAt`, when you made your friend link (`null` without one; treat a missing value as
+`null`). `badges` lists every
+tier you've earned, oldest first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
+shown on the dashboard (ADR 0008). `friends` lists your friends and the requests on either side
+(`friends`, `incoming`, `outgoing`) with when, and `blocked` the people you've blocked
+([ADR 0017](adr/0017-friends.md)). Both were added later, so treat a missing value as `[]`. Your
+friend link's token isn't included: only its hash is kept. Never included: API key and login token hashes. Shape:
 `accountExportSchema` in `packages/shared`.
+
+### Friends (cookie)
+
+Friendships are mutual: one person asks, the other accepts ([ADR 0017](adr/0017-friends.md)).
+Editors have no business here, so API keys get `401`. Usernames match in any case.
+
+| Endpoint                                     | Body / response                                                                                                                                                                                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends/status/:username`           | `{ status }`: `none`, `outgoing`, `incoming`, `friends`, `blocked` (you blocked them) or `self`, for a profile's "Add friend" button. `none` for an unknown name and for someone who blocked you.                                                                     |
+| `GET /v1/friends`                            | `{ friends, incoming, outgoing, blocked, link }`. The lists are `[{ username, avatarUrl, since }]`, newest first; `since` is when you became friends, the request was sent, or you blocked them. `link` is `{ createdAt }` while your friend link is on, else `null`. |
+| `POST /v1/friends/requests`                  | `{ username }` or `{ token }` (from a friend link) → `201 { "status": "pending" }`, or `200 { "status": "friends" }` if they had already asked you, which accepts theirs.                                                                                             |
+| `POST /v1/friends/requests/:username/accept` | `204`, or `404` if they haven't asked you                                                                                                                                                                                                                             |
+| `DELETE /v1/friends/requests/:username`      | Declines their request or cancels yours: `204`, or `404` if no request waits between you. Nobody is told.                                                                                                                                                             |
+| `DELETE /v1/friends/:username`               | Ends the friendship, from either side: `204`, or `404` if you aren't friends. Nobody is told.                                                                                                                                                                         |
+| `POST /v1/me/friend-link`                    | Makes your friend link, replacing the old one, which stops working: `201 { "token": "…" }`. **Shown once**; only its SHA-256 is stored.                                                                                                                               |
+| `DELETE /v1/me/friend-link`                  | Turns your friend link off: `204`, also when there's none                                                                                                                                                                                                             |
+| `POST /v1/friends/links/resolve`             | `{ token }` → `{ username, avatarUrl, status }`: whose link it is, with `status` `none`, `outgoing`, `incoming`, `friends`, `self` or `blocked` (you blocked them). `404` for an unknown link.                                                                        |
+| `POST /v1/friends/blocks`                    | `{ username }` → `200 { "blocked": true }` once they're blocked: any friendship or request between you ends and they can't ask again. They aren't told. `false` when nothing was stored (see below).                                                                  |
+| `DELETE /v1/friends/blocks/:username`        | Unblocks: `204`. Nothing comes back; you'd both have to ask again.                                                                                                                                                                                                    |
+
+Asking again while your request waits changes nothing and isn't counted. A request is refused with
+`404` for an unknown account, `400 cannot_friend_self`, `409 already_friends`, and
+`429 friend_request_limit` once you've sent 20 that UTC day; cancelled requests still count, and
+accepting someone by asking them back doesn't. It's also refused with `409 blocked` when you've
+blocked them: unblock them first.
+
+**Friend links** are how someone you don't share a board with finds you. The web shows a link as
+`/f/<token>`; the token travels to the API only in request bodies. A request with a link's
+`token` reaches its owner even when their profile is off or hidden, since sharing the link is
+their consent, and it counts against the daily limit like a request by name. `400
+cannot_friend_self` for your own link.
+
+**Blocks** answer like nothing is there. A blocked person asking you, by name or by link, gets the
+same `404` as an unknown name or link, and resolving your link answers `404` too. Your own block is
+always checked first, so someone blocking you back never changes what you see. A block is stored
+only on someone you can already see: a public profile, or anyone with a request or friendship with
+you, or someone you've blocked already. For an unknown name, or a profile that's off or hidden with
+nothing between you, blocking stores nothing and answers `{ "blocked": false }`, the same for both,
+so neither the answer nor your blocked list can be used to find accounts. Block from a request or a
+friend's row, while something is between you, and it always takes.
+`400 cannot_block_self` for yourself.
+
+These endpoints never say whether a username exists. An account whose public profile is off, or
+that staff have hidden, answers a request by name with the same `404` as an unknown one, as its
+profile does ([ADR 0012](adr/0012-public-profiles.md)), unless they've already asked you: then
+asking back accepts as usual. Those people can still send requests, and be reached through a
+friend link. Accept, decline and remove answer the same `404` for an unknown
+name as for someone with nothing between you. A friend whom staff later hide stays in your list:
+moderation keeps them off boards, not out of friends.
+
+### `GET /v1/leaderboard/friends?range=day|week|month` (cookie)
+
+Your friends board ([ADR 0017](adr/0017-friends.md)): you and your friends, ranked by the public
+board's rules, so a friend's time is the same number on both. Same shape as `GET /v1/leaderboard`,
+with three differences:
+
+- **No top-100 cut:** everyone among you with time in the window is on it, however far down the
+  public board. There's no cap on friends, so neither is there on the entries.
+- **Hidden accounts are left out,** except you: your own friends board always shows you.
+- **No `previousRank` yet.** Clients read a missing value as unknown and show no movement.
+
+`hasProfile` is `true` for every friend, since friends see each other's profiles even when they're
+switched off, and for your own row only if your profile is on. Per user, so it's never cached
+(`Cache-Control: private, no-store`). `401` without a session; API keys can't read it.
+
+### Live friend notifications (cookie)
+
+Friend requests and acceptances arrive within a second while the site is open
+([ADR 0017](adr/0017-friends.md)), as [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
+
+```text
+GET /v1/me/events
+
+event: ready
+data: {}
+
+event: friend_request
+data: {"username":"ada"}
+
+event: friend_accepted
+data: {"username":"linus"}
+
+: keep-alive
+```
+
+- `ready` comes first, once the stream is subscribed. `friend_request` means someone asked you;
+  `friend_accepted` means someone accepted your request, by accepting or by asking you back. The
+  data is only who; `friendEventDataSchema` in `packages/shared`.
+- A comment every 25 s keeps proxies from closing an idle stream. The session is checked once,
+  when it opens, and the server ends the stream after an hour, so a signed-out tab doesn't keep
+  getting events: the browser's `EventSource` reconnects by itself and signs in again. Sent
+  `Cache-Control: private, no-store` and `X-Accel-Buffering: no`.
+- Open it only while the page is visible. Catch up with `GET /v1/friends/notifications` below on
+  every `ready` and whenever the tab comes back: an event sent while no stream was open (or while
+  the server was reconnecting to Postgres) isn't kept.
+- `429 too_many_streams` past `MAX_EVENT_STREAMS_PER_USER` open at once; `401` without a session.
+
+| Endpoint                              | Body / response                                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends/notifications`       | `{ incoming, accepted }`: how many requests wait for you, and `[{ username, avatarUrl }]` who accepted yours since you last saw it, oldest first; at most 500, so mark them seen and ask again. |
+| `POST /v1/friends/notifications/seen` | `{ usernames }`, the acceptances you showed → `204`. Only those are marked seen, so one that arrived after you looked is still listed next time. `400` for anything but 1–500 usernames.        |
 
 ### API keys (cookie)
 
@@ -346,11 +539,11 @@ shown on the dashboard (ADR 0008). Never included: API key and login token hashe
 
 ### Auth (browser)
 
-| Endpoint                    |                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------ |
-| `GET /auth/github`          | Starts the OAuth flow (redirect)                                                           |
-| `GET /auth/github/callback` | OAuth callback → sets the session cookie → redirects to `/dashboard` (or `/login?error=…`) |
-| `POST /auth/logout`         | `204`. Deletes the session and clears the cookie.                                          |
+| Endpoint                    |                                                                                                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /auth/github?next=`    | Starts the OAuth flow (redirect). `next` is where to come back to: only a friend link (`/f/<token>`) or a profile (`/u/<username>`), matched by `signInReturnSchema`; anything else is ignored, so it can't send you to another site. |
+| `GET /auth/github/callback` | OAuth callback → sets the session cookie → redirects to `next` if one was given, else `/dashboard` (or `/login?error=…`)                                                                                                              |
+| `POST /auth/logout`         | `204`. Deletes the session and clears the cookie.                                                                                                                                                                                     |
 
 ### Staff (cookie, staff only)
 

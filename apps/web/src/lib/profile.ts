@@ -1,4 +1,5 @@
 import type { Editor, LeaderboardEntry, StatsRange, StatsResponse } from "@forkyou/shared";
+import { type Movement, movementText, rankMovement } from "./board";
 import type { EmberLine } from "./ember";
 import { formatDuration, percent } from "./format";
 import { languageName } from "./languages";
@@ -51,6 +52,8 @@ export type Rank = {
   rank: number;
   /** The person one place up, and how far behind them you are; null at #1. */
   ahead: { username: string; gapSeconds: number } | null;
+  /** How you moved since yesterday (ADR 0016), or null if you didn't or it's unknown. */
+  movement: Movement | null;
 };
 
 /** Your place on this week's board (its top 100), or null when you're not on it. */
@@ -64,6 +67,7 @@ export function findRank(entries: LeaderboardEntry[], username: string): Rank | 
     ahead: above
       ? { username: above.username, gapSeconds: Math.max(0, above.totalSeconds - me.totalSeconds) }
       : null,
+    movement: rankMovement(me),
   };
 }
 
@@ -114,13 +118,19 @@ export function tileNotes(stats: StatsResponse, rank: Rank | null, hidden: boole
       : current === longest
         ? "Your longest yet."
         : `Your longest is ${longest}.`;
-  const rankNote = hidden
-    ? "You're hidden from the board."
-    : rank === null
+  const standing =
+    rank === null
       ? "Not in the top 100 yet."
       : rank.ahead === null
         ? "Top of the board."
         : `${formatDuration(rank.ahead.gapSeconds)} behind #${rank.rank - 1}.`;
+  const rankNote = hidden
+    ? "You're hidden from the board."
+    : rank?.movement
+      ? // This week's rank, so compared with yesterday. Never who you passed: off the
+        // leaderboard nobody is named (docs/brand.md → Voice).
+        `${movementText(rank.movement, "week")}. ${standing}`
+      : standing;
 
   return { today, todayNote, totalNote, streakNote, rankNote };
 }

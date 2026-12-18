@@ -102,6 +102,51 @@ describe("Board", () => {
     );
   });
 
+  it("shows how each person moved after their name, in words for screen readers", () => {
+    render(<Board entries={SAMPLE_BOARD} label="Leaderboard" range="week" />);
+    const row = (name: string) =>
+      screen.getAllByRole("listitem").find((li) => li.textContent?.includes(name));
+
+    expect(row("linus")?.textContent).toContain("Up 1 place since yesterday");
+    expect(row("grace")?.textContent).toContain("Down 1 place since yesterday");
+    expect(row("demo")?.textContent).toContain("New on the board since yesterday");
+    expect(row("rook")?.textContent).not.toMatch(/since yesterday/);
+  });
+
+  it("keeps the screen-reader movement apart from the name and the title", () => {
+    render(<Board entries={SAMPLE_BOARD} label="Leaderboard" range="week" />);
+    const linus = screen.getAllByRole("listitem").find((li) => li.textContent?.includes("linus"));
+
+    expect(linus?.textContent).toContain(" Up 1 place since yesterday.");
+    expect(linus?.textContent).not.toMatch(/linusUp/);
+  });
+
+  it("shows no movement on a board that doesn't say which board it is", () => {
+    render(<Board entries={SAMPLE_BOARD} label="Leaderboard" />);
+
+    expect(screen.queryByText(/since yesterday/)).toBeNull();
+  });
+
+  it("links the row of someone with a public profile to it, as one link named for them", () => {
+    const ada = { ...(SAMPLE_BOARD[0] as LeaderboardEntry), hasProfile: true };
+    const grace = { ...(SAMPLE_BOARD[1] as LeaderboardEntry), hasProfile: false };
+    render(<Board entries={[ada, grace]} label="Leaderboard" />);
+    const [first, second] = screen.getAllByRole("listitem") as HTMLElement[];
+
+    const links = within(first as HTMLElement).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.textContent).toBe(ada.username);
+    expect(links[0]?.getAttribute("href")).toBe(`/u/${ada.username}`);
+    expect(within(second as HTMLElement).queryByRole("link")).toBeNull();
+  });
+
+  it("doesn't link a row when the server doesn't say there's a profile", () => {
+    const { hasProfile: _, ...old } = { ...(SAMPLE_BOARD[0] as LeaderboardEntry) };
+    render(<Board entries={[old]} label="Leaderboard" />);
+
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("says so when the board is empty", () => {
     render(<Board entries={[]} label="Leaderboard" />);
 

@@ -28,6 +28,8 @@ Most pages need one. Keep the token in a file outside the repo (`chmod 600`), pa
 never print the token or commit it.
 
 - If the user gave you a token file, use it.
+- In a worktree made with `--preview` (`node scripts/worktree.mjs <branch> --preview`), use its
+  `.preview-session`: its servers run on a seeded preview database, so nothing needs asking.
 - Otherwise ask before writing to their dev database. With their OK,
   `pnpm --filter @forkyou/api db:seed` creates the demo users and prints a `fy_session` value for
   `demo`.
@@ -42,8 +44,17 @@ node .claude/skills/verify-ui/sweep.mjs --pages '/,/leaderboard?range=week' --se
 ```
 
 Quote `--pages` (zsh expands `?`). Defaults: both themes, widths 360, 390, 768 and 1280, and
-screenshots plus `report.json` in a new temp folder (`--out <dir>` to choose one). Add every page
+screenshots plus `report.json` in a new temp folder (`--out <dir>` to choose one). Add
+`--reduced-motion reduce` to see the pages as someone with reduced motion turned on does. Add every page
 that renders a changed component, and `/dev/ui`, which shows each shared component in both themes.
+
+Two options for looking closely:
+
+- `--select '<css selector>'` screenshots only the first visible match (a board, a card) instead of
+  the whole page. Smaller images are easier to compare, and cheaper for an agent to read.
+- `--css <file>` injects a stylesheet after each page loads, so you can try a fix live. The
+  screenshots end in `-css.png`, and every check runs on the changed page, so the run tells you
+  whether the fix cuts anything off.
 
 Read the output:
 

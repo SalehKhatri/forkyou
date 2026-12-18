@@ -100,4 +100,18 @@ describe("TtlCache", () => {
 
     expect(await cache.getOrSet("k", async () => "after-clear", 1)).toBe("after-clear");
   });
+
+  it("keeps at most maxEntries keys, dropping the least recently stored", async () => {
+    const cache = new TtlCache<string>(1000, { maxEntries: 2 });
+    let loads = 0;
+    const load = async () => `v${++loads}`;
+
+    await cache.getOrSet("a", load, 0);
+    await cache.getOrSet("b", load, 0);
+    await cache.getOrSet("c", load, 0);
+
+    expect(await cache.getOrSet("b", load, 1)).toBe("v2");
+    expect(await cache.getOrSet("c", load, 1)).toBe("v3");
+    expect(await cache.getOrSet("a", load, 1)).toBe("v4");
+  });
 });

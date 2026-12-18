@@ -1,6 +1,16 @@
-import type { LeaderboardEntry } from "@forkyou/shared";
+import { type LeaderboardEntry, RANK_CHANGE_HOURS } from "@forkyou/shared";
 import { describe, expect, it } from "vitest";
-import { behindNote, codingNowLabel, findSpot, offBoardNote, spotLines } from "./board";
+import {
+  behindNote,
+  CHANGE_SINCE,
+  codingNowLabel,
+  findSpot,
+  movementText,
+  offBoardNote,
+  passedSomeone,
+  rankMovement,
+  spotLines,
+} from "./board";
 
 const M = 60;
 
@@ -43,6 +53,8 @@ describe("findSpot", () => {
         },
       ],
       behind: { username: "ken", rank: 13, gapSeconds: 10 * M },
+      movement: null,
+      passed: null,
     });
   });
 
@@ -64,6 +76,8 @@ describe("findSpot", () => {
       seconds: 2000 * M,
       goals: [],
       behind: { username: "dev2", rank: 2, gapSeconds: 10 * M },
+      movement: null,
+      passed: null,
     });
   });
 
@@ -91,7 +105,7 @@ describe("behindNote", () => {
 describe("spotLines", () => {
   it("talks about the next person, the milestone and who's behind", () => {
     const spot = findSpot(board(20, NAMES), "you");
-    expect(spot && spotLines(spot)).toEqual([
+    expect(spot && spotLines(spot, "week")).toEqual([
       { mood: "focus", text: "10m to pass tove. One short session does it." },
       { mood: "party", text: "20m more and the top 10 is yours." },
       { mood: "happy", text: "You're 10m ahead of ken. Keep the gap." },
@@ -100,20 +114,110 @@ describe("spotLines", () => {
 
   it("sizes up longer gaps", () => {
     const wide = findSpot([entry(1, "ada", 600), entry(2, "you", 450)], "you");
-    expect(wide && spotLines(wide)[0]?.text).toBe("2h 30m to pass ada. Chip away at it.");
+    expect(wide && spotLines(wide, "week")[0]?.text).toBe("2h 30m to pass ada. Chip away at it.");
 
     const afternoon = findSpot([entry(1, "ada", 100), entry(2, "you", 10)], "you");
-    expect(afternoon && spotLines(afternoon)[0]?.text).toBe(
+    expect(afternoon && spotLines(afternoon, "week")[0]?.text).toBe(
       "1h 30m to pass ada. That's one long afternoon.",
     );
   });
 
+  it("starts with who you passed, named only here on the board", () => {
+    const moved = movedFrom(board(15, NAMES), { you: 14, ken: 12 });
+    const spot = findSpot(moved, "you");
+
+    expect(spot && spotLines(spot, "week")[0]).toEqual({
+      mood: "party",
+      text: "You passed ken. You're #12 this week.",
+    });
+    expect(spot && spotLines(spot, "day")[0]?.text).toBe("You passed ken. You're #12 today.");
+  });
+
   it("cheers #1", () => {
     const spot = findSpot(board(20, NAMES), "ada");
-    expect(spot && spotLines(spot)[0]).toEqual({
+    expect(spot && spotLines(spot, "week")[0]).toEqual({
       mood: "shades",
       text: "#1. Everyone's chasing you now.",
     });
+  });
+});
+
+/** `entries` with each person's earlier rank set, by username (null: new). */
+function movedFrom(entries: LeaderboardEntry[], before: Record<string, number | null>) {
+  return entries.map((e) =>
+    e.username in before ? { ...e, previousRank: before[e.username] } : e,
+  );
+}
+
+describe("rankMovement", () => {
+  it("is how many places someone moved since the comparison point", () => {
+    expect(rankMovement({ rank: 4, previousRank: 7 })).toEqual({ kind: "up", places: 3 });
+    expect(rankMovement({ rank: 9, previousRank: 8 })).toEqual({ kind: "down", places: 1 });
+    expect(rankMovement({ rank: 90, previousRank: 140 })).toEqual({ kind: "up", places: 50 });
+  });
+
+  it("is new for someone with no time back then, and nothing when unchanged or unknown", () => {
+    expect(rankMovement({ rank: 5, previousRank: null })).toEqual({ kind: "new" });
+    expect(rankMovement({ rank: 5, previousRank: 5 })).toBeNull();
+    // An API that predates previousRank: unknown, never "new" (ADR 0016).
+    expect(rankMovement({ rank: 5 })).toBeNull();
+  });
+});
+
+describe("CHANGE_SINCE", () => {
+  it("says the comparison points the API uses", () => {
+    // The words are written out here; if the offsets ever change, so must they.
+    expect(RANK_CHANGE_HOURS).toEqual({ day: 1, week: 24, month: 24 });
+    expect(CHANGE_SINCE).toEqual({
+      day: "in the last hour",
+      week: "since yesterday",
+      month: "since yesterday",
+    });
+  });
+});
+
+describe("movementText", () => {
+  it("says it in words, against each board's comparison point", () => {
+    expect(movementText({ kind: "up", places: 3 }, "week")).toBe("Up 3 places since yesterday");
+    expect(movementText({ kind: "down", places: 1 }, "month")).toBe("Down 1 place since yesterday");
+    expect(movementText({ kind: "up", places: 2 }, "day")).toBe("Up 2 places in the last hour");
+    expect(movementText({ kind: "new" }, "week")).toBe("New on the board since yesterday");
+    expect(movementText({ kind: "new" }, "day")).toBe("New on the board in the last hour");
+  });
+});
+
+describe("passedSomeone", () => {
+  const entries = board(15, NAMES); // tove #11, you #12, ken #13
+
+  it("names the person now closest below you who was above you", () => {
+    const moved = movedFrom(entries, { you: 14, ken: 12, dev14: 13 });
+
+    expect(passedSomeone(moved, "you")?.username).toBe("ken");
+  });
+
+  it("is nobody unless you moved up yourself", () => {
+    // You dropped from 10 to 12; ken fell further, from 9 to 13. That isn't a pass.
+    const dropped = movedFrom(entries, { you: 10, ken: 9 });
+    const stayed = movedFrom(entries, { you: 12, ken: 11 });
+    const fresh = movedFrom(entries, { you: null, ken: 3 });
+
+    expect(passedSomeone(dropped, "you")).toBeNull();
+    expect(passedSomeone(stayed, "you")).toBeNull();
+    expect(passedSomeone(fresh, "you")).toBeNull();
+  });
+
+  it("never names someone who is still above you", () => {
+    // tove stayed above you at #11, though her earlier rank (11) was better than yours (14).
+    const moved = movedFrom(entries, { tove: 11, you: 14 });
+
+    expect(passedSomeone(moved, "you")).toBeNull();
+  });
+
+  it("only counts people with an earlier rank, and is nobody off the board", () => {
+    const moved = movedFrom(entries, { you: 14, ken: null });
+
+    expect(passedSomeone(moved, "you")).toBeNull();
+    expect(passedSomeone(moved, "nobody")).toBeNull();
   });
 });
 

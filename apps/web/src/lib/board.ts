@@ -19,6 +19,67 @@ export const SPOT_HEADING: Record<LeaderboardRange, string> = {
   month: "Your spot this month",
 };
 
+/** Each board's comparison point in words (ADR 0016, `RANK_CHANGE_HOURS`). */
+export const CHANGE_SINCE: Record<LeaderboardRange, string> = {
+  day: "in the last hour",
+  week: "since yesterday",
+  month: "since yesterday",
+};
+
+/** "today", "this week", "this month", for Ember's line about a pass. */
+const PERIOD: Record<LeaderboardRange, string> = {
+  day: "today",
+  week: "this week",
+  month: "this month",
+};
+
+/** How someone moved since the board's comparison point. */
+export type Movement = { kind: "up" | "down"; places: number } | { kind: "new" };
+
+/**
+ * How someone moved, from their earlier rank: up or down some places, new (no time back then), or
+ * null when they're where they were. A missing `previousRank` (an API that predates it) is
+ * unknown, which also shows nothing, never "new" (ADR 0016).
+ */
+export function rankMovement(
+  entry: Pick<LeaderboardEntry, "rank" | "previousRank">,
+): Movement | null {
+  if (entry.previousRank === undefined) return null;
+  if (entry.previousRank === null) return { kind: "new" };
+  const places = entry.previousRank - entry.rank;
+  if (places > 0) return { kind: "up", places };
+  if (places < 0) return { kind: "down", places: -places };
+  return null;
+}
+
+/** "Up 3 places since yesterday", "New on the board in the last hour". */
+export function movementText(movement: Movement, range: LeaderboardRange): string {
+  const since = CHANGE_SINCE[range];
+  if (movement.kind === "new") return `New on the board ${since}`;
+  const places = movement.places === 1 ? "1 place" : `${movement.places} places`;
+  return `${movement.kind === "up" ? "Up" : "Down"} ${places} ${since}`;
+}
+
+/**
+ * Who you passed since the comparison point (ADR 0016): someone now below you who was above you
+ * then, the one now closest below if there are several. Only if you moved up yourself, so a
+ * person falling past you while you also dropped isn't a pass, and someone new hasn't passed
+ * anyone yet. Only people on the board have earlier ranks, so only they can be named.
+ */
+export function passedSomeone(
+  entries: LeaderboardEntry[],
+  username: string,
+): LeaderboardEntry | null {
+  const me = entries.find((e) => e.username === username);
+  const mine = me?.previousRank;
+  if (!me || typeof mine !== "number" || mine <= me.rank) return null;
+  return (
+    entries.find(
+      (e) => e.rank > me.rank && typeof e.previousRank === "number" && e.previousRank < mine,
+    ) ?? null
+  );
+}
+
 export type Goal = {
   /** "Pass tove", "Reach the top 10". */
   title: string;
@@ -38,6 +99,9 @@ export type Spot = {
   goals: Goal[];
   /** The person right behind you, and by how much; null at the bottom of the board. */
   behind: { username: string; rank: number; gapSeconds: number } | null;
+  /** How you moved since the comparison point, and who you passed (ADR 0016). */
+  movement: Movement | null;
+  passed: string | null;
 };
 
 /** The milestones worth chasing once the next person is passed, nearest first. */
@@ -91,6 +155,8 @@ export function findSpot(entries: LeaderboardEntry[], username: string): Spot | 
           gapSeconds: Math.max(0, me.totalSeconds - below.totalSeconds),
         }
       : null,
+    movement: rankMovement(me),
+    passed: passedSomeone(entries, username)?.username ?? null,
   };
 }
 
@@ -107,9 +173,18 @@ function sizeUp(seconds: number): string {
   return "Chip away at it.";
 }
 
-/** Ember's lines beside your spot, in order: the next person, the milestone, who's behind. */
-export function spotLines(spot: Spot): EmberLine[] {
+/**
+ * Ember's lines beside your spot, in order: who you passed, the next person, the milestone, who's
+ * behind. The pass is the one place a line names someone you overtook (docs/brand.md → Voice).
+ */
+export function spotLines(spot: Spot, range: LeaderboardRange): EmberLine[] {
   const lines: EmberLine[] = [];
+  if (spot.passed) {
+    lines.push({
+      mood: "party",
+      text: `You passed ${spot.passed}. You're #${spot.rank} ${PERIOD[range]}.`,
+    });
+  }
   const [next, milestone] = spot.goals;
   if (spot.rank === 1) {
     lines.push({ mood: "shades", text: "#1. Everyone's chasing you now." });

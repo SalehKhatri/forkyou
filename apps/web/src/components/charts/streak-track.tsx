@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef } from "react";
 import { cx } from "@/lib/cx";
-import { buildStreakTrack, type StreakTrack } from "@/lib/streak-track";
+import type { EmberLine } from "@/lib/ember";
+import { buildPublicStreakTrack, buildStreakTrack, type StreakTrack } from "@/lib/streak-track";
 import { Ember } from "../ember";
 import { Card } from "../ui";
 
@@ -72,25 +73,28 @@ export function Streak({ streak, codedToday, today }: StreakProps) {
         </dl>
       </div>
 
-      <Track track={track} current={streak.current} longest={longest} ember />
+      <Track track={track} current={streak.current} longest={longest} ember={track.ember} />
     </Card>
   );
 }
 
 /**
  * The track itself, shared by the profile's streak card and the landing page's preview: lit
- * flames to today, the ghost run to your record and its pill. `ember` puts her over today.
+ * flames to today, the ghost run to your record and its pill. `ember` puts her over today, saying
+ * that line. Without `today` (someone else's public streak) nothing marks the last flame.
  */
 function Track({
   track,
   current,
   longest,
-  ember = false,
+  ember,
+  today = true,
 }: {
-  track: StreakTrack;
+  track: Pick<StreakTrack, "slots" | "todaySlot" | "ticks" | "label">;
   current: number;
   longest: number;
-  ember?: boolean;
+  ember?: EmberLine;
+  today?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const count = track.slots.length;
@@ -116,7 +120,9 @@ function Track({
           "grid items-end",
           ember
             ? "min-w-190 grid-rows-[36px_44px_22px] px-7 sm:grid-rows-[132px_44px_22px]"
-            : "min-w-170 grid-rows-[30px_40px_22px] px-6",
+            : today
+              ? "min-w-170 grid-rows-[30px_40px_22px] px-6"
+              : "grid-rows-[0_40px_22px] px-3 sm:px-6",
         )}
         style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
       >
@@ -130,7 +136,7 @@ function Track({
               <Ember
                 size={66}
                 label="Ember"
-                lines={[track.ember]}
+                lines={[ember]}
                 side={bubbleLeft ? "left" : "right"}
                 className={cx(
                   "absolute bottom-7 w-max whitespace-normal",
@@ -139,7 +145,7 @@ function Track({
               />
             </div>
           )}
-          <span className="text-[13px] font-semibold text-win-text">Today</span>
+          {today && <span className="text-[13px] font-semibold text-win-text">Today</span>}
         </div>
 
         <div
@@ -170,7 +176,7 @@ function Track({
                 alt=""
                 width={16 + Math.round((k * 42) / count)}
                 height={16 + Math.round((k * 42) / count)}
-                className={cx(k === track.todaySlot && "flame-flicker")}
+                className={cx(today && k === track.todaySlot && "flame-flicker")}
               />
             )}
             {s.state === "ghost" && (
@@ -230,6 +236,44 @@ export function StreakPreview({
         current={streak.current}
         longest={Math.max(streak.longest, streak.current)}
       />
+    </Card>
+  );
+}
+
+/**
+ * Someone's streak on their public profile (ADR 0012): the number of days in a row and that many
+ * lit flames. Only the number is public, so there's no record, start date or "today" here.
+ */
+export function PublicStreak({ username, streak }: { username: string; streak: number }) {
+  const track = buildPublicStreakTrack(streak, username);
+  const heading = useId();
+  return (
+    <Card aria-labelledby={heading} className="flex flex-col gap-3 px-6.5 py-6">
+      <div className="flex items-center gap-4">
+        {/* biome-ignore lint/performance/noImgElement: a small SVG sticker */}
+        <img
+          src={streak > 0 ? "/brand/streak-flame.svg" : "/brand/streak-flame-ghost.svg"}
+          alt=""
+          width={64}
+          height={64}
+          className="sticker size-14"
+        />
+        <div className="flex flex-col gap-1">
+          <h2 id={heading} className="text-sm font-semibold text-muted">
+            Streak
+          </h2>
+          {/* Amber is for a win; no streak right now isn't one. */}
+          <p
+            className={cx(
+              "m-0 font-display text-[40px] leading-none font-bold tracking-[-0.03em] tabular-nums",
+              streak > 0 ? "text-win-text" : "text-muted",
+            )}
+          >
+            {days(streak)}
+          </p>
+        </div>
+      </div>
+      {streak > 0 && <Track track={track} current={streak} longest={streak} today={false} />}
     </Card>
   );
 }

@@ -78,7 +78,9 @@ sessions can't both pass the overlap check.
 2. GitHub redirects to `/api/auth/github/callback`. The API checks the state, exchanges the code,
    fetches the profile, and upserts the user by GitHub id.
 3. The API creates a session (random 256-bit token; only its SHA-256 is stored), sets it as an
-   `HttpOnly`, `SameSite=Lax` cookie (`__Host-fy_session` in production), and redirects to `/dashboard`.
+   `HttpOnly`, `SameSite=Lax` cookie (`__Host-fy_session` in production), and redirects to `/dashboard`,
+   or back to the friend link or profile you started from (`?next=`, ADR 0017). Only those two
+   shapes are accepted (`signInReturnSchema` in `packages/shared`), so it can't redirect elsewhere.
 4. Sessions last 30 days and slide: use in the second half extends them.
 
 ### Presence
@@ -89,6 +91,28 @@ sessions can't both pass the overlap check.
   A crashed editor times out on its own.
 - Users can hide their presence or the language shown with it (`/settings`).
 
+### Friends
+
+- Friendships are mutual ([ADR 0017](adr/0017-friends.md)): one person sends a request, the other
+  accepts. Each pair is one `friendships` row; sending takes an advisory lock on the pair, so two
+  people asking each other at once become friends rather than both waiting.
+- Only the web app can read or change friends (`/v1/friends…`, cookie only), and sending is limited
+  per UTC day (`FRIEND_REQUESTS_PER_DAY`), since there's no cap on friends. Blocks are the other guard
+  against spam: a blocked person's requests, by name or link, answer like nobody's there.
+- A friend link carries a random token, stored only as a SHA-256 hash like every token, and sent to
+  the API in request bodies, never in a path. It reaches its owner even when their profile is off,
+  because sharing it is their consent.
+- **Live notifications** (`GET /v1/me/events`) are Server-Sent Events. Sending or accepting a request
+  runs `pg_notify` in its transaction, so an event goes out only if it commits. Each API server
+  holds one `LISTEN` connection (outside the pool) and passes events to that user's open streams
+  (`EventHub` in `src/lib/events.ts`), so several servers work with no message broker (ADR 0003).
+  If Postgres can't be reached at startup, `LISTEN` retries with backoff; once listening,
+  postgres.js reconnects by itself. An open stream is an idle connection: memory, no queries. Each
+  ends after an hour (the browser reconnects and signs in again), and on shutdown the server ends
+  them all first, since `server.close` waits for every connection. Browsers reach it through the web's
+  `/api` rewrite; whether Vercel streams it without buffering is to be checked once the API is
+  hosted (#63), with a poll as the fallback (ADR 0017).
+
 ### Reads
 
 - **Stats** (`/v1/me/stats`): aggregated on request from `coding_sessions` for the signed-in user,
@@ -98,7 +122,24 @@ sessions can't both pass the overlap check.
 - **Leaderboard** (`/v1/leaderboard`): rolling 1/7/30-day windows, top 100. The query is the most
   expensive read, so requests never wait for it: the API caches each range in-process for 30 s,
   serves the stale copy while one background refresh runs, and warms all ranges at startup. The
-  web app caches it for another 30 s. Measurements: [performance.md](performance.md).
+  web app caches it for another 30 s. Each refresh also ranks the same board at its comparison
+  point (an hour or a day earlier) for the entries' `previousRank`, recomputed from the stored
+  sessions rather than snapshotted ([ADR 0016](adr/0016-rank-history.md)). One query reads both
+  windows in a single pass over `daily_stats`, and each partial day from raw sessions on its
+  shorter side: the part inside the window, or the day's total minus the part outside it. That
+  relies on `daily_stats` equalling the sum of the sessions (ADR 0006). Measurements:
+  [performance.md](performance.md).
+- **Profiles** (`/v1/users/:username`, [ADR 0012](adr/0012-public-profiles.md)): public, so a
+  person's ranks are read from the cached boards rather than ranked again, and the rest (the week,
+  the streak, badges) is a few indexed queries for that one user. Each profile is cached for 30 s,
+  at most 5,000 of them since anyone can pick the names, and the cache is cleared whenever the
+  leaderboard's is, so switching a profile off or a staff hide shows at once. A friend's view of a
+  switched-off profile ([ADR 0017](adr/0017-friends.md)) needs their session, is built outside that
+  cache and is sent `private, no-store`, so it can't reach anyone else.
+- **Friends board** (`/v1/leaderboard/friends`): the leaderboard's query, limited to you and your
+  friends (filtered inside the `daily_stats` scan, so it reads only their rows) and without the
+  top-100 cut. It's per user, so it isn't cached; computed on request. Measurements:
+  [performance.md](performance.md).
 
 ## Security summary
 

@@ -12,6 +12,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const YOU = { username: "you", avatarUrl: null };
+/** The sample board as an API from before ADR 0016 sends it: no earlier ranks, so no movement. */
+const STILL = SAMPLE_BOARD.map(({ previousRank: _, ...entry }) => entry);
 
 describe("YourSpot", () => {
   it("shows your rank and time, with a link to your row", () => {
@@ -24,7 +26,7 @@ describe("YourSpot", () => {
   });
 
   it("shows the goals as progress bars, and who's behind you", () => {
-    render(<YourSpot entries={SAMPLE_BOARD} range="day" me={YOU} />);
+    render(<YourSpot entries={STILL} range="day" me={YOU} />);
 
     expect(screen.getByText("Pass tove")).toBeDefined();
     expect(screen.getByText("1h 18m to go")).toBeDefined();
@@ -36,6 +38,21 @@ describe("YourSpot", () => {
     ).toBe("88");
     expect(screen.getByText("ken at #13 is 38m behind you.")).toBeDefined();
     expect(screen.getByText("1h 18m to pass tove. That's one long afternoon.")).toBeDefined();
+  });
+
+  it("says how far you moved, and leaves naming who you passed to Ember", () => {
+    render(<YourSpot entries={SAMPLE_BOARD} range="week" me={YOU} />);
+
+    expect(screen.getByText("Up 2 places since yesterday.")).toBeDefined();
+    expect(screen.getByText("You passed ken. You're #12 this week.")).toBeDefined();
+    expect(screen.getAllByText(/You passed ken/)).toHaveLength(1);
+  });
+
+  it("shows no movement when the board doesn't say", () => {
+    render(<YourSpot entries={STILL} range="week" me={YOU} />);
+
+    expect(screen.queryByText(/since yesterday/)).toBeNull();
+    expect(screen.queryByText(/You passed/)).toBeNull();
   });
 
   it("says so when you're top of the board", () => {

@@ -1,9 +1,15 @@
-import { LEADERBOARD_RANGES, type ReviewQueueEntry, type StaffOverview } from "@forkyou/shared";
+import {
+  LEADERBOARD_RANGES,
+  type PublicProfile,
+  type ReviewQueueEntry,
+  type StaffOverview,
+} from "@forkyou/shared";
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.js";
 import { createDb } from "./db/client.js";
 import { loadEnv } from "./env.js";
 import { TtlCache } from "./lib/cache.js";
+import { EventHub } from "./lib/events.js";
 import { createLogger } from "./lib/log.js";
 import { deleteExpiredAuthSessions } from "./services/auth.js";
 import { createGithubOAuth } from "./services/github.js";
@@ -12,7 +18,7 @@ import { getRankStandings, RANK_CACHE, type RankStandings } from "./services/ran
 
 const env = loadEnv();
 const log = createLogger(env.NODE_ENV === "production" ? "json" : "pretty");
-const { db, close } = createDb(env.DATABASE_URL);
+const { db, listen, close } = createDb(env.DATABASE_URL);
 
 const github =
   env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
@@ -27,6 +33,10 @@ if (!github) log.info("GITHUB_CLIENT_ID/SECRET not set: login is disabled");
 const leaderboardCache = new TtlCache<unknown>(30_000, {
   onError: (range, error) => log.error("leaderboard refresh failed", error, { range }),
 });
+const profileCache = new TtlCache<PublicProfile | null>(30_000, {
+  maxEntries: 5_000,
+  onError: (_key, error) => log.error("profile refresh failed", error),
+});
 const overviewCache = new TtlCache<StaffOverview>(60_000, {
   onError: (_key, error) => log.error("staff overview refresh failed", error),
 });
@@ -37,14 +47,22 @@ const rankCache = new TtlCache<RankStandings>(RANK_CACHE.ttlMs, {
   maxStaleMs: RANK_CACHE.maxStaleMs,
   onError: (_key, error) => log.error("rank badges failed", error),
 });
+// One listening connection per server feeds every live-event stream it holds (ADR 0017).
+const events = new EventHub();
+void events.listenTo(listen, log);
+
 const app = createApp({
   db,
   env,
   github,
   leaderboardCache,
+  profileCache,
   overviewCache,
   reviewQueueCache,
   rankCache,
+  events,
+  eventKeepAliveMs: 25_000,
+  eventMaxLifetimeMs: 60 * 60_000,
   log,
   now: () => new Date(),
 });
@@ -87,6 +105,8 @@ const sweep = setInterval(hourly, 60 * 60_000);
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
     clearInterval(sweep);
+    // Open event streams never end by themselves, and server.close waits for every connection.
+    events.closeAll();
     server.close(async () => {
       await close();
       process.exit(0);

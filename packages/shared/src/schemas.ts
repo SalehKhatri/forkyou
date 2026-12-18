@@ -3,6 +3,7 @@ import { BADGE_IDS, type BadgeId } from "./badges.js";
 import {
   APPOINTABLE_STAFF_ROLES,
   EDITORS,
+  FRIEND_NOTIFICATIONS_PAGE,
   LEADERBOARD_RANGES,
   LEADERBOARD_SIZE,
   LIMITS,
@@ -146,6 +147,17 @@ export const leaderboardEntrySchema = z.object({
     .array(z.object({ badge: badgeId, tier: z.number().int() }))
     .max(MAX_PINNED_BADGES)
     .default([]),
+  /**
+   * Added with ADR 0016, with three meanings a client must keep apart: the person's place at the
+   * board's comparison point (`RANK_CHANGE_HOURS` ago), which can be beyond the board's size; null
+   * if they had no time then (new); missing if the server predates it (unknown: show no movement).
+   */
+  previousRank: z.number().int().min(1).nullable().optional(),
+  /**
+   * Added with ADR 0012: they have a public profile at `/u/<username>`, so the row can link to it.
+   * Missing (a server that predates it) means no link, the same as false.
+   */
+  hasProfile: z.boolean().optional(),
 });
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
 
@@ -154,6 +166,169 @@ export const leaderboardResponseSchema = z.object({
   entries: z.array(leaderboardEntrySchema).max(LEADERBOARD_SIZE),
 });
 export type LeaderboardResponse = z.infer<typeof leaderboardResponseSchema>;
+
+/**
+ * `GET /v1/leaderboard/friends?range=`: you and your friends, ranked by the public board's rules
+ * (ADR 0017). Not capped at the board's 100: there's no cap on friends. No `previousRank` yet.
+ */
+export const friendsBoardResponseSchema = z.object({
+  range: z.enum(LEADERBOARD_RANGES),
+  entries: z.array(leaderboardEntrySchema),
+});
+export type FriendsBoardResponse = z.infer<typeof friendsBoardResponseSchema>;
+
+/**
+ * `GET /v1/users/:username`, someone's public profile (ADR 0012): only what's already public, plus
+ * their current streak. Never projects, days, hours, lines, editors, or their name or email.
+ */
+export const publicProfileSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+  /** Each board they're in the top 100 of, exactly as that board has them. */
+  boards: z.array(
+    z.object({
+      range: z.enum(LEADERBOARD_RANGES),
+      rank: z.number().int(),
+      totalSeconds: z.number().int(),
+      /** As on the board's entry (ADR 0016): null if new, missing if unknown. */
+      previousRank: z.number().int().min(1).nullable().optional(),
+    }),
+  ),
+  /** The last 7 days, on the board or not: the same window as the week's board. */
+  week: z.object({ totalSeconds: z.number().int(), topLanguage: z.string().nullable() }),
+  /** Coding right now, if they show their presence; the language only if they show that too. */
+  codingNow: z.object({ language: z.string().nullable() }).nullable(),
+  /** Consecutive days with any coding, in their own saved time zone (UTC until it's known). */
+  streak: z.number().int(),
+  /** Every badge they've earned, at its highest tier; moment badges only while they show them. */
+  badges: z.array(z.object({ badge: badgeId, tier: z.number().int() })),
+  /** Their row as the board draws it (ADR 0015). */
+  row: z.object({
+    style: rowStyle,
+    title: titleId.nullable(),
+    badges: z.array(z.object({ badge: badgeId, tier: z.number().int() })).max(MAX_PINNED_BADGES),
+  }),
+});
+export type PublicProfile = z.infer<typeof publicProfileSchema>;
+
+// ---------------------------------------------------------------- friends (ADR 0017)
+
+/**
+ * Where sign-in may send you back to (`/api/auth/github?next=…`): a friend link's page
+ * (`/f/<token>`) or a profile (`/u/<username>`), so following one signed out doesn't lose it. Only
+ * these exact shapes, never anything else, so `next` can't be used to send people to another site.
+ */
+export const signInReturnSchema = z
+  .string()
+  .regex(/^\/(?:f\/[A-Za-z0-9_-]{20,100}|u\/[A-Za-z0-9-]{1,39})$/);
+
+/** A friend link's token, as it appears in the link (`/f/<token>`). */
+const friendLinkToken = z.string().min(20).max(100);
+
+/**
+ * `POST /v1/friends/requests`: ask someone to be your friend, by their username or with the token
+ * from their friend link (ADR 0017). A link reaches its owner even when their profile is off.
+ */
+export const friendRequestSchema = z.union([
+  z.object({ username: z.string().trim().min(1).max(39) }),
+  z.object({ token: friendLinkToken }),
+]);
+export type FriendRequest = z.infer<typeof friendRequestSchema>;
+
+/** `POST /v1/me/friend-link`: your new friend link's token. Shown once; only its hash is kept. */
+export const friendLinkCreatedSchema = z.object({ token: z.string() });
+export type FriendLinkCreated = z.infer<typeof friendLinkCreatedSchema>;
+
+/** `POST /v1/friends/links/resolve`: whose link this is, for the page a friend link opens. */
+export const friendLinkResolveSchema = z.object({ token: friendLinkToken });
+export type FriendLinkResolve = z.infer<typeof friendLinkResolveSchema>;
+
+export const friendLinkOwnerSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+  /** How you're connected already: `self` when it's your own link, `blocked` if you blocked them. */
+  status: z.enum(["none", "outgoing", "incoming", "friends", "self", "blocked"]),
+});
+export type FriendLinkOwner = z.infer<typeof friendLinkOwnerSchema>;
+
+/** `POST /v1/friends/blocks`: block someone, by username. */
+export const friendBlockSchema = z.object({ username: z.string().trim().min(1).max(39) });
+export type FriendBlock = z.infer<typeof friendBlockSchema>;
+
+/**
+ * `POST /v1/friends/blocks`: whether they're blocked now. `false` for an unknown name and for
+ * someone whose profile is off or hidden with nothing between you, alike, so it reveals nothing.
+ */
+export const friendBlockResultSchema = z.object({ blocked: z.boolean() });
+export type FriendBlockResult = z.infer<typeof friendBlockResultSchema>;
+
+/** Someone in your friends list, or on either end of a request. */
+const friendPersonSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+  /** When you became friends, or when the request was sent. */
+  since: z.iso.datetime(),
+});
+
+/** `GET /v1/friends`: your friends and the requests waiting on either side, newest first. */
+export const friendsResponseSchema = z.object({
+  friends: z.array(friendPersonSchema),
+  /** Requests others sent you, for you to accept or decline. */
+  incoming: z.array(friendPersonSchema),
+  /** Requests you sent that haven't been answered. */
+  outgoing: z.array(friendPersonSchema),
+  /** People you've blocked; `since` is when. Defaults for servers that predate blocks. */
+  blocked: z.array(friendPersonSchema).default([]),
+  /** Your friend link, if it's on: only when you made it, since the link itself is shown once. */
+  link: z.object({ createdAt: z.iso.datetime() }).nullable().default(null),
+});
+export type FriendsResponse = z.infer<typeof friendsResponseSchema>;
+
+/**
+ * `POST /v1/friends/requests`: `pending` once your request is waiting for them, `friends` if they
+ * had already asked you, so your request accepted theirs.
+ */
+export const friendRequestResultSchema = z.object({ status: z.enum(["pending", "friends"]) });
+export type FriendRequestResult = z.infer<typeof friendRequestResultSchema>;
+
+/**
+ * `GET /v1/friends/status/:username`: how you're connected to someone, for their profile's "Add
+ * friend" button. `none` for anyone you have nothing with, an unknown name included, so it never
+ * says whether an account exists.
+ */
+export const friendStatusSchema = z.object({
+  status: z.enum(["none", "outgoing", "incoming", "friends", "blocked", "self"]),
+});
+export type FriendStatus = z.infer<typeof friendStatusSchema>;
+
+/**
+ * The data of each event on `GET /v1/me/events` (Server-Sent Events, ADR 0017). The event's name
+ * is what happened (`friend_request`, `friend_accepted`); this says who.
+ */
+export const friendEventDataSchema = z.object({ username: z.string() });
+export type FriendEventData = z.infer<typeof friendEventDataSchema>;
+
+/**
+ * `GET /v1/friends/notifications`: what a returning tab missed. How many requests wait for you,
+ * and who accepted yours since you last saw it (`POST /v1/friends/notifications/seen` clears them).
+ */
+export const friendNotificationsSchema = z.object({
+  incoming: z.number().int().min(0),
+  accepted: z.array(z.object({ username: z.string(), avatarUrl: z.string().nullable() })),
+});
+export type FriendNotifications = z.infer<typeof friendNotificationsSchema>;
+
+/**
+ * `POST /v1/friends/notifications/seen`: the acceptances the web showed, by username. Only those
+ * are marked seen, so one that arrived after the tab last looked is never lost.
+ */
+export const friendNotificationsSeenSchema = z.object({
+  usernames: z
+    .array(z.string().regex(/^[A-Za-z0-9-]{1,39}$/, "Not a username"))
+    .min(1)
+    .max(FRIEND_NOTIFICATIONS_PAGE),
+});
+export type FriendNotificationsSeen = z.infer<typeof friendNotificationsSeenSchema>;
 
 export const meResponseSchema = z.object({
   id: z.uuid(),
@@ -183,6 +358,11 @@ export const meResponseSchema = z.object({
    */
   showMomentBadges: z.boolean().default(false),
   /**
+   * Your public profile at `/u/<username>` is on (ADR 0012); on by default. Defaults to true so
+   * clients accept servers that predate it.
+   */
+  profilePublic: z.boolean().default(true),
+  /**
    * The language your editor last reported, shown in "Coding right now" while `showLanguage` is on.
    * Only ever your own. Defaults to null so clients accept servers that predate it.
    */
@@ -206,6 +386,7 @@ export const settingsUpdateSchema = z.object({
   showPresence: z.boolean().optional(),
   showLanguage: z.boolean().optional(),
   showMomentBadges: z.boolean().optional(),
+  profilePublic: z.boolean().optional(),
 });
 export type SettingsUpdate = z.input<typeof settingsUpdateSchema>;
 
@@ -303,6 +484,11 @@ export const accountExportSchema = z.object({
     presenceEditor: z.string().nullable(),
     /** The time zone saved from your latest stats request (ADR 0014), or null until then. */
     timeZone: z.string().nullable(),
+    /**
+     * When you made your friend link (ADR 0017), or null; never the link, of which only a hash is
+     * kept. Defaults so exports from servers that predate it still parse.
+     */
+    friendLinkCreatedAt: z.iso.datetime().nullable().default(null),
   }),
   /** Every badge tier you've earned, oldest first (ADR 0014). */
   badges: z.array(
@@ -315,6 +501,21 @@ export const accountExportSchema = z.object({
   ),
   apiKeys: z.array(apiKeySchema.extend({ revokedAt: z.iso.datetime().nullable() })),
   sessions: z.array(exportedSessionSchema),
+  /**
+   * Your friends and the requests on either side (ADR 0017). Defaults to empty so exports from
+   * servers that predate it still parse.
+   */
+  friends: z
+    .array(
+      z.object({
+        username: z.string(),
+        status: z.enum(["friends", "incoming", "outgoing"]),
+        since: z.iso.datetime(),
+      }),
+    )
+    .default([]),
+  /** The people you've blocked, and when (ADR 0017). Defaults to empty, like `friends`. */
+  blocked: z.array(z.object({ username: z.string(), since: z.iso.datetime() })).default([]),
 });
 export type AccountExport = z.infer<typeof accountExportSchema>;
 

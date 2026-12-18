@@ -18,6 +18,7 @@ const ME: MeResponse = {
   leaderboardHiddenReason: null,
   staffRole: null,
   showMomentBadges: false,
+  profilePublic: true,
   presenceLanguage: null,
   row: { style: "plain", title: null, pinnedBadges: [] },
   createdAt: "2026-03-01T00:00:00.000Z",
@@ -173,5 +174,67 @@ describe("PrivacySettings", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "Your session has expired. Sign in again.",
     );
+  });
+  it("saves the public profile switch and shows it as friends only while it's off", async () => {
+    api.mockResolvedValueOnce(undefined);
+    render(<PrivacySettings me={ME} entry={ENTRY} />);
+    const profile = screen.getByRole("switch", { name: "Public profile" });
+    expect(profile.getAttribute("aria-checked")).toBe("true");
+    // The address to share, on this site (jsdom's is localhost:3000).
+    expect(screen.getByRole("link", { name: "localhost:3000/u/ada" }).getAttribute("href")).toBe(
+      "/u/ada",
+    );
+
+    await act(async () => {
+      fireEvent.click(profile);
+    });
+
+    expect(api).toHaveBeenCalledWith("/v1/me/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ profilePublic: false }),
+    });
+    expect(profile.getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByRole("link", { name: "localhost:3000/u/ada" })).toBeNull();
+    // Off, everyone else gets a 404, but friends still see it (ADR 0017).
+    expect(screen.getByText("Friends only")).toBeDefined();
+    expect(screen.queryByText("404 not found")).toBeNull();
+  });
+
+  it("starts with the public profile off for someone who switched it off", () => {
+    render(<PrivacySettings me={{ ...ME, profilePublic: false }} entry={ENTRY} />);
+
+    expect(
+      screen.getByRole("switch", { name: "Public profile" }).getAttribute("aria-checked"),
+    ).toBe("false");
+    expect(screen.getByText("Friends only")).toBeDefined();
+  });
+
+  it("shows the profile answering 404 while staff hide you, whatever the switch says", () => {
+    render(<PrivacySettings me={{ ...ME, leaderboardHidden: true }} entry={null} />);
+
+    expect(
+      screen.getByRole("switch", { name: "Public profile" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(screen.queryByRole("link", { name: "localhost:3000/u/ada" })).toBeNull();
+    expect(screen.getByText("404 not found")).toBeDefined();
+  });
+
+  it("turns the public profile back on if saving fails", async () => {
+    api.mockRejectedValueOnce(new Error("Couldn't save"));
+    render(<PrivacySettings me={ME} entry={ENTRY} />);
+    const profile = screen.getByRole("switch", { name: "Public profile" });
+
+    await act(async () => {
+      fireEvent.click(profile);
+    });
+
+    expect(profile.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toBe("Couldn't save");
+  });
+
+  it("never makes the preview row a link, even with a profile", () => {
+    render(<PrivacySettings me={ME} entry={{ ...ENTRY, hasProfile: true }} />);
+
+    expect(screen.getAllByRole("link").map((l) => l.textContent)).toEqual(["localhost:3000/u/ada"]);
   });
 });

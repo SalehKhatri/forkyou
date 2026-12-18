@@ -5,7 +5,7 @@ import { WhatWeCount } from "./what-we-count";
 
 afterEach(cleanup);
 
-/** The cells of one row of the "Who sees what" table: Everyone, Only you, Moderators. */
+/** The cells of one row of the "Who sees what" table: Everyone, Friends, Only you, Moderators. */
 function row(name: string) {
   const header = screen.getByRole("rowheader", { name });
   const cells = within(header.closest("tr") as HTMLElement).getAllByRole("cell");
@@ -33,14 +33,15 @@ describe("WhatWeCount", () => {
   it("shows project names to you alone", () => {
     render(<WhatWeCount />);
 
-    expect(row("Project names")).toEqual(["No", "Yes", "No"]);
+    expect(row("Project names")).toEqual(["No", "No", "Yes", "No"]);
   });
 
   it("shows your row's badges to everyone, and moment badges only if you allow it", () => {
     render(<WhatWeCount />);
 
-    expect(row("Pinned badges, row style and title")).toEqual(["Yes", "Yes", "Yes"]);
+    expect(row("Pinned badges, row style and title")).toEqual(["Yes", "Yes", "Yes", "Yes"]);
     expect(row("Moment badges, like Night owl")).toEqual([
+      "if you allow it",
       "if you allow it",
       "Yes",
       "if you allow it",
@@ -50,19 +51,72 @@ describe("WhatWeCount", () => {
   it("keeps your time zone to you alone", () => {
     render(<WhatWeCount />);
 
-    expect(row("Your time zone, for badges")).toEqual(["No", "Yes", "No"]);
+    expect(row("Your time zone, for badges and your streak")).toEqual(["No", "No", "Yes", "No"]);
+  });
+
+  it("shows your streak and badges to everyone on your profile, unless you turn it off", () => {
+    render(<WhatWeCount />);
+
+    expect(row("Your streak, in days, and every badge")).toEqual([
+      "unless you hide your profile",
+      "Yes",
+      "Yes",
+      "Yes",
+    ]);
   });
 
   it("shows the coding-now dot to everyone only if you allow it, and never to moderators", () => {
     render(<WhatWeCount />);
 
-    expect(row("“Coding now” dot and language")).toEqual(["if you allow it", "Yes", "No"]);
+    expect(row("“Coding now” dot and language")).toEqual([
+      "if you allow it",
+      "if you allow it",
+      "Yes",
+      "No",
+    ]);
   });
 
   it("shows moderators how many keys you have, never the keys", () => {
     render(<WhatWeCount />);
 
-    expect(row("API keys")).toEqual(["No", "Yes", "how many"]);
+    expect(row("API keys")).toEqual(["No", "No", "Yes", "how many"]);
+  });
+
+  it("has a column for friends, between everyone and you", () => {
+    render(<WhatWeCount />);
+
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "What",
+      "Everyone",
+      "Friends",
+      "Only you",
+      "Moderators",
+    ]);
+  });
+
+  it("shows friends your time over every window, which everyone sees only in the top 100", () => {
+    render(<WhatWeCount />);
+
+    expect(row("Time in the last 24 hours and 30 days")).toEqual([
+      "if you're in the top 100",
+      "Yes",
+      "Yes",
+      "Yes",
+    ]);
+  });
+
+  it("lets the table alone scroll, as a region a keyboard can reach", () => {
+    render(<WhatWeCount />);
+
+    const region = screen.getByRole("region", { name: "Who sees what, table" });
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(region.querySelector("table")).not.toBeNull();
+  });
+
+  it("never shows friends your days and hours", () => {
+    render(<WhatWeCount />);
+
+    expect(row("Every day and hour, lines changed")).toEqual(["No", "No", "Yes", "Yes"]);
   });
 
   it("says moderators' actions are logged, without promising more than the code does", () => {

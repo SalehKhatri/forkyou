@@ -2,12 +2,16 @@ import "server-only";
 import type {
   ApiKey,
   AuditPage,
+  FriendLinkOwner,
+  FriendStatus,
+  FriendsResponse,
   HiddenAccount,
   LeaderboardRange,
   LeaderboardResponse,
   MeBadgesResponse,
   MeResponse,
   OnlineUser,
+  PublicProfile,
   ReviewQueueEntry,
   StaffMember,
   StaffOverview,
@@ -45,6 +49,48 @@ export async function getLeaderboard(range: LeaderboardRange): Promise<Leaderboa
   const res = await fetch(`${API_URL}/v1/leaderboard?range=${range}`, { next: { revalidate: 30 } });
   if (!res.ok) throw new Error(`leaderboard: ${res.status}`);
   return (await res.json()) as LeaderboardResponse;
+}
+
+/**
+ * Someone's public profile (ADR 0012), or null when there's none to show: no such account, the
+ * profile is switched off, staff hid them (all one 404), or a name too long to be a username (400).
+ * Sends the visitor's cookies, because a friend sees a switched-off profile (ADR 0017); the API
+ * answers that view `private, no-store`, and everyone else the public one. Never kept in Next's
+ * cache: when a revalidation answers 404 it goes on serving its last good copy, and a profile
+ * switched off would stay up. The API caches the public one for 30 s already.
+ */
+export async function getPublicProfile(username: string): Promise<PublicProfile | null> {
+  const res = await apiFetch(`/v1/users/${encodeURIComponent(username)}`);
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`public profile: ${res.status}`);
+  return (await res.json()) as PublicProfile;
+}
+
+/** Your friends, requests, blocks and link (ADR 0017), or null if they didn't load. */
+export async function getFriends(): Promise<FriendsResponse | null> {
+  const res = await apiFetch("/v1/friends");
+  return res.ok ? ((await res.json()) as FriendsResponse) : null;
+}
+
+/** How you're connected to `username`, for their profile's button; null signed out or on error. */
+export async function getFriendStatus(username: string): Promise<FriendStatus["status"] | null> {
+  const res = await apiFetch(`/v1/friends/status/${encodeURIComponent(username)}`);
+  return res.ok ? ((await res.json()) as FriendStatus).status : null;
+}
+
+/**
+ * Whose friend link this is, for the page it opens, or null for an unknown or replaced link (and
+ * one whose owner blocked you, which looks the same). The token goes in the body, not the URL.
+ */
+export async function resolveFriendLink(token: string): Promise<FriendLinkOwner | null> {
+  const res = await apiFetch("/v1/friends/links/resolve", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`friend link: ${res.status}`);
+  return (await res.json()) as FriendLinkOwner;
 }
 
 export async function getOnline(): Promise<{ count: number; users: OnlineUser[] }> {
