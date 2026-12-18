@@ -14,6 +14,9 @@ compared with earlier ones. How to rerun: [`apps/api/scripts/load/`](../apps/api
   2026-11-20, `/v1/me/today` since). The web side requests the
   leaderboard (random range) and the online list at fixed rates. 800 clients ≈ 800 people coding at
   the same time, about 23 requests per second.
+- Since 2026-12-18 the seed also has login sessions, friendships and switched-off profiles, and the
+  web side requests friends boards and profiles at fixed rates (`FRIENDS_RPS`, `PROFILE_RPS`), so
+  friends traffic competes with editors for the database, as it will in production.
 - `SPEED=5` multiplies every client's rate by 5, approximating 4,000 people coding at once.
 
 Latencies are measured by the load generator, so they include the network hop to the container.
@@ -556,6 +559,67 @@ costs about 20 ms (40 ms for a year of heavy history), and the bound keeps made-
 growing memory. The heavy user's cost is the all-time days query, so it grows with history; the
 cache absorbs repeat visits.
 
+## 2026-12-18 · Friends board (`GET /v1/leaderboard/friends`, [ADR 0017](adr/0017-friends.md))
+
+The public board's SQL became `rankedRows`, shared with the new friends board: the same query
+limited to the viewer and their accepted friends (`user_id = any(...)` in the `daily_stats` scan and
+the raw-session parts), with no top-100 cut, no cache and no `previousRank`. A friend's view of a
+switched-off profile is built per request, outside the profile cache. Measured on the throwaway
+stack (1 CPU each) with the load-test seed, which now includes login sessions, friendships (about 10
+per user, about 206 for every hundredth, `load1` with all 1,999) and one profile in ten switched
+off, and session lengths randomised to 60–240 s so totals differ: 2,000 users, 2.83 million
+sessions, 15,584 friendships. Commit f6556be.
+
+**Query cost, uncached** (p50, 20 runs, service call, by group size including the viewer; times are
+UTC):
+
+| Members | day, 00:00 / 09:00 / 12:00 / 16:30 | week                    | month                   |
+| ------- | ---------------------------------- | ----------------------- | ----------------------- |
+| 5       | 1.6 / 2.2 / 2.0 / 1.7              | 1.7 / 1.8 / 1.9 / 1.7   | 1.8 / 2.0 / 3.4 / 2.1   |
+| 50      | 2.8 / 5.2 / 3.4 / 4.6              | 3.4 / 5.2 / 4.1 / 4.9   | 5.0 / 7.0 / 5.9 / 7.4   |
+| 500     | 12.8 / 17.1 / 64 / 18.2            | 18.5 / 21.0 / 82 / 22.8 | 30.8 / 27.0 / 70 / 37.7 |
+| 2,000   | 40 / 49 / 90 / 43                  | 65 / 66 / 148 / 68      | 102 / 88 / 177 / 97     |
+
+(The 500-member noon cells were noisy; best of 20 were 28 / 35 / 62 ms. These group sizes were
+measured on the seed before friendships were added to it, with the same query.) Over HTTP on the
+final seed, p50 / p95: a user with about 10 friends 3.0–3.5 / 3.2–7.3 ms; a hundredth user (207
+members) 9–14 / 10–17 ms; `load1` (2,000 members) 32 / 35 (day), 57 / 60 (week), 72 / 86 (month).
+A friend's view of a switched-off profile: 3.2 / 14 ms; a stranger's 404: 2.3 / 2.7 ms.
+
+**Plans.** Small groups use the `(user_id, day, language)` and `(user_id, started_at)` indexes and
+never scan `daily_stats`. At 500 the rollup is still read by index, but the raw half-day slices go
+through the `started_at` index and are filtered by user, discarding 16–27k rows per slice, which is
+where the noon cost comes from. At 2,000 it is the public board's plan.
+
+**The public board is unchanged:** p50 at 12:00 UTC 48.6 → 52.4 / 78.1 → 79.3 / 108.0 → 108.5 ms
+(day / week / month), and the same at 00:00, 09:00 and 16:30; output identical for 1,500 entries.
+
+**Under load** (`run.ts` with friends traffic, 2 friends-board and 2 profile requests a second;
+`main` has no friends board, so it ran with `FRIENDS_RPS=0`), p50 / p99 in ms:
+
+| Endpoint                      | 1×, 10 min: `main` | 1×: this change | 5×, 3 min: `main` | 5×: this change |
+| ----------------------------- | ------------------ | --------------- | ----------------- | --------------- |
+| `GET /v1/leaderboard`         | 3.5 / 7.9          | 3.6 / 8.4       | 1.6 / 6.4         | 1.7 / 8.5       |
+| `GET /v1/leaderboard/friends` | n/a                | 13.2 / 30.4     | n/a               | 7.3 / 21.9      |
+| `GET /v1/me/today`            | 3.0 / 6.3          | 3.5 / 7.7       | 2.0 / 6.4         | 1.9 / 5.8       |
+| `GET /v1/presence/online`     | 6.1 / 14.1         | 6.6 / 14.3      | 2.7 / 8.4         | 2.7 / 13.1      |
+| `GET /v1/users/:username`     | 7.7 / 16.9         | 8.8 / 19.3      | 3.9 / 12.8        | 3.5 / 21.2      |
+| `POST /v1/presence`           | 7.3 / 13.7         | 7.6 / 12.9      | 3.6 / 16.3        | 3.5 / 15.4      |
+| `POST /v1/sessions`           | 19.3 / 29.2        | 15.5 / 27.2     | 8.5 / 24.4        | 7.9 / 23.7      |
+
+Every response was a 200, 204 or an expected 404 (on `main` a friend's request for a switched-off
+profile is a 404). CPU average / peak at 1×: API 7.8 / 19% → 8.7 / 20%, Postgres 7.4 / 26% → 8.5 /
+28%; at 5×: API 15.9 / 24% → 15.9 / 22%, Postgres 13.0 / 30% → 14.1 / 32%.
+
+**Exactness.** The friends board matched a brute-force ranking of raw sessions at seven moments
+(00:00, 09:00, 11:59:59.999, 12:00, 12:00:00.001, 16:30, 23:59:59.999) × 3 ranges × 4 group sizes:
+51,255 rows, 0 differed (on the earlier seed, same SQL).
+
+**Conclusion.** Friends traffic adds about a point of Postgres CPU and slows nothing else. A board of
+about 200 friends takes 10–17 ms and one of 2,000 takes 32–72 ms (up to 177 ms at noon), so no cap
+or cache is needed yet. If groups of 1,000 or more become common, add a short per-user cache or a
+cap near 500 first. Not tested: many concurrent requests to one 2,000-member board.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |
@@ -570,6 +634,8 @@ cache absorbs repeat visits.
 | Badges · 800           | 13,804   | 0      | 37 ms (sessions)           | not recorded            |
 | Profiles · 800         | 7,755    | 0      | 29 ms (sessions)           | 7.9% / 14%              |
 | Profiles · 5×          | 19,100   | 0      | 25 ms (sessions)           | 15% / 24%               |
+| Friends · 800          | 16,237   | 0      | 30 ms (friends board)      | 8.5% / 28%              |
+| Friends · 5×           | 19,270   | 0      | 24 ms (sessions)           | 14.1% / 32%             |
 
 **Conclusions:**
 

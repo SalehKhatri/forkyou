@@ -167,6 +167,16 @@ export const leaderboardResponseSchema = z.object({
 export type LeaderboardResponse = z.infer<typeof leaderboardResponseSchema>;
 
 /**
+ * `GET /v1/leaderboard/friends?range=`: you and your friends, ranked by the public board's rules
+ * (ADR 0017). Not capped at the board's 100: there's no cap on friends. No `previousRank` yet.
+ */
+export const friendsBoardResponseSchema = z.object({
+  range: z.enum(LEADERBOARD_RANGES),
+  entries: z.array(leaderboardEntrySchema),
+});
+export type FriendsBoardResponse = z.infer<typeof friendsBoardResponseSchema>;
+
+/**
  * `GET /v1/users/:username`, someone's public profile (ADR 0012): only what's already public, plus
  * their current streak. Never projects, days, hours, lines, editors, or their name or email.
  */
@@ -270,6 +280,16 @@ export type FriendsResponse = z.infer<typeof friendsResponseSchema>;
  */
 export const friendRequestResultSchema = z.object({ status: z.enum(["pending", "friends"]) });
 export type FriendRequestResult = z.infer<typeof friendRequestResultSchema>;
+
+/**
+ * `GET /v1/friends/status/:username`: how you're connected to someone, for their profile's "Add
+ * friend" button. `none` for anyone you have nothing with, an unknown name included, so it never
+ * says whether an account exists.
+ */
+export const friendStatusSchema = z.object({
+  status: z.enum(["none", "outgoing", "incoming", "friends", "blocked", "self"]),
+});
+export type FriendStatus = z.infer<typeof friendStatusSchema>;
 
 export const meResponseSchema = z.object({
   id: z.uuid(),

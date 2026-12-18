@@ -2,14 +2,19 @@
 
 Checks how the API copes with realistic traffic and data volume. Results and the current
 conclusions are in [docs/performance.md](../../../../docs/performance.md); rerun this before a
-release that touches ingestion, presence, stats or the leaderboard. AI agents can run the whole
+release that touches ingestion, presence, stats, the leaderboard, profiles or friends. AI agents can run the whole
 comparison of `main` and a branch with the `perf-bench` agent (`.claude/agents/perf-bench.md`).
 
-- `seed.sql` creates 2,000 users with API keys (`fy_load_1` … `fy_load_2000`) and 30 days of
-  sessions, about 2.4 million rows.
+- `seed.sql` creates 2,000 users with API keys (`fy_load_1` … `fy_load_2000`), browser login
+  sessions (cookie `fy_load_session_1` …) and 30 days of sessions, about 2.4 million rows. It also
+  makes friends ([ADR 0017](../../../../docs/adr/0017-friends.md)): user N with N+1 … N+5, so most
+  people have about 10; every hundredth user with the next 200 as well; and `load1`
+  with everyone (1,999), the worst case. One profile in ten is switched off.
 - `run.ts` simulates editor extensions on the VS Code extension's schedule (presence every
   60 s, an upload every 3–5 minutes followed by a `/v1/me/today` request) plus leaderboard and
-  online-list traffic, and prints latency per endpoint.
+  online-list traffic, and, signed in as random users, friends boards and profiles. Half the
+  profile requests are a friend's, so a switched-off one takes the uncached friend's view. It
+  prints latency per endpoint.
 
 **Never run either against a database with real data.** Use the throwaway stack below.
 
@@ -45,6 +50,8 @@ BASE_URL=http://localhost:4100 CLIENTS=800 DURATION_S=600 \
 | `DURATION_S`      | `600`                   | Length of the run                                      |
 | `LEADERBOARD_RPS` | `2`                     | Leaderboard requests per second (random range)         |
 | `ONLINE_RPS`      | `1`                     | Online-list requests per second                        |
+| `FRIENDS_RPS`     | `2`                     | Friends-board requests per second (random user, range) |
+| `PROFILE_RPS`     | `2`                     | Profile requests per second (half a friend's)          |
 | `BASE_URL`        | `http://localhost:4100` | API to test                                            |
 
 Watch resource use alongside with `docker stats forkyou-load-api-1 forkyou-load-postgres-1`.

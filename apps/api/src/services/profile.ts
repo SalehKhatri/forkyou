@@ -10,10 +10,11 @@ import {
 } from "@forkyou/shared";
 import { sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { users } from "../db/schema.js";
+import { type User, users } from "../db/schema.js";
 import { usernameIs } from "../db/username.js";
 import { days } from "../lib/time.js";
 import { dayIn, dayTotals, earnedSoFar } from "./badges.js";
+import { areFriends } from "./friends.js";
 import { isOnline } from "./presence.js";
 import { countStreaks } from "./stats.js";
 
@@ -40,7 +41,36 @@ export async function getPublicProfile(
 ): Promise<PublicProfile | null> {
   const [user] = await db.select().from(users).where(usernameIs(username)).limit(1);
   if (!user?.profilePublic || user.leaderboardHiddenAt !== null) return null;
+  return buildProfile(db, user, boards, now);
+}
 
+/**
+ * The same profile for `viewer` when `username` has switched theirs off and they're friends
+ * (ADR 0017): friends see it anyway, and nobody else does. Null otherwise, including for an
+ * account hidden by staff, which stays hidden from friends too. It's one person's view, so the
+ * caller must never put it in a shared cache. `boards` is a loader, called only once the viewer
+ * turns out to be a friend, so a 404 costs nothing extra.
+ */
+export async function getProfileForFriend(
+  db: Db,
+  viewer: User,
+  username: string,
+  boards: () => Promise<Record<LeaderboardRange, LeaderboardResponse>>,
+  now: Date,
+): Promise<PublicProfile | null> {
+  const [user] = await db.select().from(users).where(usernameIs(username)).limit(1);
+  if (!user || user.profilePublic || user.leaderboardHiddenAt !== null) return null;
+  if (!(await areFriends(db, viewer.id, user.id))) return null;
+  return buildProfile(db, user, await boards(), now);
+}
+
+/** The profile itself, with the guarantees above, for a user the caller may show. */
+async function buildProfile(
+  db: Db,
+  user: User,
+  boards: Record<LeaderboardRange, LeaderboardResponse>,
+  now: Date,
+): Promise<PublicProfile> {
   const onBoard = LEADERBOARD_RANGES.flatMap((range) => {
     const entry = boards[range].entries.find((e) => e.username === user.username);
     return entry ? [{ range, entry }] : [];

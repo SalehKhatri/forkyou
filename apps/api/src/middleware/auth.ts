@@ -1,6 +1,8 @@
+import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../context.js";
+import type { User } from "../db/schema.js";
 import type { Env } from "../env.js";
 import { unauthorized } from "../lib/errors.js";
 import { validateApiKey, validateAuthSession } from "../services/auth.js";
@@ -62,3 +64,15 @@ export const requireAuth = (...methods: Method[]) =>
 
     throw unauthorized();
   });
+
+/**
+ * The signed-in user on a public route, from the login cookie, or null. Never refuses and never
+ * renews the cookie: public routes answer without it, and use it only to show a friend more
+ * (ADR 0017). API keys don't count here.
+ */
+export async function sessionUser(c: Context<AppEnv>): Promise<User | null> {
+  const { db, env, now } = c.var.deps;
+  const token = getCookie(c, sessionCookieName(env));
+  if (!token) return null;
+  return (await validateAuthSession(db, token, now()))?.user ?? null;
+}

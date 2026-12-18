@@ -176,7 +176,14 @@ to it ([ADR 0012](adr/0012-public-profiles.md)). Treat a missing value as `false
 ### `GET /v1/users/:username` (public)
 
 Someone's public profile ([ADR 0012](adr/0012-public-profiles.md)): only what's already public on
-the board, plus their current streak. The name matches in any case. Cached 30 s.
+the board, plus their current streak. The name matches in any case. Cached 30 s
+(`Cache-Control: public, max-age=30`).
+
+A friend sees the profile even when it's switched off ([ADR 0017](adr/0017-friends.md)): with the
+friend's session cookie, a switched-off profile answers `200` with the same shape and
+`Cache-Control: private, no-store`. It's built outside the shared cache, so one friend's view never
+reaches anyone else. Everyone else still gets the `404`, and an account hidden by staff stays `404`
+to friends too.
 
 ```json
 {
@@ -212,10 +219,10 @@ the board, plus their current streak. The name matches in any case. Cached 30 s.
 Never included: projects, days and hours, lines changed, editors, the name or email from GitHub,
 or the time zone itself.
 
-| Error                 | When                                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `404 not_found`       | No such account, the profile is switched off, or staff hid the account. All look alike. |
-| `400 invalid_request` | The name is longer than 39 characters (GitHub's limit)                                  |
+| Error                 | When                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `404 not_found`       | No such account, the profile is switched off (unless you're their friend), or staff hid the account. All look alike. |
+| `400 invalid_request` | The name is longer than 39 characters (GitHub's limit)                                                               |
 
 ### `GET /v1/me` (API key or cookie)
 
@@ -261,7 +268,8 @@ ever returned for you. Treat a missing value as `null`.
 less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
 
 `profilePublic` says your public profile is on ([ADR 0012](adr/0012-public-profiles.md)). It's on
-by default; off, `GET /v1/users/:username` answers `404` and your row isn't a link. Treat a missing
+by default; off, `GET /v1/users/:username` answers `404` to everyone but your friends, and your row
+on the public board isn't a link. Treat a missing
 value as `true`.
 
 ### `PATCH /v1/me/row` (cookie)
@@ -425,6 +433,7 @@ Editors have no business here, so API keys get `401`. Usernames match in any cas
 
 | Endpoint                                     | Body / response                                                                                                                                                                                                                                                       |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends/status/:username`           | `{ status }`: `none`, `outgoing`, `incoming`, `friends`, `blocked` (you blocked them) or `self`, for a profile's "Add friend" button. `none` for an unknown name and for someone who blocked you.                                                                     |
 | `GET /v1/friends`                            | `{ friends, incoming, outgoing, blocked, link }`. The lists are `[{ username, avatarUrl, since }]`, newest first; `since` is when you became friends, the request was sent, or you blocked them. `link` is `{ createdAt }` while your friend link is on, else `null`. |
 | `POST /v1/friends/requests`                  | `{ username }` or `{ token }` (from a friend link) → `201 { "status": "pending" }`, or `200 { "status": "friends" }` if they had already asked you, which accepts theirs.                                                                                             |
 | `POST /v1/friends/requests/:username/accept` | `204`, or `404` if they haven't asked you                                                                                                                                                                                                                             |
@@ -465,6 +474,21 @@ asking back accepts as usual. Those people can still send requests, and be reach
 friend link. Accept, decline and remove answer the same `404` for an unknown
 name as for someone with nothing between you. A friend whom staff later hide stays in your list:
 moderation keeps them off boards, not out of friends.
+
+### `GET /v1/leaderboard/friends?range=day|week|month` (cookie)
+
+Your friends board ([ADR 0017](adr/0017-friends.md)): you and your friends, ranked by the public
+board's rules, so a friend's time is the same number on both. Same shape as `GET /v1/leaderboard`,
+with three differences:
+
+- **No top-100 cut:** everyone among you with time in the window is on it, however far down the
+  public board. There's no cap on friends, so neither is there on the entries.
+- **Hidden accounts are left out,** except you: your own friends board always shows you.
+- **No `previousRank` yet.** Clients read a missing value as unknown and show no movement.
+
+`hasProfile` is `true` for every friend, since friends see each other's profiles even when they're
+switched off, and for your own row only if your profile is on. Per user, so it's never cached
+(`Cache-Control: private, no-store`). `401` without a session; API keys can't read it.
 
 ### API keys (cookie)
 

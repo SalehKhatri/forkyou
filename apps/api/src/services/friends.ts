@@ -4,6 +4,7 @@ import {
   type FriendLinkOwner,
   type FriendRequest,
   type FriendRequestResult,
+  type FriendStatus,
   type FriendsResponse,
 } from "@forkyou/shared";
 import { and, asc, desc, eq, or, sql } from "drizzle-orm";
@@ -371,11 +372,50 @@ export async function blockUser(
   });
 }
 
-/** Unblocks `username`. Nothing comes back: you'd both have to ask again. Unknown names are fine. */
+/** Unblocks `username`. Nothing comes back: you'd both have to ask again. Unknown names are OK. */
 export async function unblockUser(db: Db, me: User, username: string): Promise<void> {
   const [other] = await db.select().from(users).where(usernameIs(username)).limit(1);
   if (!other) return;
   await db
     .delete(friendBlocks)
     .where(and(eq(friendBlocks.blockerId, me.id), eq(friendBlocks.blockedId, other.id)));
+}
+
+/** The ids of `me`'s friends: accepted friendships only, never pending requests. */
+export async function friendIds(db: Db, me: string): Promise<string[]> {
+  const rows = await db
+    .select({
+      id: sql<string>`case when ${friendships.userA} = ${me}
+        then ${friendships.userB} else ${friendships.userA} end`,
+    })
+    .from(friendships)
+    .where(
+      and(
+        eq(friendships.status, "accepted"),
+        or(eq(friendships.userA, me), eq(friendships.userB, me)),
+      ),
+    );
+  return rows.map((r) => r.id);
+}
+
+/** Whether two people are friends (an accepted friendship, not a request). */
+export async function areFriends(db: Db, x: string, y: string): Promise<boolean> {
+  const row = await pairRow(db, x, y);
+  return row?.status === "accepted";
+}
+
+/**
+ * How you're connected to `username`, for their profile's "Add friend" button. Answers `none` for
+ * anyone you have nothing with, including unknown names and anyone who blocked you, so it never
+ * says whether an account exists or that you were blocked. Your own block shows as `blocked`.
+ */
+export async function friendStatus(db: Db, me: User, username: string): Promise<FriendStatus> {
+  const [other] = await db.select().from(users).where(usernameIs(username)).limit(1);
+  if (!other) return { status: "none" };
+  if (other.id === me.id) return { status: "self" };
+  if (await hasBlocked(db, me.id, other.id)) return { status: "blocked" };
+  const row = await pairRow(db, me.id, other.id);
+  if (!row) return { status: "none" };
+  if (row.status === "accepted") return { status: "friends" };
+  return { status: row.requestedBy === me.id ? "outgoing" : "incoming" };
 }
