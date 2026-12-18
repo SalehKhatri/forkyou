@@ -306,9 +306,13 @@ export type FriendStatus = z.infer<typeof friendStatusSchema>;
 
 /**
  * The data of each event on `GET /v1/me/events` (Server-Sent Events, ADR 0017). The event's name
- * is what happened (`friend_request`, `friend_accepted`); this says who.
+ * is what happened (`friend_request`, `friend_accepted`); this says who, with their avatar (added
+ * later, so an older server's event reads as `null`).
  */
-export const friendEventDataSchema = z.object({ username: z.string() });
+export const friendEventDataSchema = z.object({
+  username: z.string(),
+  avatarUrl: z.string().nullable().default(null),
+});
 export type FriendEventData = z.infer<typeof friendEventDataSchema>;
 
 /**

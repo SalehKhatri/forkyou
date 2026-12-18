@@ -90,7 +90,9 @@ describe("GET /v1/me/events", () => {
 
     expect(stream.res.status).toBe(200);
     expect(stream.res.headers.get("content-type")).toBe("text/event-stream");
-    expect(stream.res.headers.get("cache-control")).toBe("private, no-store");
+    // no-transform: a proxy that compresses (the web app's /api rewrite does) buffers the stream
+    // until it ends, so no event would arrive.
+    expect(stream.res.headers.get("cache-control")).toBe("private, no-store, no-transform");
     expect(stream.res.headers.get("x-accel-buffering")).toBe("no");
     expect(await stream.next()).toEqual({ event: "ready", data: "{}" });
     await stream.close();
@@ -106,6 +108,24 @@ describe("GET /v1/me/events", () => {
     const event = await stream.next();
     expect(event.event).toBe("friend_request");
     expect(who(event.data)).toBe("ada");
+    await stream.close();
+  });
+
+  it("says who sent it with their avatar, so the toast can show their face", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const linus = await createUserWithSession(db, "linus");
+    await db.execute(
+      sql`update users set avatar_url = 'https://avatars.githubusercontent.com/u/1' where username = 'ada'`,
+    );
+    const stream = await listening(linus.cookie);
+
+    await app().request("/v1/friends/requests", json({ username: "linus" }, ada.cookie));
+
+    const event = await stream.next();
+    expect(JSON.parse(event.data ?? "")).toEqual({
+      username: "ada",
+      avatarUrl: "https://avatars.githubusercontent.com/u/1",
+    });
     await stream.close();
   });
 
@@ -374,6 +394,7 @@ describe("EventHub", () => {
     to,
     type: "friend_request",
     username,
+    avatarUrl: null,
   });
 
   it("delivers an event to every open stream of its user, and no one else", () => {

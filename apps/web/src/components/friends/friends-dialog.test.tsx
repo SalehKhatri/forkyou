@@ -6,11 +6,18 @@ import { FriendsDialog } from "./friends-dialog";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api.client", () => ({ api }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const nav = vi.hoisted(() => ({ params: new URLSearchParams(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), replace: nav.replace }),
+  useSearchParams: () => nav.params,
+  usePathname: () => "/dashboard",
+}));
 
 afterEach(() => {
   cleanup();
   api.mockReset();
+  nav.params = new URLSearchParams();
+  nav.replace.mockReset();
 });
 
 const SINCE = "2026-12-01T12:00:00.000Z";
@@ -100,5 +107,24 @@ describe("FriendsDialog", () => {
     expect(
       within(screen.getByRole("dialog")).getByText("Friends since", { exact: false }),
     ).toBeDefined();
+  });
+
+  it("opens when the address asks for it, and takes that back off when closed", async () => {
+    nav.params = new URLSearchParams("friends");
+    render(<FriendsDialog initial={{ ...EMPTY, incoming: [person("linus")] }} />);
+
+    expect(screen.getByRole("dialog", { name: "Friends" })).toBeDefined();
+    await click("Close");
+
+    expect(nav.replace).toHaveBeenCalledWith("/dashboard", { scroll: false });
+  });
+
+  it("starts again from fresh server data, like a request that arrived live", () => {
+    const { rerender } = render(<FriendsDialog initial={EMPTY} />);
+    expect(screen.getByRole("button", { name: "0 friends" })).toBeDefined();
+
+    rerender(<FriendsDialog initial={{ ...EMPTY, incoming: [person("linus")] }} />);
+
+    expect(screen.getByRole("button", { name: "0 friends, 1 request for you" })).toBeDefined();
   });
 });

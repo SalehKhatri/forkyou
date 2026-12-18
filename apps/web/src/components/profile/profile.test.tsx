@@ -11,6 +11,11 @@ import { Profile } from "./profile";
 
 const { api } = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock("@/lib/api.client", () => ({ api }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/dashboard",
+}));
 
 const H = 3600;
 

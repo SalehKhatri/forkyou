@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Toast } from "./toast";
+import { InToastArea, Toast, ToastArea } from "./toast";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -51,5 +51,37 @@ describe("Toast", () => {
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
 
     expect(onDismiss).toHaveBeenCalledOnce();
+  });
+});
+
+describe("InToastArea", () => {
+  it("puts toasts in the page's one area, so two at once stack", () => {
+    const { container } = render(<ToastArea />);
+    const area = container.querySelector("#toasts") as HTMLElement;
+    render(
+      <>
+        <InToastArea>
+          <Toast onDismiss={() => {}}>You earned Spark!</Toast>
+        </InToastArea>
+        <InToastArea>
+          <Toast onDismiss={() => {}}>ada accepted your friend request.</Toast>
+        </InToastArea>
+      </>,
+    );
+
+    expect(Array.from(area.querySelectorAll("[role=status]"), (t) => t.textContent)).toEqual([
+      expect.stringContaining("You earned Spark!"),
+      expect.stringContaining("ada accepted your friend request."),
+    ]);
+  });
+
+  it("draws its own place at the bottom when the page has no area", () => {
+    render(
+      <InToastArea>
+        <Toast onDismiss={() => {}}>Saved.</Toast>
+      </InToastArea>,
+    );
+
+    expect(screen.getByRole("status").closest(".fixed")).not.toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "@/lib/cx";
 
 type ToastProps = {
@@ -68,4 +69,27 @@ export function Toast({ children, icon, onDismiss, durationMs = 6000, className 
       </button>
     </div>
   );
+}
+
+const TOAST_AREA = "toasts";
+const stack =
+  "pointer-events-none fixed inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2 px-4";
+
+/**
+ * Where toasts appear: one stack at the bottom of the screen, placed once in the layout, so two
+ * toasts at once (a badge earned as a friend accepts) sit one above the other, never on top.
+ */
+export function ToastArea() {
+  return <div id={TOAST_AREA} className={stack} />;
+}
+
+/**
+ * Puts a toast in the page's `ToastArea`. Toasts only ever appear after something happens in the
+ * browser, so reading the document while rendering is safe. Without an area (a component test, a
+ * page outside the layout) it draws its own.
+ */
+export function InToastArea({ children }: { children: ReactNode }) {
+  const area = typeof document === "undefined" ? null : document.getElementById(TOAST_AREA);
+  const toast = <div className="pointer-events-auto">{children}</div>;
+  return area ? createPortal(toast, area) : <div className={stack}>{toast}</div>;
 }

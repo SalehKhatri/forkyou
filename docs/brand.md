@@ -218,6 +218,12 @@ Friends (ADR 0017) are built from the same parts as the rest of the site:
   win-coloured count beside it when requests are waiting for you (`FriendsDialog`). It opens a
   dialog with requests for you, requests you sent and your friends. Settings shows "You haven't
   blocked anyone." rather than an empty space.
+- **Notifications** arrive live on every page (ADR 0017). Requests waiting for you are a
+  win-coloured count on your avatar, ringed in the page colour so it reads on top of it, and on
+  Friends in the account menu, which opens that dialog (`/dashboard?friends`). A toast with their
+  avatar says what happened: "linus sent you a friend request." as it's sent, and "ada accepted
+  your friend request." (or "ada and 2 others…") when it happens or the next time you open
+  ForkYou, once. The request toast only tells you; you answer in the dialog.
 - **Settings → Friends** (`FriendsSettings`) is one card, laid out like Your editor: your friend
   link, then the people you blocked. A new link is shown once in the API key's amber callout, with
   Copy, since only its hash is kept.
@@ -410,7 +416,9 @@ A toast confirms something quietly and leaves by itself (`Toast` in `src/compone
 (`bg-fg`, `text-bg`) at the bottom of the screen that pops up once, stays while the pointer or focus is
 on it, and has a dismiss button. It's a polite status, so screen readers hear it without losing their
 place. Never put anything in a toast that the user has to act on; that's a `Notice` or a dialog. The
-first one is the "earned" toast for badges.
+"earned" toast for badges and the friend toasts (The board → Friends) are the ones there are. Every
+toast goes into the one `ToastArea` in the layout (`InToastArea`), so two at once stack rather
+than overlap. Its line is semibold, balanced so a long one doesn't leave a word alone.
 
 ## Ember, the mascot
 

@@ -504,21 +504,24 @@ event: ready
 data: {}
 
 event: friend_request
-data: {"username":"ada"}
+data: {"username":"ada","avatarUrl":"https://avatars.githubusercontent.com/u/1"}
 
 event: friend_accepted
-data: {"username":"linus"}
+data: {"username":"linus","avatarUrl":null}
 
 : keep-alive
 ```
 
 - `ready` comes first, once the stream is subscribed. `friend_request` means someone asked you;
   `friend_accepted` means someone accepted your request, by accepting or by asking you back. The
-  data is only who; `friendEventDataSchema` in `packages/shared`.
+  data is only who, as their profile shows them: `username` and `avatarUrl` (`friendEventDataSchema`
+  in `packages/shared`). `avatarUrl` was added later; treat a missing one as `null`.
 - A comment every 25 s keeps proxies from closing an idle stream. The session is checked once,
   when it opens, and the server ends the stream after an hour, so a signed-out tab doesn't keep
   getting events: the browser's `EventSource` reconnects by itself and signs in again. Sent
-  `Cache-Control: private, no-store` and `X-Accel-Buffering: no`.
+  `Cache-Control: private, no-store, no-transform` and `X-Accel-Buffering: no`, so proxies pass
+  each event on at once: one that compressed the stream (the web app's `/api` rewrite would) holds
+  every event until the stream ends.
 - Open it only while the page is visible. Catch up with `GET /v1/friends/notifications` below on
   every `ready` and whenever the tab comes back: an event sent while no stream was open (or while
   the server was reconnecting to Postgres) isn't kept.

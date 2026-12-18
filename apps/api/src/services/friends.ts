@@ -231,7 +231,12 @@ export async function sendFriendRequest(
       // The row is locked above, so this always accepts; the check only guards against a future
       // change to how the row is read.
       if (accepted) {
-        await notifyFriend(tx, { to: other.id, type: "friend_accepted", username: me.username });
+        await notifyFriend(tx, {
+          to: other.id,
+          type: "friend_accepted",
+          username: me.username,
+          avatarUrl: me.avatarUrl,
+        });
         return { status: "friends" };
       }
     }
@@ -240,7 +245,12 @@ export async function sendFriendRequest(
     await tx
       .insert(friendships)
       .values({ userA: a, userB: b, requestedBy: me.id, status: "pending", createdAt: now });
-    await notifyFriend(tx, { to: other.id, type: "friend_request", username: me.username });
+    await notifyFriend(tx, {
+      to: other.id,
+      type: "friend_request",
+      username: me.username,
+      avatarUrl: me.avatarUrl,
+    });
     return { status: "pending" };
   });
 }
@@ -273,7 +283,12 @@ export async function acceptFriendRequest(
       )
       .returning({ a: friendships.userA });
     if (!accepted) throw notFound("Friend request");
-    await notifyFriend(tx, { to: other.id, type: "friend_accepted", username: me.username });
+    await notifyFriend(tx, {
+      to: other.id,
+      type: "friend_accepted",
+      username: me.username,
+      avatarUrl: me.avatarUrl,
+    });
   });
 }
 

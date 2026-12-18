@@ -9,6 +9,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/",
   useRouter: () => ({ refresh: vi.fn() }),
 }));
+// Live friend notifications have their own tests; here they'd need a server to stream from.
+vi.mock("./friends/use-friend-notifications", () => ({
+  useFriendNotifications: () => ({ incoming: 0, toast: null, dismiss: () => {} }),
+}));
 
 const { SiteHeader } = await import("./site-header");
 
