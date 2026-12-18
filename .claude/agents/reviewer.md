@@ -55,7 +55,8 @@ Reading isn't enough. Run what's affected and look at the output.
   `pg_isready -h localhost -p 5432`, and whether the dev servers answer on :3000 and :4000.
 - **Where:** if you're given a worktree (`node scripts/worktree.mjs`), run everything from it. The
   main checkout runs the user's `pnpm dev` on `main`, so the API on :4000 doesn't have the branch's
-  changes; a worktree's own web app may run on the port its author gives you.
+  changes; a worktree's own web app may run on the port its author gives you, on the worktree's
+  preview database (`.preview-database-url`), which its tests never touch.
 - **Tests:** the changed test files first
   (`pnpm --filter @forkyou/api exec vitest run test/ingest.test.ts`), then the full suite of each
   touched package (`pnpm --filter @forkyou/web test`). API tests need Postgres; if it's down, say so.
