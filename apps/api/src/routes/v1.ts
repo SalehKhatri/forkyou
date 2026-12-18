@@ -34,7 +34,7 @@ import { AppError, errorBody, notFound } from "../lib/errors.js";
 import { staffRoleOf } from "../lib/staff.js";
 import { isValidTimeZone } from "../lib/time.js";
 import { validate } from "../lib/validate.js";
-import { requireAuth, sessionCookieName } from "../middleware/auth.js";
+import { requireAuth, sessionCookieName, sessionUser } from "../middleware/auth.js";
 import { deleteAccount, exportAccount, saveTimeZone } from "../services/account.js";
 import { createApiKey, listApiKeys, revokeApiKey } from "../services/auth.js";
 import { awardBadgesForUpload, getMyBadges, markBadgesSeen } from "../services/badges.js";
@@ -44,6 +44,8 @@ import {
   createFriendLink,
   deleteFriendLink,
   deleteFriendRequest,
+  friendIds,
+  friendStatus,
   listFriends,
   removeFriend,
   resolveFriendLink,
@@ -51,9 +53,9 @@ import {
   unblockUser,
 } from "../services/friends.js";
 import { ingestSessions } from "../services/ingest.js";
-import { getLeaderboard } from "../services/leaderboard.js";
+import { getFriendsBoard, getLeaderboard } from "../services/leaderboard.js";
 import { listOnlineUsers, recordPresence } from "../services/presence.js";
-import { getPublicProfile } from "../services/profile.js";
+import { getProfileForFriend, getPublicProfile } from "../services/profile.js";
 import { getRankStandings } from "../services/rank-badges.js";
 import { saveRow } from "../services/row.js";
 import { getTodaySeconds, getUserStats } from "../services/stats.js";
@@ -65,6 +67,17 @@ const cachedBoard = (c: Context<AppEnv>, range: LeaderboardRange): Promise<Leade
     getLeaderboard(db, range, now()),
   ) as Promise<LeaderboardResponse>;
 };
+
+/** All three boards from the shared cache, by range: a profile's ranks come from these. */
+async function allBoards(
+  c: Context<AppEnv>,
+): Promise<Record<LeaderboardRange, LeaderboardResponse>> {
+  const boards = await Promise.all(LEADERBOARD_RANGES.map((range) => cachedBoard(c, range)));
+  return Object.fromEntries(LEADERBOARD_RANGES.map((range, i) => [range, boards[i]])) as Record<
+    LeaderboardRange,
+    LeaderboardResponse
+  >;
+}
 
 /** Your row as you chose it; ids the catalogues no longer know read as the defaults. */
 const meRow = (u: AppEnv["Variables"]["user"]): MeResponse["row"] => ({
@@ -196,6 +209,28 @@ export const v1Routes = new Hono<AppEnv>()
   // Web only: editors have no business with friends, so API keys can't read or change them.
   .get("/friends", requireAuth("session"), async (c) =>
     c.json(await listFriends(c.var.deps.db, c.var.user)),
+  )
+  .get("/friends/status/:username", requireAuth("session"), async (c) =>
+    c.json(await friendStatus(c.var.deps.db, c.var.user, c.req.param("username"))),
+  )
+  // Per user, so never cached: it's computed from daily_stats for you and your friends only.
+  .get(
+    "/leaderboard/friends",
+    requireAuth("session"),
+    validate("query", leaderboardQuerySchema),
+    async (c) => {
+      const { db, now } = c.var.deps;
+      const friends = await friendIds(db, c.var.user.id);
+      const board = await getFriendsBoard(
+        db,
+        c.var.user.id,
+        friends,
+        c.req.valid("query").range,
+        now(),
+      );
+      c.header("Cache-Control", "private, no-store");
+      return c.json(board);
+    },
   )
   .post(
     "/friends/requests",
@@ -333,18 +368,24 @@ export const v1Routes = new Hono<AppEnv>()
     async (c) => {
       const { username } = c.req.valid("param");
       const { db, profileCache, now } = c.var.deps;
-      const profile = await profileCache.getOrSet(username.toLowerCase(), async () => {
-        const boards = await Promise.all(LEADERBOARD_RANGES.map((range) => cachedBoard(c, range)));
-        const byRange = Object.fromEntries(
-          LEADERBOARD_RANGES.map((range, i) => [range, boards[i]]),
-        ) as Record<LeaderboardRange, LeaderboardResponse>;
-        return getPublicProfile(db, username, byRange, now());
-      });
-      // Unknown, switched off and hidden by staff all answer alike (ADR 0012).
-      if (!profile) throw notFound("User");
-      c.header("Cache-Control", "public, max-age=30");
+      const profile = await profileCache.getOrSet(username.toLowerCase(), async () =>
+        getPublicProfile(db, username, await allBoards(c), now()),
+      );
       // The page carries noindex (ADR 0012); so does the data behind it, reachable via /api.
       c.header("X-Robots-Tag", "noindex");
+      if (!profile) {
+        // A friend sees a switched-off profile anyway (ADR 0017). It's their view alone, so it's
+        // built outside the shared cache and never cached anywhere.
+        const viewer = await sessionUser(c);
+        const forFriend = viewer
+          ? await getProfileForFriend(db, viewer, username, () => allBoards(c), now())
+          : null;
+        // Unknown, switched off and hidden by staff all answer alike (ADR 0012).
+        if (!forFriend) throw notFound("User");
+        c.header("Cache-Control", "private, no-store");
+        return c.json(forFriend);
+      }
+      c.header("Cache-Control", "public, max-age=30");
       return c.json(profile);
     },
   )

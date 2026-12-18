@@ -121,7 +121,13 @@ sessions can't both pass the overlap check.
   person's ranks are read from the cached boards rather than ranked again, and the rest (the week,
   the streak, badges) is a few indexed queries for that one user. Each profile is cached for 30 s,
   at most 5,000 of them since anyone can pick the names, and the cache is cleared whenever the
-  leaderboard's is, so switching a profile off or a staff hide shows at once.
+  leaderboard's is, so switching a profile off or a staff hide shows at once. A friend's view of a
+  switched-off profile ([ADR 0017](adr/0017-friends.md)) needs their session, is built outside that
+  cache and is sent `private, no-store`, so it can't reach anyone else.
+- **Friends board** (`/v1/leaderboard/friends`): the leaderboard's query, limited to you and your
+  friends (filtered inside the `daily_stats` scan, so it reads only their rows) and without the
+  top-100 cut. It's per user, so it isn't cached; computed on request. Measurements:
+  [performance.md](performance.md).
 
 ## Security summary
 

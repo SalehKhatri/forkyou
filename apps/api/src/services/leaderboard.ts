@@ -1,5 +1,6 @@
 import {
   type BadgeId,
+  type FriendsBoardResponse,
   isBadgeId,
   LEADERBOARD_SIZE,
   type LeaderboardRange,
@@ -30,6 +31,7 @@ type Row = {
   pinned_badges: string[];
   show_moment_badges: boolean;
   profile_public: boolean;
+  leaderboard_hidden_at: string | Date | null;
   previous_rank: number | null;
 };
 
@@ -72,9 +74,20 @@ function lastDay(until: Date): { toDay: Date; raw: RawPart } {
  * Rows of (user_id, language, now, earlier) whose sums are exactly each user's seconds in the
  * live window (since `liveSince`, with no end) and in the earlier one ([since, until)). The two
  * windows overlap almost entirely, so daily_stats is scanned once for both, and each row counts
- * towards whichever windows its day is in.
+ * towards whichever windows its day is in. With `members`, only those users' rows are read, so a
+ * friends board scans a handful of users rather than everyone.
  */
-function windowRows(liveSince: Date, earlier: { since: Date; until: Date }): SQL {
+function windowRows(
+  liveSince: Date,
+  earlier: { since: Date; until: Date },
+  members?: readonly string[],
+): SQL {
+  // One array parameter, however many members: a list of ids would hit Postgres's limit on
+  // parameters at about 16,000 friends, and change the SQL with every friend count. It's passed as
+  // an array literal ('{…}', ids from our own database) because Drizzle spreads a JS array into a
+  // list; the cast checks every element is a uuid.
+  const ids = members ? `{${members.join(",")}}` : null;
+  const only = (column: SQL) => (ids ? sql` and ${column} = any(${ids}::uuid[])` : sql``);
   const live = firstDay(liveSince);
   const from = firstDay(earlier.since);
   const to = lastDay(earlier.until);
@@ -90,7 +103,7 @@ function windowRows(liveSince: Date, earlier: { since: Date; until: Date }): SQL
                      and ds.day < ${utcDay(to.toDay)}::date
                     then ds.seconds else 0 end) as earlier
     from daily_stats ds
-    where ds.day >= ${utcDay(first)}::date
+    where ds.day >= ${utcDay(first)}::date${only(sql`ds.user_id`)}
     group by 1, 2`;
   const raw = ({ from, to, sign }: RawPart, column: "now" | "earlier") => {
     const seconds = sql`${sign}::bigint * cs.duration_seconds`;
@@ -100,7 +113,7 @@ function windowRows(liveSince: Date, earlier: { since: Date; until: Date }): SQL
              ${column === "earlier" ? seconds : sql`0::bigint`} as earlier
       from coding_sessions cs
       where cs.started_at >= ${from.toISOString()}::timestamptz
-        and cs.started_at < ${to.toISOString()}::timestamptz`;
+        and cs.started_at < ${to.toISOString()}::timestamptz${only(sql`cs.user_id`)}`;
   };
   return sql.join(
     [stats, raw(live.raw, "now"), raw(from.raw, "earlier"), raw(to.raw, "earlier")],
@@ -108,29 +121,37 @@ function windowRows(liveSince: Date, earlier: { since: Date; until: Date }): SQL
   );
 }
 
+/** A friends board's scope: who's on it, and whose board it is. */
+type Members = { ids: readonly string[]; me: string };
+
 /**
- * The board for `range` at `now`: the top 100 visible users by exact time in the rolling window,
- * ties broken by username, each with `previousRank`, their place among everyone visible on the
- * same board at its comparison point (`RANK_CHANGE_HOURS` earlier; null if they had no time then).
- * Both windows are read in one pass, mostly from daily_stats, so correctness depends on
+ * The rows of a board for `range` at `now`, ranked: everyone visible (the top 100), or just
+ * `members`. Both windows are read in one pass, mostly from daily_stats, so correctness depends on
  * daily_stats equalling the sum of the sessions (ADR 0006): if it ever drifts, run
- * `db:rebuild-rollups`. Hidden accounts (ADR 0007) are left out of both rankings.
+ * `db:rebuild-rollups`. Hidden accounts (ADR 0007) are left out, except the board's own owner on a
+ * friends board, who always sees themselves. Users with no time in the window aren't on it.
  */
-export async function getLeaderboard(
+async function rankedRows(
   db: Db,
   range: LeaderboardRange,
-  now: Date = new Date(),
-): Promise<LeaderboardResponse> {
+  now: Date,
+  members: Members | null,
+): Promise<Row[]> {
   const liveSince = new Date(now.getTime() - days(RANGE_DAYS[range]));
   // The same board at its comparison point, for each entry's previousRank (ADR 0016).
   const then = new Date(now.getTime() - RANK_CHANGE_HOURS[range] * 3_600_000);
   const earlier = { since: new Date(then.getTime() - days(RANGE_DAYS[range])), until: then };
+  const visible = members
+    ? sql`(u.leaderboard_hidden_at is null or u.id = ${members.me}::uuid)`
+    : sql`u.leaderboard_hidden_at is null`;
+  // A friends board has no top-100 cut: there's no cap on friends (ADR 0017).
+  const limit = members ? sql`` : sql`limit ${LEADERBOARD_SIZE}`;
 
   // Exact totals for both windows in one pass, mostly from the daily_stats rollup (see
   // `windowRows`): the work grows with users × days instead of with sessions (ADR 0006,
   // docs/performance.md).
-  const rows = await db.execute<Row>(sql`
-    with windowed as (${windowRows(liveSince, earlier)}),
+  return db.execute<Row>(sql`
+    with windowed as (${windowRows(liveSince, earlier, members?.ids)}),
     per_language as (
       select user_id, language, sum(now) as s, sum(earlier) as earlier
       from windowed group by 1, 2
@@ -140,12 +161,12 @@ export async function getLeaderboard(
       -- can net to 0 for a language with no time in the window (see windowRows), so it's left out.
       select pl.user_id, sum(pl.s)::int as total
       from per_language pl
-      join users u on u.id = pl.user_id and u.leaderboard_hidden_at is null
+      join users u on u.id = pl.user_id and ${visible}
       where pl.s > 0
       group by pl.user_id, u.username
       -- The username breaks ties before the cut too, so the last place never depends on chance.
       order by total desc, u.username asc
-      limit ${LEADERBOARD_SIZE}
+      ${limit}
     ),
     langs as (
       select distinct on (pl.user_id) pl.user_id, pl.language
@@ -154,25 +175,66 @@ export async function getLeaderboard(
       where pl.s > 0
       order by pl.user_id, pl.s desc, pl.language
     ),
-    earlier_ranks as (
+    earlier_ranks as (${
+      members
+        ? // No movement on a friends board yet (ADR 0017), so the earlier window isn't ranked.
+          sql`select null::uuid as user_id, null::int as rank where false`
+        : sql`
       -- Everyone visible, not just the top 100, so a climber from off the board gets a number.
       select pl.user_id,
              row_number() over (order by sum(pl.earlier) desc, u.username asc)::int as rank
       from per_language pl
-      join users u on u.id = pl.user_id and u.leaderboard_hidden_at is null
+      join users u on u.id = pl.user_id and ${visible}
       group by pl.user_id, u.username
-      having sum(pl.earlier) > 0
-    )
+      having sum(pl.earlier) > 0`
+    })
     select u.id, u.username, u.avatar_url, t.total, l.language as top_language,
            u.show_presence, u.last_seen_at, u.offline_at,
            u.row_style, u.title, u.pinned_badges, u.show_moment_badges, u.profile_public,
-           e.rank as previous_rank
+           u.leaderboard_hidden_at, e.rank as previous_rank
     from totals t
     join users u on u.id = t.user_id
     left join langs l on l.user_id = t.user_id
     left join earlier_ranks e on e.user_id = t.user_id
     order by t.total desc, u.username asc`);
+}
 
+/** A ranked row as a board entry, everything but `previousRank` and `hasProfile`. */
+function toEntry(r: Row, i: number, tiers: Map<string, Map<BadgeId, number>>, now: Date) {
+  return {
+    rank: i + 1,
+    username: r.username,
+    avatarUrl: r.avatar_url,
+    totalSeconds: r.total,
+    topLanguage: r.top_language,
+    online: isOnline(
+      {
+        showPresence: r.show_presence,
+        lastSeenAt: toDate(r.last_seen_at),
+        offlineAt: toDate(r.offline_at),
+      },
+      now,
+    ),
+    ...publicRow(
+      { rowStyle: r.row_style, title: r.title, pinnedBadges: r.pinned_badges },
+      r.show_moment_badges,
+      tiers.get(r.id) ?? new Map(),
+    ),
+  };
+}
+
+/**
+ * The board for `range` at `now`: the top 100 visible users by exact time in the rolling window,
+ * ties broken by username, each with `previousRank`, their place among everyone visible on the
+ * same board at its comparison point (`RANK_CHANGE_HOURS` earlier; null if they had no time then).
+ * See `rankedRows` for how it's read. Hidden accounts (ADR 0007) are left out of both rankings.
+ */
+export async function getLeaderboard(
+  db: Db,
+  range: LeaderboardRange,
+  now: Date = new Date(),
+): Promise<LeaderboardResponse> {
+  const rows = await rankedRows(db, range, now, null);
   const tiers = await bestTiers(
     db,
     rows.map((r) => r.id),
@@ -180,26 +242,38 @@ export async function getLeaderboard(
   return {
     range,
     entries: rows.map((r, i) => ({
-      rank: i + 1,
-      username: r.username,
-      avatarUrl: r.avatar_url,
-      totalSeconds: r.total,
-      topLanguage: r.top_language,
-      online: isOnline(
-        {
-          showPresence: r.show_presence,
-          lastSeenAt: toDate(r.last_seen_at),
-          offlineAt: toDate(r.offline_at),
-        },
-        now,
-      ),
-      ...publicRow(
-        { rowStyle: r.row_style, title: r.title, pinnedBadges: r.pinned_badges },
-        r.show_moment_badges,
-        tiers.get(r.id) ?? new Map(),
-      ),
+      ...toEntry(r, i, tiers, now),
       previousRank: r.previous_rank,
       hasProfile: r.profile_public,
+    })),
+  };
+}
+
+/**
+ * `me`'s friends board for `range` (ADR 0017): `me` and their friends, ranked by the public board's
+ * rules, so a friend's time is the same number on both. Anyone with time in the window is on it,
+ * however far down the public board. Hidden friends are left out; `me` always sees themselves.
+ * Every friend's row links to their profile, which friends can see even when it's switched off;
+ * your own links only if yours is on and staff haven't hidden you (it answers 404 then). No
+ * movement yet: `previousRank` is left out, which clients read as unknown (ADR 0016).
+ */
+export async function getFriendsBoard(
+  db: Db,
+  me: string,
+  friends: readonly string[],
+  range: LeaderboardRange,
+  now: Date,
+): Promise<FriendsBoardResponse> {
+  const rows = await rankedRows(db, range, now, { ids: [me, ...friends], me });
+  const tiers = await bestTiers(
+    db,
+    rows.map((r) => r.id),
+  );
+  return {
+    range,
+    entries: rows.map((r, i) => ({
+      ...toEntry(r, i, tiers, now),
+      hasProfile: r.id === me ? r.profile_public && r.leaderboard_hidden_at === null : true,
     })),
   };
 }

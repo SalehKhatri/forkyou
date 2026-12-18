@@ -8,7 +8,8 @@ const PRIVACY = "https://github.com/SalehKhatri/forkyou/blob/main/docs/extension
 /*
  * Every claim here must stay true to the code: the session schema in packages/shared,
  * docs/extensions.md → Privacy, and what each endpoint returns (/v1/leaderboard,
- * /v1/presence/online and /v1/users/:username for everyone, /v1/me/* for you,
+ * /v1/presence/online and /v1/users/:username for everyone, /v1/leaderboard/friends and a
+ * switched-off /v1/users/:username for friends (ADR 0017), /v1/me/* for you,
  * /v1/staff/users/:username for staff).
  * Change them together.
  */
@@ -31,28 +32,70 @@ const NEVER = [
 
 type Cell = boolean | string;
 
-/** Who can see what. A string is a qualified yes ("if you allow it", "how many"). */
-const VISIBILITY: Array<{ what: string; everyone: Cell; you: Cell; staff: Cell }> = [
-  { what: "Username and avatar", everyone: true, you: true, staff: true },
-  { what: "Time and top language this week", everyone: true, you: true, staff: true },
-  { what: "“Coding now” dot and language", everyone: "if you allow it", you: true, staff: false },
-  { what: "Pinned badges, row style and title", everyone: true, you: true, staff: true },
+/**
+ * Who can see what. A string is a qualified yes ("if you allow it", "how many"). Friends are the
+ * people you've both said yes to (ADR 0017).
+ */
+const VISIBILITY: Array<{ what: string; everyone: Cell; friends: Cell; you: Cell; staff: Cell }> = [
+  { what: "Username and avatar", everyone: true, friends: true, you: true, staff: true },
+  {
+    what: "Time and top language this week",
+    everyone: true,
+    friends: true,
+    you: true,
+    staff: true,
+  },
+  {
+    what: "Time in the last 24 hours and 30 days",
+    everyone: "if you're in the top 100",
+    friends: true,
+    you: true,
+    staff: true,
+  },
+  {
+    what: "“Coding now” dot and language",
+    everyone: "if you allow it",
+    friends: "if you allow it",
+    you: true,
+    staff: false,
+  },
+  {
+    what: "Pinned badges, row style and title",
+    everyone: true,
+    friends: true,
+    you: true,
+    staff: true,
+  },
   {
     what: "Your streak, in days, and every badge",
-    everyone: "unless you turn it off",
+    everyone: "unless you hide your profile",
+    friends: true,
     you: true,
     staff: true,
   },
   {
     what: "Moment badges, like Night owl",
     everyone: "if you allow it",
+    friends: "if you allow it",
     you: true,
     staff: "if you allow it",
   },
-  { what: "Every day and hour, lines changed", everyone: false, you: true, staff: true },
-  { what: "Project names", everyone: false, you: true, staff: false },
-  { what: "Your time zone, for badges and your streak", everyone: false, you: true, staff: false },
-  { what: "API keys", everyone: false, you: true, staff: "how many" },
+  {
+    what: "Every day and hour, lines changed",
+    everyone: false,
+    friends: false,
+    you: true,
+    staff: true,
+  },
+  { what: "Project names", everyone: false, friends: false, you: true, staff: false },
+  {
+    what: "Your time zone, for badges and your streak",
+    everyone: false,
+    friends: false,
+    you: true,
+    staff: false,
+  },
+  { what: "API keys", everyone: false, friends: false, you: true, staff: "how many" },
 ];
 
 function Sticker({
@@ -100,7 +143,7 @@ function Sticker({
 
 function Mark({ cell }: { cell: Cell }) {
   if (typeof cell === "string") {
-    return <span className="text-sm font-semibold text-accent">{cell}</span>;
+    return <span className="text-sm font-semibold whitespace-nowrap text-accent">{cell}</span>;
   }
   return cell ? (
     <>
@@ -191,51 +234,83 @@ export function WhatWeCount() {
         </Card>
       </div>
 
-      <Card aria-labelledby="who-h" className="flex flex-col gap-4 overflow-x-auto">
+      <Card aria-labelledby="who-h" className="flex min-w-0 flex-col gap-4">
         <h3 id="who-h" className="text-lg font-bold">
           Who sees what
         </h3>
-        <table className="w-full min-w-[560px] border-collapse text-[15px]">
-          <thead>
-            <tr className="text-left">
-              <th scope="col" className="w-[40%] pb-3 font-normal">
-                <span className="sr-only">What</span>
-              </th>
-              <th scope="col" className="pb-3 font-semibold">
-                Everyone
-              </th>
-              <th scope="col" className="rounded-t-xl bg-accent-soft px-3 pb-3 font-semibold">
-                Only you
-              </th>
-              <th scope="col" className="pb-3 pl-3 font-semibold">
-                Moderators
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {VISIBILITY.map((row, i) => (
-              <tr key={row.what} className="border-t border-border">
-                <th scope="row" className="py-3 pr-4 text-left font-medium">
-                  {row.what}
-                </th>
-                <td className="py-3">
-                  <Mark cell={row.everyone} />
-                </td>
-                <td
-                  className={cx(
-                    "bg-accent-soft px-3 py-3",
-                    i === VISIBILITY.length - 1 && "rounded-b-xl",
-                  )}
+        {/* Only the table scrolls on a narrow screen, so the heading and the note stay put, and
+            its first column stays in view while the values scroll. `relative` keeps the cells'
+            screen-reader text (absolutely positioned) inside the scroller, or the page would
+            scroll sideways. Below md, where it scrolls, the card's 24 px gutter is padding on the
+            first and last columns, not on the scroller, so the frozen column covers it as the
+            values scroll under. It's
+            focusable, so a keyboard can scroll it too. */}
+        <section
+          aria-label="Who sees what, table"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: so keyboards can scroll it
+          tabIndex={0}
+          className="relative -mx-6 overflow-x-auto focus-visible:outline-2 focus-visible:outline-accent md:mx-0"
+        >
+          <table className="w-full min-w-[600px] border-collapse text-[15px]">
+            <thead>
+              <tr className="text-left">
+                <th
+                  scope="col"
+                  className="sticky left-0 z-10 w-[174px] min-w-[174px] bg-surface pb-3 pl-6 font-normal md:static md:w-[32%] md:min-w-0 md:pl-0"
                 >
-                  <Mark cell={row.you} />
-                </td>
-                <td className="py-3 pl-3">
-                  <Mark cell={row.staff} />
-                </td>
+                  <span className="sr-only">What</span>
+                </th>
+                <th scope="col" className="w-[17%] pb-3 font-semibold whitespace-nowrap">
+                  Everyone
+                </th>
+                <th scope="col" className="w-[17%] pb-3 font-semibold whitespace-nowrap">
+                  Friends
+                </th>
+                <th
+                  scope="col"
+                  className="w-[17%] rounded-t-xl bg-accent-soft px-3 pb-3 font-semibold whitespace-nowrap"
+                >
+                  Only you
+                </th>
+                <th
+                  scope="col"
+                  className="w-[17%] pr-6 pb-3 pl-3 font-semibold whitespace-nowrap md:pr-0"
+                >
+                  Moderators
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {VISIBILITY.map((row, i) => (
+                <tr key={row.what} className="border-t border-border">
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 min-w-[174px] bg-surface py-3 pr-4 pl-6 text-left font-medium text-pretty shadow-[1px_0_0_var(--border)] md:static md:min-w-0 md:pl-0 md:shadow-none"
+                  >
+                    {row.what}
+                  </th>
+                  <td className="py-3 pr-3">
+                    <Mark cell={row.everyone} />
+                  </td>
+                  <td className="py-3 pr-3">
+                    <Mark cell={row.friends} />
+                  </td>
+                  <td
+                    className={cx(
+                      "bg-accent-soft px-3 py-3",
+                      i === VISIBILITY.length - 1 && "rounded-b-xl",
+                    )}
+                  >
+                    <Mark cell={row.you} />
+                  </td>
+                  <td className="py-3 pr-6 pl-3 md:pr-0">
+                    <Mark cell={row.staff} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
         <p className="text-sm text-muted">
           Moderators look only to keep the board fair, and everything they do is logged. Download or
           delete everything from{" "}

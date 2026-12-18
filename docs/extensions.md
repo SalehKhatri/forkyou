@@ -72,7 +72,16 @@ board already does (your ranks, this week's time and top language, your row, whe
 now if you allow it), your badges, and one more figure: your current streak, as a number of days.
 Never which days, your hours, projects, lines or editors. Search engines are asked not to index it,
 and "Public profile" in Settings → Privacy turns it off: it then answers "not found", as for an
-account that doesn't exist.
+account that doesn't exist, to everyone but your friends.
+
+Friends ([ADR 0017](adr/0017-friends.md)) are people you've both said yes to: one of you asks, the
+other accepts, and either can remove the other or block them at any time, without them being told.
+A friend sees what's on your public profile even when you've switched it off, and your time and top
+language on the friends board in every window (24 hours, 7 days, 30 days), even when you aren't in
+the public top 100. The online dot and your language there follow your privacy switches, as
+everywhere. A friend never sees more than a public profile holds: no days, hours, projects, lines or
+editors. If staff hide your account, you're off your friends' boards too. Your data export lists your
+friends, your requests and the people you've blocked.
 
 Users can download everything stored about them, or delete their account and all of it, under
 Settings → Your data on the website (`GET /v1/me/export`, `DELETE /v1/me`).
