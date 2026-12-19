@@ -193,7 +193,7 @@ export function WhatWeCount() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card aria-labelledby="counted-h" className="flex flex-col gap-5">
+        <Card aria-labelledby="counted-h" className="flex min-w-0 flex-col gap-5">
           <h3 id="counted-h" className="text-lg font-bold">
             What a session carries
           </h3>
@@ -214,16 +214,19 @@ export function WhatWeCount() {
           </p>
         </Card>
 
-        <Card aria-labelledby="never-h" className="relative flex flex-col gap-5 overflow-hidden">
-          <span
-            aria-hidden
-            className="absolute top-5 right-5 rotate-12 rounded-md border-2 border-danger-text px-2.5 py-1 font-display text-lg font-extrabold tracking-[0.12em] text-danger-text opacity-80"
-          >
-            NEVER
-          </span>
-          <h3 id="never-h" className="text-lg font-bold">
-            What never leaves your editor
-          </h3>
+        <Card aria-labelledby="never-h" className="flex min-w-0 flex-col gap-5">
+          {/* The stamp sits beside the heading rather than over the card, so it never covers text. */}
+          <div className="flex items-start justify-between gap-4">
+            <h3 id="never-h" className="text-lg font-bold">
+              What never leaves your editor
+            </h3>
+            <span
+              aria-hidden
+              className="shrink-0 rotate-12 rounded-md border-2 border-danger-text px-2.5 py-1 font-display text-lg font-extrabold tracking-[0.12em] text-danger-text opacity-80"
+            >
+              NEVER
+            </span>
+          </div>
           <ul className="m-0 flex list-none flex-col items-start gap-3.5 p-0 pl-1">
             {NEVER.map((n) => (
               <Sticker key={n.what} {...n} tone="never" />

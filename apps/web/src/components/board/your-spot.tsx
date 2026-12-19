@@ -107,6 +107,13 @@ export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotPro
                 }
               />
             )}
+            {/* On the other windows an invisible copy holds its place (it can wrap to a second
+                line), so switching windows doesn't move the page. */}
+            {range !== "week" && !friends && (
+              <Button size="sm" variant="secondary" aria-hidden tabIndex={-1} className="invisible">
+                Share your rank
+              </Button>
+            )}
           </span>
         </div>
       </div>

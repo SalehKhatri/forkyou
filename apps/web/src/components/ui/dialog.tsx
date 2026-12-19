@@ -72,7 +72,9 @@ export function Dialog({
               </svg>
             </RadixDialog.Close>
           </div>
-          {children}
+          {/* Its own stacking context, so nothing inside (a board row's "YOU" tag) can draw over the
+              sticky title row while the dialog scrolls. */}
+          <div className="isolate flex flex-col gap-4">{children}</div>
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>
