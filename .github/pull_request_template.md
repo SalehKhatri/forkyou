@@ -4,17 +4,21 @@
 
 ## How it was tested
 
-<!-- Tests added/updated; manual checks. -->
+<!-- The issue's "Done when" checks (tests or measurements) and their results; manual checks. -->
 
 ## Review
 
-<!-- Each review agent's verdict (reviewer, and design-critic or perf-bench when they ran), and
-each finding with its outcome: fixed, or why not (CLAUDE.md → Workflow step 6).
-Leave out private details and unfixed security problems. Small fixes can write "Not reviewed: small fix". -->
+- **reviewer:** <!-- verdict, or "not needed because …" -->
+- **design-critic:** <!-- verdict, or "not needed because …" (e.g. nothing people see changed) -->
+- **perf-bench:** <!-- verdict, "running", or "not needed because …" -->
+- **ship-check:** <!-- result, or "not needed because …" -->
+
+<!-- Then each finding and its outcome: fixed, or why not (CLAUDE.md → Workflow step 7).
+Leave out private details and unfixed security problems. -->
 
 ## Checklist
 
-- [ ] `pnpm check` passes locally (lint, typecheck, test, build)
+- [ ] `pnpm lint:ci`, `pnpm typecheck` and `pnpm test` pass locally; CI builds
 - [ ] Wire contract changes are made in `packages/shared` and documented in `docs/api.md`
 - [ ] Schema changes include a generated migration (`pnpm db:generate`), not a hand-edited one
 - [ ] Docs updated if behaviour, setup or deployment changed

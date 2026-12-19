@@ -6,7 +6,7 @@ description: Look at a web change in a real browser before calling it done. Swee
 
 # verify-ui
 
-Tests prove the logic; this proves the page. CLAUDE.md → Workflow step 5 asks for every UI change
+Tests prove the logic; this proves the page. CLAUDE.md → Workflow step 6 asks for every UI change
 to be looked at in both themes. Do all four steps, and report what you saw, including what you
 couldn't check.
 
@@ -27,12 +27,13 @@ bugs. Don't start, stop or restart the user's `pnpm dev`, and never run `next bu
 Most pages need one. Keep the token in a file outside the repo (`chmod 600`), pass the file, and
 never print the token or commit it.
 
-- If the user gave you a token file, use it.
-- In a worktree made with `--preview` (`node scripts/worktree.mjs <branch> --preview`), use its
-  `.preview-session`: its servers run on a seeded preview database, so nothing needs asking.
-- Otherwise ask before writing to their dev database. With their OK,
-  `pnpm --filter @forkyou/api db:seed` creates the demo users and prints a `fy_session` value for
-  `demo`.
+- Sign in as your own agent account: `.agent-main-session` in the repo root for the main session,
+  `.agent-critic-session` for the `design-critic`. Write only as that account.
+- If the file is missing or expired (sessions last 30 days), or the account's data is in the way,
+  run `pnpm --filter @forkyou/api db:reset-agent <name>`: it touches only that account.
+- **Never put a token in a page path** (`/f/<token>`, an invite link): the sweep writes paths into
+  screenshot names and `report.json`. Check such a page with `curl` into a file and grep for the
+  expected text.
 - Pages that need data (a long streak, a full week, badges) need that data in the dev database.
   Ask before adding it, and add it through `ingestSessions` so the rollups stay right.
 - Data on the board can take up to 30 s to appear: the leaderboard is cached.
@@ -79,6 +80,9 @@ click, use the Playwright MCP tools (`browser_navigate`, `browser_snapshot`, `br
 
 - **Sign in:** open the base URL, then
   `browser_evaluate` → `document.cookie = "fy_session=<token>; path=/"` and reload.
+- **Wait for hydration before clicking:** a server-rendered button ignores clicks until React has
+  attached to it. Poll until the element has a `__reactProps…` key (or wait for something only the
+  client renders), then click.
 - **Theme:** set the `fy_theme` cookie to `light` or `dark` the same way.
 - Do the user's path end to end: open the thing, change each option, submit, see the result
   persist after a reload, and check the failure path (an error message, a disabled state).

@@ -32,28 +32,45 @@ Everything committed (code, tests, docs, messages, history) is public and perman
 
 1. **Understand first.** Read the relevant code, `docs/architecture.md` and ADRs. Follow existing
    patterns; never add a second way of doing something.
-2. **Plan non-trivial work** (approach, files, contract/schema/doc changes) and agree on it first.
-3. **Bugs start with a failing test,** which stays as a regression guard.
-4. **Small, focused changes.** One concern; no drive-by refactors, reformatting or renames
+2. **Write "Done when" as checks** before coding: turn the issue's "Done when" into tests or
+   measurements ("card height equal on day, week and month at 360 and 1280 px"). Run them all
+   before review, and list them in the PR's "How it was tested". A fix that hasn't passed its own
+   checks isn't ready for review.
+3. **Plan non-trivial work** (approach, files, contract/schema/doc changes) and agree on it first.
+4. **Bugs start with a failing test,** which stays as a regression guard.
+5. **Small, focused changes.** One concern; no drive-by refactors, reformatting or renames
    (suggest them separately).
-5. **Verify.** `pnpm check`, and `pnpm lint:ci` before pushing.
-   - **UI changes:** run the app (`pnpm dev`, seeded) and use the `verify-ui` skill: both themes,
-     phone to desktop, changed interactions by hand (shared components are on `/dev/ui`). `next
-build` and `pnpm dev` both write `apps/web/.next`: stop the dev server first. Before showing a
-     draft, run the `design-critic` agent, passing the design to match if any.
+6. **Verify.** `pnpm lint:ci`, `pnpm typecheck` and `pnpm test`. Never `next build` or `pnpm check`
+   in the checkout `pnpm dev` runs from: CI builds every PR (Local environment notes).
+   - **UI changes:** build what the agreed design shows, element by element, and flag every
+     deviation in your summary. `docs/brand.md` → Pages holds the taste rules (specific, not
+     generic; show, don't explain). Look at the result with the `verify-ui` skill.
    - **Queries, ingestion, presence, stats or the leaderboard:** measure with the `perf-bench`
      agent; it drafts the `docs/performance.md` entry.
-6. **Review.** Beyond a small fix, run the `reviewer` agent on the branch, then the `ship-check`
-   skill. Agents write their full report to a scratchpad file and return the verdict, one line
-   per finding and the file's path. So:
-   - show the user the verdict, each finding with its outcome, and the report's path;
-   - add a **Review** section to the PR: each agent's verdict, each finding and its outcome (fixed,
-     or why not). It's public: no private details, security problems only once fixed.
-   - Every agent brief asks for terse output: important information only.
-7. **After merging,** run the `track` skill (closes issues, ticks the launch plan #67, says what's
+7. **Review.** Beyond a small fix, start the reviews together, each with its full brief, and never
+   change their scope mid-run:
+   - `reviewer` reads the diff and runs the affected tests. No browser, no build.
+   - `design-critic`, for any change people see, is the only agent that drives the browser.
+   - `perf-bench`, when step 6 calls for it, starts first, as it's the slowest. Open the PR with it
+     marked "running" and push its `docs/performance.md` entry before merging.
+   - **Make no edits in the checkout while reviews run:** they read it.
+   - Then the `ship-check` skill, which owns the docs check.
+
+   Agents write their full report to a scratchpad file and return the verdict, one line per
+   finding and the file's path. The PR's **Review** section has a line for each of `reviewer`,
+   `design-critic`, `perf-bench` and `ship-check` (its verdict, or "not needed because …"), then
+   each finding and its outcome. It's public: no private details, security problems only once
+   fixed. Every agent brief asks for terse output.
+8. **One checkpoint: "Ship #N?"** Tell the user in at most 5 bullets what changed, how it was
+   checked and what the reviews found, with the PR link, and ask once. A yes covers the commit,
+   push, PR and a squash merge after CI is green.
+9. **After merging,** run the `track` skill (closes issues, ticks the launch plan #67, says what's
    next).
-8. **Report honestly.** Say what you ran and what happened, including failures, skips and what
-   couldn't run (e.g. Postgres down). Never claim tests pass without running them.
+10. **Report honestly.** Say what you ran and what happened, including failures, skips and what
+    couldn't run (e.g. Postgres down). Never claim tests pass without running them.
+
+**The workflow itself changes only between issues:** in one docs PR, from a written proposal the
+user approved. Never in the middle of an issue.
 
 Ask the user before: a non-additive contract change, a new dependency, env var or secret, CI/CD
 changes, deleting data or migrations, or reversing an ADR.
@@ -108,8 +125,8 @@ Docs change in the same change as the code:
   pattern, env var or workflow they describe (or should), update them in that commit.
 - Fill in `.github/pull_request_template.md`; keep PRs under about 400 changed lines excluding
   generated files.
-- Commit, push, open PRs or release only when the user asks. Never force-push shared branches or
-  rewrite published history.
+- Commit, push, open PRs and merge only on the user's "Ship #N?" yes (Workflow step 8); release only
+  when they ask. Never force-push shared branches or rewrite published history.
 - Never commit `dist/`, `.next/`, `.turbo/`, `.env*` (except `.env.example`), editor or OS files.
 
 ## Code quality
@@ -127,11 +144,16 @@ Docs change in the same change as the code:
 
 - Tests need Postgres (`pg_isready`, or `docker compose up -d postgres`). If it's down, say so;
   never skip tests.
-- **Work in a worktree:** `node scripts/worktree.mjs <branch>`. The user's `pnpm dev` runs from the
-  main checkout on their dev database, so switching branches there runs unmerged code (a new
-  migration breaks their API until they migrate; ask first). The worktree has its own `.next` and
-  test database, so builds, a second `next dev` and parallel agent test runs are safe. Pass its path
-  to every agent; remove it when the branch merges.
-- **A branch's UI:** `node scripts/worktree.mjs <branch> --preview` seeds a preview database and
-  prints the commands to start its API and web app, plus a session file. Never point a branch's
-  servers at its test database (tests empty it) or the user's dev database.
+- **Work in the main checkout, on a branch.** The user's `pnpm dev` runs from it, so they see each
+  change live. A branch with a new migration breaks their API until they run `pnpm db:migrate`: say
+  so before switching to it.
+- **Never run `next build` there** while `pnpm dev` runs: both write `apps/web/.next`. CI builds
+  every PR.
+- **Agents work there too.** The `reviewer` reads the diff and runs tests, which use
+  `forkyou_v2_test`, never the dev database (one test run at a time: they empty its tables). The
+  `design-critic` looks at the running app on :3000.
+- **Each agent has its own dev account** and writes only as it: `agent-main` (the main session) and
+  `agent-critic` (the `design-critic`), logins in `.agent-main-session` and `.agent-critic-session`
+  (gitignored). Never act as the user or the demo users. `db:seed` creates them;
+  `pnpm --filter @forkyou/api db:reset-agent <name>` starts one over (docs/development.md → Agent
+  logins).

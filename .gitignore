@@ -21,3 +21,5 @@ next-env.d.ts
 .test-database-url
 .preview-database-url
 .preview-session
+# Agents' own logins on the dev database (docs/development.md → Agent logins)
+.agent-*-session

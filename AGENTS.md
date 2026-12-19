@@ -24,20 +24,19 @@ Run from the repository root.
 ```bash
 pnpm install          # install everything
 pnpm dev              # api :4000 + web :3000
-pnpm check            # lint + typecheck + test (+ scripts) + build. Must pass before you say you're done.
+pnpm check            # lint + typecheck + test (+ scripts) + build: CI. Not in a checkout running pnpm dev
 pnpm test             # needs Postgres; uses TEST_DATABASE_URL (default forkyou_v2_test)
 pnpm lint:fix         # Biome: format + safe lint fixes
 pnpm lint:ci          # what CI lints, formatting and Markdown included; run before pushing
 pnpm test:scripts     # tests for the repo scripts (the commit hook's check)
 pnpm db:generate      # migration from schema.ts changes (never hand-write migrations)
 pnpm db:migrate       # apply migrations to DATABASE_URL
-pnpm --filter @forkyou/api db:seed             # demo users; prints an API key and a session cookie
+pnpm --filter @forkyou/api db:seed             # demo users and agent accounts; prints demo's API key and cookie
+pnpm --filter @forkyou/api db:reset-agent agent-critic  # start an agent's dev account over (new login file)
 pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from coding_sessions
 pnpm --filter @forkyou/api db:award-badges     # award the badges everyone's history earned
 pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
-node scripts/worktree.mjs feat/my-branch      # a worktree for a branch, beside the repo (docs/development.md)
-node scripts/worktree.mjs feat/my-branch --preview  # plus a seeded database to run its app on
-node .claude/skills/verify-ui/sweep.mjs --pages '/' --session-file <file>  # look at pages (docs/development.md)
+node .claude/skills/verify-ui/sweep.mjs --pages '/' --session-file .agent-main-session  # look at pages (docs/development.md)
 ```
 
 One package: `pnpm --filter @forkyou/api test`. One file:
@@ -179,7 +178,7 @@ A change without tests isn't done.
 
 ## Definition of done
 
-1. `pnpm check` passes.
+1. `pnpm lint:ci`, `pnpm typecheck` and `pnpm test` pass locally, and CI (`pnpm check`) is green.
 2. Tests cover the change, failure paths included.
 3. Docs updated (`CLAUDE.md` → Documentation); significant decisions get an ADR.
 4. `AGENTS.md`, `CLAUDE.md` and `docs/` still describe the project as it is.

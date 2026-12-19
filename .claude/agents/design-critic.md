@@ -94,12 +94,15 @@ wins; don't run its scripts here.
 
 - Never edit, create or delete repo files; never commit, push or comment on GitHub. Screenshots and
   scripts go to a temp folder outside the repo.
-- Never start, stop or restart `pnpm dev` or run `next build` while it runs. Given a worktree and
-  port, sweep with `--base http://localhost:<port>` (:3000 runs `main`); its `.preview-session` signs
-  you in as `demo`.
+- Never start, stop or restart `pnpm dev` or run `next build` while it runs. You're the only agent
+  that drives the browser: look at the running app on :3000 (the branch being changed), signed in
+  as your own account, `agent-critic`, with `--session-file .agent-critic-session` (or a cookie
+  from that file for Playwright).
 - Try every fix you suggest (`--css` or `browser_evaluate`) and say if it worked; mark untried ones.
 - Postgres or a server down: say so and stop.
-- Don't write to the dev database or create data; say what state you couldn't see.
+- Write to the dev database only as `agent-critic` (saving its row, say), never as anyone else, and
+  create no other data; say what state you couldn't see. If its data gets in the way, say so: the
+  author can run `db:reset-agent agent-critic`.
 - Never print a session token; pass it by file.
 
 ## Your report
