@@ -69,9 +69,29 @@ describe("styleOptions", () => {
     expect(night(false)).toMatchObject({ locked: "Show your moment badges to use it" });
     expect(night(true)).toMatchObject({ locked: null, note: "Unlocked by Night owl" });
   });
+
+  it("keeps a saved Night style pickable while moment badges are hidden, and says it's hidden", () => {
+    const night = styleOptions(earned(["night-owl", 1]), false, "night").find(
+      (o) => o.id === "night",
+    );
+
+    expect(night).toMatchObject({ locked: null, note: "Kept, but hidden for now" });
+  });
 });
 
 describe("titleOptions", () => {
+  it("keeps a saved moment title pickable while moment badges are hidden, but locks the others", () => {
+    const options = titleOptions(earned(["night-owl", 1], ["early-bird", 1]), false, "night-owl");
+
+    expect(options.find((o) => o.id === "night-owl")).toMatchObject({
+      locked: null,
+      note: "Kept, but hidden for now",
+    });
+    expect(options.find((o) => o.id === "early-bird")).toMatchObject({
+      locked: "Show your moment badges to use it",
+    });
+  });
+
   it("lists the titles you can pick first, and names the tier one needs", () => {
     const options = titleOptions(earned(["top-10", 1], ["seedling", 1]), false);
 
@@ -101,6 +121,18 @@ describe("pinOptions", () => {
     const owl = pinOptions(earned(["night-owl", 1]), false, [])[0];
 
     expect(owl?.locked).toBe("Show your moment badges to pin it");
+  });
+
+  it("lets you unpin a moment badge you pinned before hiding them, and says it's hidden", () => {
+    const owl = pinOptions(earned(["night-owl", 1]), false, ["night-owl"])[0];
+
+    expect(owl).toMatchObject({ pinned: true, locked: null, hidden: true });
+  });
+
+  it("marks no pin hidden while moment badges are shown", () => {
+    const owl = pinOptions(earned(["night-owl", 1]), true, ["night-owl"])[0];
+
+    expect(owl).toMatchObject({ pinned: true, locked: null, hidden: false });
   });
 });
 

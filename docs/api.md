@@ -327,11 +327,11 @@ badge ids, each once; `[]` unpins all) → the updated user.
 Every choice must be unlocked by a badge you've earned (`ROW_STYLES` and `TITLES` in
 `packages/shared`). Either the whole patch is saved or none of it:
 
-| Error                      | When                                                                    |
-| -------------------------- | ----------------------------------------------------------------------- |
-| `400 locked`               | You haven't earned what unlocks it: "Earn Top 10 to use the Gold style" |
-| `400 moment_badges_hidden` | It comes from a moment badge and "Show my moment badges" is off         |
-| `400 invalid_request`      | An unknown id, more than three pins, or the same badge twice            |
+| Error                      | When                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `400 locked`               | You haven't earned what unlocks it: "Earn Top 10 to use the Gold style"                        |
+| `400 moment_badges_hidden` | It comes from a moment badge, "Show my moment badges" is off, and it isn't already on your row |
+| `400 invalid_request`      | An unknown id, more than three pins, or the same badge twice                                   |
 
 ### `PATCH /v1/me/settings` (cookie)
 

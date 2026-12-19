@@ -15,6 +15,7 @@ import { badgeArt } from "@/lib/badges";
 import { cx } from "@/lib/cx";
 import {
   describeRow,
+  list,
   type Option,
   pinOptions,
   previewRows,
@@ -119,6 +120,7 @@ function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorP
   const draft = publicRow({ rowStyle: style, title, pinnedBadges: pins }, showMoments, tiers);
   const { rows, youIndex } = previewRows(board, { ...you, ...draft });
   const pinChoices = pinOptions(tiers, showMoments, pins);
+  const hiddenPins = pinChoices.filter((p) => p.hidden).map((p) => p.label);
 
   async function save() {
     setBusy(true);
@@ -159,7 +161,7 @@ function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorP
         <fieldset className="m-0 flex flex-col gap-2.5 border-0 p-0">
           <legend className="mb-2.5 text-sm font-semibold">Row style</legend>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {styleOptions(tiers, showMoments).map((o) => (
+            {styleOptions(tiers, showMoments, initial.style).map((o) => (
               <button
                 key={o.id}
                 type="button"
@@ -198,7 +200,7 @@ function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorP
             <Chip pressed={title === null} onClick={() => setTitle(null)}>
               No title
             </Chip>
-            {titleOptions(tiers, showMoments).map((o) => (
+            {titleOptions(tiers, showMoments, initial.title).map((o) => (
               <Chip
                 key={o.id}
                 pressed={title === o.id}
@@ -251,6 +253,12 @@ function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorP
           <p className="m-0 mt-2 text-xs text-muted">
             Only badges you've earned, each at your best tier. Unpin one to pin another.
           </p>
+          {hiddenPins.length > 0 && (
+            <p className="m-0 mt-1 text-xs text-muted">
+              {list(hiddenPins)} {hiddenPins.length === 1 ? "stays" : "stay"} pinned, but no one
+              sees {hiddenPins.length === 1 ? "it" : "them"} while your moment badges are hidden.
+            </p>
+          )}
         </fieldset>
 
         {error && (
@@ -305,11 +313,16 @@ function Chip({
       onClick={onClick}
       className={cx(
         choice,
-        "inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-medium",
+        "relative inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-medium",
         pressed && chosen,
       )}
     >
-      {locked && <Lock />}
+      {/* In the corner, so locking a chip never changes its width and the row doesn't reflow. */}
+      {locked && (
+        <span className="absolute -top-1.5 -right-1 grid size-5 place-items-center rounded-full border border-border bg-surface text-muted">
+          <Lock />
+        </span>
+      )}
       {children}
       {locked && <span className="sr-only">, locked: {locked}</span>}
     </button>

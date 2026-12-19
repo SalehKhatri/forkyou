@@ -136,6 +136,31 @@ describe("YourRow", () => {
     ).toBeDefined();
   });
 
+  it("lets you unpin a moment badge pinned before you hid them, and says it's hidden", () => {
+    const tiers = new Map<BadgeId, number>([
+      ["marathon", 1],
+      ["spark", 1],
+    ]);
+    const me = { ...ME, row: { ...ME.row, pinnedBadges: ["marathon" as BadgeId] } };
+    render(<YourRow me={me} entry={BOARD[3] ?? null} board={BOARD} tiers={tiers} />);
+    open();
+    const dialog = screen.getByRole("dialog");
+    const marathon = choice(/^Pinned badges/, "Marathon");
+
+    expect(marathon.getAttribute("aria-pressed")).toBe("true");
+    expect((marathon as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      within(dialog).getByText(
+        "Marathon stays pinned, but no one sees it while your moment badges are hidden.",
+      ),
+    ).toBeDefined();
+
+    fireEvent.click(marathon);
+
+    expect(marathon.getAttribute("aria-pressed")).toBe("false");
+    expect(within(dialog).getByText("Pinned badges · 0 of 3")).toBeDefined();
+  });
+
   it("keeps the editor open and says why when saving fails", async () => {
     api.mockRejectedValueOnce(new Error("Earn Top 10 to use the Gold style"));
     renderRow();

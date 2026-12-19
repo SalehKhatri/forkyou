@@ -39,10 +39,15 @@ export type Option<Id> = {
   note: string;
 };
 
+/**
+ * `saved` is the choice already on your row: hiding moment badges keeps it without showing it
+ * (ADR 0015), so it stays pickable rather than locked once you look at something else.
+ */
 function lockOf(
   unlock: Unlock | null,
   earned: ReadonlyMap<BadgeId, number>,
   showMoments: boolean,
+  saved = false,
 ): Pick<Option<string>, "locked" | "note"> {
   if (unlock === null) return { locked: null, note: "For everyone" };
   const name =
@@ -50,31 +55,39 @@ function lockOf(
   if ((earned.get(unlock.badge) ?? 0) < unlock.tier)
     return { locked: `Earn ${name}`, note: `Earn ${name}` };
   if (isMomentUnlock(unlock) && !showMoments) {
-    return { locked: "Show your moment badges to use it", note: "Moment badges are hidden" };
+    return saved
+      ? { locked: null, note: "Kept, but hidden for now" }
+      : { locked: "Show your moment badges to use it", note: "Moment badges are hidden" };
   }
   return { locked: null, note: `Unlocked by ${name}` };
 }
 
+/** Row styles; `saved` is the style already on your row. */
 export function styleOptions(
   earned: ReadonlyMap<BadgeId, number>,
   showMoments: boolean,
+  saved?: RowStyle,
 ): Option<RowStyle>[] {
   return ROW_STYLE_IDS.map((id) => ({
     id,
     label: ROW_STYLES[id].name,
-    ...lockOf(ROW_STYLES[id].unlock, earned, showMoments),
+    ...lockOf(ROW_STYLES[id].unlock, earned, showMoments, id === saved),
   }));
 }
 
-/** Titles, the ones you can pick first, each group in catalogue order. */
+/**
+ * Titles, the ones you can pick first, each group in catalogue order. `saved` is the title already
+ * on your row.
+ */
 export function titleOptions(
   earned: ReadonlyMap<BadgeId, number>,
   showMoments: boolean,
+  saved?: TitleId | null,
 ): Option<TitleId>[] {
   const all = TITLE_IDS.map((id) => ({
     id,
     label: TITLES[id].label,
-    ...lockOf(TITLES[id].unlock, earned, showMoments),
+    ...lockOf(TITLES[id].unlock, earned, showMoments, id === saved),
   }));
   return [...all.filter((t) => !t.locked), ...all.filter((t) => t.locked)];
 }
@@ -85,10 +98,16 @@ export type PinOption = {
   label: string;
   tier: number;
   pinned: boolean;
+  /** Why it can't be pinned. Never set on a pinned badge: you can always unpin. */
   locked: string | null;
+  /** Pinned, but not on your public row while your moment badges are hidden (ADR 0015). */
+  hidden: boolean;
 };
 
-/** Only badges you've earned can be pinned, at most three, and moment ones only while shown. */
+/**
+ * Only badges you've earned can be pinned, at most three, and moment ones only while shown. A
+ * moment badge pinned before you hid them stays pinned and keeps its slot, hidden, until you unpin it.
+ */
 export function pinOptions(
   earned: ReadonlyMap<BadgeId, number>,
   showMoments: boolean,
@@ -97,13 +116,22 @@ export function pinOptions(
   return BADGE_IDS.filter((badge) => (earned.get(badge) ?? 0) > 0).map((badge) => {
     const tier = earned.get(badge) ?? 1;
     const isPinned = pinned.includes(badge);
-    const locked =
-      BADGES[badge].moment && !showMoments
+    const hiddenMoment = BADGES[badge].moment && !showMoments;
+    const locked = isPinned
+      ? null
+      : hiddenMoment
         ? "Show your moment badges to pin it"
-        : !isPinned && pinned.length >= MAX_PINNED_BADGES
+        : pinned.length >= MAX_PINNED_BADGES
           ? "Unpin one to pin another"
           : null;
-    return { badge, label: tierName(badge, tier), tier, pinned: isPinned, locked };
+    return {
+      badge,
+      label: tierName(badge, tier),
+      tier,
+      pinned: isPinned,
+      locked,
+      hidden: isPinned && hiddenMoment,
+    };
   });
 }
 
@@ -158,5 +186,5 @@ export function describeRow(
   return hidden ? `${what} The parts from moment badges stay hidden while those are.` : what;
 }
 
-const list = (parts: string[]) =>
+export const list = (parts: string[]) =>
   parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
