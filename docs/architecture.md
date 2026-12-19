@@ -29,6 +29,12 @@ flowchart LR
 | **Web** (`apps/web`)           | Render pages. Server components read through the API; client components call `/api/*`. Holds no business logic and no database access.                                        |
 | **Shared** (`packages/shared`) | The wire contract: Zod schemas, TypeScript types and limits. The API validates with them; the web and extensions build against them.                                          |
 
+Inside the API, routes are grouped by area: `src/routes/v1.ts` only mounts one router per area
+from `src/routes/v1/` (sessions, presence, me, stats, keys, friends, events, leaderboard, users),
+and staff endpoints live in `src/routes/staff.ts`. Sign-in (`auth.ts`), `/health` (`health.ts`)
+and the `410` answers to ForkYou 1.x extensions (`legacy.ts`) sit beside them. Handlers stay thin
+and call `src/services/`, so a new endpoint goes in its area's file and its logic in a service.
+
 ## Principles
 
 1. **One origin for browsers.** The web app rewrites `/api/*` to the API. The session cookie is
