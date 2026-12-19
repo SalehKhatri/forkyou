@@ -1,311 +1,167 @@
 # Development
 
-## Run everything with Docker
+Set up with [README → Quick start](../README.md#quick-start): Docker to try the app, or Node, pnpm
+and Postgres for day-to-day work. This file covers what comes after.
 
-If you only want to try the app, or work on something without installing Node and Postgres:
+## Setup notes
 
-```bash
-docker compose up --build        # web http://localhost:3000, api http://localhost:4000
-docker compose run --rm seed     # demo users; prints an API key and a session cookie
-docker compose down              # stop; add -v to also delete the database
-```
-
-- Data lives in the `forkyou_pgdata` volume and survives `down`/`up`.
-- Ports are bound to `127.0.0.1` only. If one is taken (say, you also run Postgres natively), set
-  `POSTGRES_PORT`, `API_PORT` or `WEB_PORT` in a `.env` file at the repo root.
-- GitHub login: create an OAuth app as described [below](#github-oauth-for-real-login) and put
-  `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in that same root `.env`.
-- The images rebuild only with `--build`. After pulling changes, run `docker compose up --build`.
-
-The stack runs the production images (`apps/api/Dockerfile`, `apps/web/Dockerfile`), so it doesn't
-hot-reload. For day-to-day development, use the setup below.
-
-## Prerequisites
-
-- Node 24 (`nvm use` reads `.nvmrc`)
-- pnpm 10 (`corepack enable`)
-- PostgreSQL 17: native (`brew install postgresql@17`), or `docker compose up -d postgres` from
-  the repo root
-
-## First-time setup
-
-```bash
-pnpm install        # also points git at the commit hooks in .githooks/ (see below)
-
-# Databases (native Postgres). With Docker, `docker compose up -d postgres` creates both;
-# use the forkyou:forkyou URLs from docker-compose.yml in your .env.
-createdb forkyou_v2
-createdb forkyou_v2_test
-
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env.local
-
-pnpm db:migrate
-pnpm dev            # web http://localhost:3000, api http://localhost:4000
-```
+- **Docker** runs the production images (`apps/api/Dockerfile`, `apps/web/Dockerfile`): no hot
+  reload, and they rebuild only with `docker compose up --build`. Data lives in the `forkyou_pgdata`
+  volume and survives `docker compose down` (add `-v` to delete it).
+- Ports bind to `127.0.0.1` only. If one is taken (say, a native Postgres), set `POSTGRES_PORT`,
+  `API_PORT` or `WEB_PORT` in a repo-root `.env`, with `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`
+  to log in on the Docker stack.
+- **Postgres in Docker, apps native:** `docker compose up -d postgres` creates `forkyou_v2` and
+  `forkyou_v2_test`. Use the `forkyou:forkyou` URLs from `docker-compose.yml` in `apps/api/.env`.
 
 ### GitHub OAuth (for real login)
 
-1. Go to https://github.com/settings/developers → **New OAuth App**.
-2. Homepage URL: `http://localhost:3000`
-3. Authorization callback URL: `http://localhost:3000/api/auth/github/callback`
-   (through the web proxy, so the cookie is set on the web origin).
-4. Put the client id and secret in `apps/api/.env` and restart `pnpm dev`.
-
-Without these, the app runs but "Continue with GitHub" returns `503 oauth_unconfigured`.
+At <https://github.com/settings/developers> → **New OAuth App**, set the homepage to
+`http://localhost:3000` and the callback to `http://localhost:3000/api/auth/github/callback` (via
+the web proxy, so the cookie lands on the web origin). Put its id and secret in `apps/api/.env` and
+restart `pnpm dev`. Without them, sign-in returns `503 oauth_unconfigured`.
 
 ### Testing without GitHub
 
-```bash
-pnpm --filter @forkyou/api db:seed
-```
-
-This creates demo users with a week of sessions and prints an API key and a session cookie. Set the
-cookie in DevTools (Application → Cookies → `fy_session`) to browse as the demo user, and use the
-key with curl:
-
-```bash
-curl -H "Authorization: Bearer fy_…" http://localhost:4000/v1/me
-```
-
-To see the staff pages (`/admin`) as the demo user, make it a super admin: its GitHub id is
-`9000001`. Add this to `apps/api/.env` and restart `pnpm dev`; the "Staff" link appears in the
-header. Everyone else gets a 404 there.
-
-```bash
-SUPER_ADMIN_GITHUB_IDS=9000001
-```
+`pnpm --filter @forkyou/api db:seed` creates demo users with a week of sessions and prints an API
+key and a session cookie. Set the cookie in DevTools (Application → Cookies → `fy_session`) to
+browse as `demo`; try the key with `curl -H "Authorization: Bearer fy_…" localhost:4000/v1/me`. To
+see the staff pages (`/admin`, a 404 for anyone else), make `demo` (GitHub id `9000001`) a super
+admin: add `SUPER_ADMIN_GITHUB_IDS=9000001` to `apps/api/.env` and restart `pnpm dev`.
 
 ## Everyday commands
 
-| Command                                           | Notes                                                         |
-| ------------------------------------------------- | ------------------------------------------------------------- |
-| `pnpm dev`                                        | Turbo builds `packages/shared` first, then watches everything |
-| `pnpm check`                                      | What CI runs. It builds: not while `pnpm dev` runs here.      |
-| `pnpm test`                                       | All packages. API tests need `TEST_DATABASE_URL`.             |
-| `pnpm --filter @forkyou/api test:watch`           | API tests in watch mode                                       |
-| `pnpm --filter @forkyou/api db:studio`            | Drizzle Studio (browse the DB)                                |
-| `pnpm --filter @forkyou/api db:rebuild-rollups`   | Recompute `daily_stats` from `coding_sessions`                |
-| `pnpm --filter @forkyou/api db:award-badges`      | Award everyone the badges their history earned (ADR 0026)     |
-| `pnpm --filter @forkyou/api leaderboard list`     | Accounts hidden from the leaderboard (`hide`, `show` too)     |
-| `pnpm lint:fix`                                   | Format and autofix                                            |
-| `node apps/web/scripts/update-language-logos.mjs` | Recopy the language logos from Devicon (see below)            |
-| `node apps/web/scripts/update-card-fonts.mjs`     | Recopy the share cards' fonts from Google Fonts (see below)   |
+The main ones are in [AGENTS.md → Commands](../AGENTS.md#commands). Also:
+
+| Command                                           | Notes                                                     |
+| ------------------------------------------------- | --------------------------------------------------------- |
+| `pnpm --filter @forkyou/api test:watch`           | API tests in watch mode                                   |
+| `pnpm --filter @forkyou/api db:studio`            | Drizzle Studio (browse the DB)                            |
+| `pnpm --filter @forkyou/api leaderboard list`     | Accounts hidden from the leaderboard (`hide`, `show` too) |
+| `node apps/web/scripts/update-language-logos.mjs` | Recopy the language logos from Devicon (below)            |
+| `node apps/web/scripts/update-card-fonts.mjs`     | Recopy the share cards' fonts from Google Fonts (below)   |
 
 ### Language logos
 
-`apps/web/public/languages/` holds the few Devicon logos ForkYou shows, plus Devicon's MIT
-`LICENSE`. They're copied in, not installed, because the `devicon` package is 61 MB for 2,000+
-icons. To add a language, add its logo to `LOGOS` in `apps/web/scripts/update-language-logos.mjs`,
-point the language at it in `apps/web/src/lib/languages.ts`, and run the script; a test fails if a
-logo the table names is missing. The files are kept exactly as Devicon publishes them, so Biome
-skips that folder (`biome.json` → `files.includes`).
+`apps/web/public/languages/` holds the Devicon logos ForkYou shows, plus Devicon's MIT `LICENSE`.
+They're copied in because the `devicon` package is 61 MB for 2,000+ icons. To add a language, add
+its logo to `LOGOS` in `apps/web/scripts/update-language-logos.mjs`, point the language at it in
+`apps/web/src/lib/languages.ts`, and run the script; a test fails if a named logo is missing. Biome
+skips the folder (`biome.json` → `files.includes`) to keep Devicon's files as published.
 
 ### Share card fonts
 
-The share cards are drawn by `next/og` (ADR 0010), which needs static TTF files, not `next/font`.
-`apps/web/assets/card-fonts/` holds exactly the weights the cards use, with each family's SIL
-Open Font License. To add a weight, add it to `FONTS` in `apps/web/scripts/update-card-fonts.mjs`
-and to `FONTS` in `apps/web/src/lib/share-assets.server.ts`, then run the script.
-`next.config.ts` → `outputFileTracingIncludes` ships these files and the artwork in `public/` with
-the `/share/card` route.
+`next/og` (ADR 0010) needs static TTF files, not `next/font`. `apps/web/assets/card-fonts/` holds
+exactly the weights the cards use, with each family's SIL Open Font License. To add a weight, add it
+to `FONTS` in both `apps/web/scripts/update-card-fonts.mjs` and
+`apps/web/src/lib/share-assets.server.ts`, then run the script. `next.config.ts` →
+`outputFileTracingIncludes` ships these files and the `public/` artwork with `/share/card`.
 
 ## Tests
 
-- **API** (`apps/api/test/`): integration tests against a real Postgres. Each test starts from empty
-  tables, the clock is fixed (`NOW` in `helpers.ts`), and GitHub is faked. The setup refuses to run
-  against a database whose name doesn't contain `test`. The database is `TEST_DATABASE_URL`, else a
-  worktree's own (see Worktrees, optional), else `forkyou_v2_test` (`apps/api/test/database-url.ts`).
-- **Shared** (`packages/shared/src/*.test.ts`): schema rules.
-- **Web** (`apps/web/src/**/*.test.ts` and `*.test.tsx`): pure helpers (formatting), and the shared
-  components in `src/components/ui/` and `src/components/charts/`, rendered in jsdom with Testing
-  Library. While `pnpm dev` runs, <http://localhost:3000/dev/ui> shows every component and chart in
-  both themes (it's a 404 in production).
-
-- **Repo scripts** (`scripts/*.test.mjs`): Node's own test runner, `pnpm test:scripts`.
+How to write them: [AGENTS.md → Tests](../AGENTS.md#tests). API tests (`apps/api/test/`) use
+`TEST_DATABASE_URL`, else a worktree's own database (see Worktrees), else `forkyou_v2_test`
+(`apps/api/test/database-url.ts`). Shared (`packages/shared/src/*.test.ts`) tests schema rules; web
+(`apps/web/src/**/*.test.ts(x)`) tests pure helpers and components in jsdom with Testing Library;
+the extension's (`extensions/vscode/src/*.test.ts`) run without VS Code. `pnpm test` runs all of
+those; `pnpm test:scripts` runs the repo scripts' (`scripts/*.test.mjs`, Node's test runner).
 
 ## Commit hooks
 
 `pnpm install` runs `git config core.hooksPath .githooks`, so every commit goes through
-`scripts/check-private.mjs`. It blocks a commit whose added lines or message contain something that
-looks like a secret (a `fy_…` API key, a GitHub token, a private key, a password in a non-local
-URL) or one of your own private details. The project is public, and a secret that reaches GitHub
-has to be rotated, not just deleted.
-
-Your private details stay on your machine, never in the repo. Put one per line in
-`.git/info/private-terms` (your handle, your name, an internal hostname); your git email is
-always checked. If the hook blocks text that is fine to publish, such as the repository's own URL,
-add that exact text to `.git/info/private-allow`:
+`scripts/check-private.mjs`. It blocks added lines or messages that look like a secret (a `fy_…`
+key, a GitHub token, a private key, a password in a non-local URL) or one of your private details:
+the project is public, and a secret that reaches GitHub must be rotated, not just deleted. List your
+details (handle, name, internal hostname; your git email is always checked) in
+`.git/info/private-terms`, on your machine only, and text that is fine to publish in
+`.git/info/private-allow`:
 
 ```bash
 echo "Ada Lovelace" >> .git/info/private-terms
 echo "github.com/ada/forkyou" >> .git/info/private-allow
 ```
 
-The hooks run `node`, so it must be on your PATH; git apps that don't load your shell (nvm) may
-not find it. Don't skip the hook with `--no-verify`. If it's wrong, fix
-`scripts/check-private.mjs` and its tests.
+The hooks need `node` on your PATH (git apps that don't load your shell may miss nvm). Never
+`--no-verify`: if the hook is wrong, fix `scripts/check-private.mjs` and its tests.
 
 ## Checking UI changes
 
-Tests don't show you the page. With `pnpm dev` running, the `verify-ui` sweep loads pages in
-headless Chrome in both themes at 360, 390, 768 and 1280 px. It reports console errors, failed
-requests, sideways scrolling, anything cut off at the window's edge, text spilling out or broken
-onto two lines, broken images and controls without a name, and saves a screenshot of each:
+With `pnpm dev` running, the `verify-ui` sweep loads pages in headless Chrome in both themes at
+phone, tablet and desktop widths, reports what's broken (console errors, sideways scrolling,
+spilling text, unnamed controls…) and screenshots each
+([`SKILL.md`](../.claude/skills/verify-ui/SKILL.md) has the full checklist):
 
 ```bash
-node .claude/skills/verify-ui/sweep.mjs --pages '/,/leaderboard' --session-file <file with an fy_session token>
+node .claude/skills/verify-ui/sweep.mjs --pages '/,/leaderboard' --session-file .agent-main-session
 ```
 
-`db:seed` prints a session token for `demo`, and agents use their own (see Agent logins).
-`.claude/skills/verify-ui/SKILL.md` is the full checklist, including driving dialogs and forms by
-hand; AI agents follow it as the `verify-ui` skill, and the `design-critic` agent
-(`.claude/agents/`) uses it when it reviews a change.
-
-Driving dialogs and forms needs the [Playwright MCP server](https://github.com/microsoft/playwright-mcp)
-(Apache-2.0) in your Claude Code. It isn't a project dependency; add it once for all your projects,
-then start a new session so its tools load:
-
-```bash
-claude mcp add --scope user playwright -- npx @playwright/mcp@latest
-```
+Driving dialogs and forms by hand needs the [Playwright MCP
+server](https://github.com/microsoft/playwright-mcp) (Apache-2.0, not a project dependency): `claude
+mcp add --scope user playwright -- npx @playwright/mcp@latest`, then a new Claude Code session.
 
 ## Agent logins
 
-Agents look at the running app as their own made-up accounts, never as you or the demo users:
-`agent-main` for the main session and `agent-critic` for the `design-critic`. `db:seed` creates
-both (along with the demo users, deleting nothing of yours) and writes their logins to
-`.agent-main-session` and `.agent-critic-session` in the repo root: gitignored, readable only by
-you, never printed.
-
-```bash
-pnpm --filter @forkyou/api db:seed                          # demo users, and both agent accounts
-pnpm --filter @forkyou/api db:reset-agent agent-critic      # start one agent's account over
-```
-
-`db:reset-agent` deletes that account and everything it changed, creates it again with a week of
-sample coding, and writes a new login file. Run it when an agent's data gets in the way or its
-login expires (after 30 days).
+Agents use their own made-up accounts (CLAUDE.md → Local environment notes). `db:seed` creates them
+alongside the demo users, deleting nothing of yours, and writes their logins to
+`.agent-main-session` and `.agent-critic-session`: gitignored, readable only by you, never printed.
+`pnpm --filter @forkyou/api db:reset-agent agent-critic` deletes that account and everything it
+changed, recreates it with a week of sample coding and writes a new login file. Run it when an
+agent's data gets in the way or its login expires (after 30 days).
 
 ## GitHub
 
-Settings that live on GitHub, not in the repository:
+Ruleset and environment: [deployment.md → Pipelines](deployment.md#pipelines).
 
-- **Ruleset "Protect main":** every change goes through a PR (no approvals required), merges are
-  squash-only with linear history, the "Lint, typecheck, test, build" and "Docker images build"
-  checks must pass, review threads must be resolved, and nobody can force-push or bypass it.
-- **`production` environment:** deploys only from `main`, after a maintainer approves the run.
-- **CodeRabbit** reads `.coderabbit.yaml` but doesn't review automatically yet; comment
-  `@coderabbitai review` on a PR to ask for one.
-- **Dependabot** sometimes ignores `@dependabot rebase`: use `gh pr update-branch` when there's no
-  conflict, or `@dependabot recreate` when there is.
-- **Stacked PRs:** squash-merging a base PR with `--delete-branch` closes the PR stacked on it.
-  Retarget the stacked PR to `main` first, then rebase it onto `main`; force-pushing is blocked, so
-  update it by merging `main` into it.
+- **Dependabot** sometimes ignores `@dependabot rebase`: use `gh pr update-branch` without a
+  conflict, `@dependabot recreate` with one.
+- **Stacked PRs:** squash-merging the base with `--delete-branch` closes the PR on top. Retarget it
+  to `main` first; force-pushing is blocked, so update it by merging `main` into it.
 
 ## Worktrees
 
-Optional, for running two branches at once. Day-to-day work happens on a branch in the main
-checkout, where `pnpm dev` shows it live (CLAUDE.md → Local environment notes). A worktree is a
-second checkout with its own `.next` and databases:
+For running two branches at once; daily work stays in the main checkout (CLAUDE.md):
 
 ```bash
 node scripts/worktree.mjs feat/my-branch                 # new branch from origin/main, or an existing one
 node scripts/worktree.mjs feat/my-branch --from main     # start the new branch from another ref
-node scripts/worktree.mjs feat/my-branch --preview      # also a seeded database to run the branch on
-node scripts/worktree.mjs --remove feat/my-branch        # remove it when the branch has merged
+node scripts/worktree.mjs feat/my-branch --preview       # also a seeded database to run the branch on
+node scripts/worktree.mjs --remove feat/my-branch        # remove it (and its databases) after merging
 ```
 
-It goes next to the repository, in `../<repo folder>-worktrees/feat-my-branch`, so nothing in the
-repository sees a second copy. Creating one installs dependencies, builds `packages/shared`, makes
-the worktree its own test database and prints a free port. Removing it drops its databases. Why it
-matters:
+It goes in `../<repo folder>-worktrees/feat-my-branch`, outside the repository, with dependencies
+installed, `packages/shared` built, a free port printed and its own test database (named in the
+gitignored `.test-database-url`, so parallel test runs don't clash; see `scripts/worktree.mjs`). Its
+own `.next` lets it build, or run its web app against your API beside `pnpm dev`:
+`API_URL=http://localhost:4000 pnpm --filter @forkyou/web exec next dev -p 3100`.
 
-- `pnpm dev` reloads on every change in its checkout. A branch with a migration there would make
-  the running API query columns your dev database doesn't have yet, until you run `pnpm db:migrate`.
-- `next build` and `next dev` both write `apps/web/.next`. A worktree has its own, so you can build,
-  or run that branch's web app against your running API, without stopping `pnpm dev`:
-
-  ```bash
-  API_URL=http://localhost:4000 pnpm --filter @forkyou/web exec next dev -p 3100
-  ```
-
-- API tests empty every table before each test and apply the branch's migrations. Each worktree's
-  tests use their own database (`forkyou_v2_test_<branch>_<hash>`, named in the worktree's gitignored
-  `.test-database-url`), so two branches tested at the same time don't wipe each other's rows or
-  mix their migrations. `TEST_DATABASE_URL` still wins if you set it; the main checkout uses
-  `forkyou_v2_test` as before.
-- **Run a branch's app on its own data with `--preview`.** Don't point a branch's API at its test
-  database: the next test run empties it under you. `--preview` (when you create the worktree, or
-  later on one that exists) makes a preview database (`forkyou_v2_preview_<branch>_<hash>`),
-  applies the branch's migrations, seeds the demo users and prints the commands to start that
-  branch's API and web app on free ports:
-
-  ```bash
-  DATABASE_URL=$(cat .preview-database-url) PORT=4200 WEB_URL=http://localhost:3100 \
-    pnpm --filter @forkyou/api dev
-  API_URL=http://localhost:4200 pnpm --filter @forkyou/web exec next dev -p 3100
-  ```
-
-  It signs you in as `demo`: the session cookie is in the worktree's `.preview-session` (readable
-  only by you, gitignored), ready for the verify-ui sweep's `--session-file`. Your dev database is
-  never touched, and `--remove` drops the preview database too. Run `--preview` again after the
-  branch gains a migration: it applies it. To start over with fresh demo data (or once the session
-  expires after 30 days), delete `.preview-database-url` and run `--preview` again. The script also
-  lists its files in the repository's shared `.git/info/exclude`, so a branch cut before
-  `.gitignore` named them can't commit the session by accident.
-
-## Making changes
-
-**Contract change** (request/response shape or limit):
-
-1. Edit `packages/shared/src/schemas.ts` or `constants.ts`.
-2. Update the API handler or service, then the web usage.
-3. Update `docs/api.md`. Is it additive? If not, read "Versioning" there first.
-
-**Schema change**:
-
-1. Edit `apps/api/src/db/schema.ts`.
-2. `pnpm db:generate`, review the SQL, `pnpm db:migrate`.
-3. Commit `apps/api/drizzle/` with the change. Update `docs/data-model.md`.
-
-**New environment variable**: add it to `apps/api/src/env.ts` (validated at startup), the right
-`.env.example`, and `docs/deployment.md`.
+**Run a branch on its own data with `--preview`**, never on its test database (the next test run
+empties it). It creates a preview database, applies the branch's migrations, seeds the demo users,
+writes `demo`'s session to `.preview-session` (for the sweep's `--session-file`) and prints the
+commands to start the branch on free ports. Rerun it after the branch gains a migration; delete
+`.preview-database-url` first to start over with fresh demo data.
 
 ## VS Code extension
 
-Run the dev build in a separate VS Code profile, so it doesn't touch your settings or clash with
-ForkYou from the Marketplace. Create the profile once, pointing the extension at your local server:
+Run the dev build in its own profile, so it leaves your settings and the Marketplace ForkYou alone
+(`forkyou.apiUrl` works only in user settings). With `pnpm dev` running, from a regular terminal (VS
+Code's integrated one hands the request to the current window, which ignores `--user-data-dir`):
 
 ```bash
-mkdir -p ~/.forkyou-vscode-dev/user-data/User
+mkdir -p ~/.forkyou-vscode-dev/user-data/User   # the profile, once
 echo '{ "forkyou.apiUrl": "http://localhost:3000/api" }' > ~/.forkyou-vscode-dev/user-data/User/settings.json
-```
-
-Then, with `pnpm dev` running:
-
-```bash
 pnpm --filter forkyou dev        # rebuild the extension on change (its own terminal)
 code --user-data-dir ~/.forkyou-vscode-dev/user-data \
   --extensions-dir ~/.forkyou-vscode-dev/extensions \
   --extensionDevelopmentPath="$PWD/extensions/vscode" --new-window
 ```
 
-Run **ForkYou: Configure API Key** with a key from `db:seed` or Settings. Logs are under
-**ForkYou: Show Log**. Run **Developer: Reload Window** to pick up a rebuild.
-
-- Run `code` from a regular terminal. In VS Code's integrated terminal it hands the request to the
-  current window, which ignores `--user-data-dir`.
-- Keep the profile path short. VS Code puts a socket in it, and macOS limits socket paths to about
-  100 characters; with a longer path VS Code exits without an error.
-- `forkyou.apiUrl` only works in user settings (it's ignored in workspace settings), which is why
-  it goes in the profile.
-
-`pnpm --filter forkyou package` builds `extensions/vscode/forkyou-<version>.vsix`, which you can
-install with `code --install-extension <file>`. Then run `pnpm --filter forkyou check:package`:
-it checks the `.vsix` contains only the expected files, that the bundle requires nothing but
-`vscode` and Node built-ins, and that it loads. CI runs both on every pull request, because a broken
-package only shows up after people install it.
+Keep the profile path short: VS Code puts a socket in it, macOS caps socket paths near 100
+characters, and past that VS Code exits silently. Run **ForkYou: Configure API Key** with a key from
+`db:seed` or Settings; logs are in **ForkYou: Show Log**; **Developer: Reload Window** loads a
+rebuild. `pnpm --filter forkyou package` builds `extensions/vscode/forkyou-<version>.vsix` (install
+with `code --install-extension <file>`), and `pnpm --filter forkyou check:package` checks it holds
+only the expected files, needs nothing but `vscode` and Node built-ins, and loads. CI runs both on
+every PR: a broken package only shows up after people install it.
 
 ## Troubleshooting
 

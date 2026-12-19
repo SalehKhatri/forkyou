@@ -75,9 +75,10 @@ command, path, component, env var or endpoint. Every command the docs show must 
 the repo root.
 
 Also: a contract change in `packages/shared` is additive and in `docs/api.md`; a schema change has
-a generated migration and `docs/data-model.md`; a measured change has a `docs/performance.md`
-entry; a visual change follows (or updates) `docs/brand.md`; an extension change bumps `version`
-and adds a `CHANGELOG.md` entry; a significant trade-off has an ADR.
+a generated migration and `docs/data-model.md`; a measured change updates its rows in
+`docs/performance.md` → Current numbers; a visual change follows (or updates) `docs/brand.md`; an
+extension change bumps `version` and adds a `CHANGELOG.md` entry; a significant trade-off has an
+ADR.
 
 ## 5. AGENTS.md and CLAUDE.md
 

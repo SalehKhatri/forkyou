@@ -12,15 +12,14 @@ The source of truth for every shape and limit is `packages/shared`. This page ex
 | API key        | Editor extensions, scripts | `Authorization: Bearer fy_…`. Create keys in Settings. |
 | Session cookie | The web app                | Set by the GitHub login flow. Browsers only.           |
 
-Each endpoint accepts only the methods listed. An API key can't manage API keys, and a browser
-cookie can't upload sessions.
+Each endpoint accepts only the credentials named in its heading. An API key can't manage API keys,
+and a browser cookie can't upload sessions.
 
 ## Caching
 
-Every endpoint that needs an API key or a session cookie answers per user, so it sends
-`Cache-Control: private, no-store`, refusals included: no shared cache (a CDN, a proxy) may store
-one person's answer and serve it to someone else. The live event stream adds `no-transform`. Only
-these answer the same for everyone, and may be cached:
+Every endpoint behind an API key or cookie sends `Cache-Control: private, no-store`, refusals
+included (why: [AGENTS.md](../AGENTS.md) → API). Only these answer the same for everyone, and may
+be cached:
 
 | Endpoint                          | `Cache-Control`                                                                  |
 | --------------------------------- | -------------------------------------------------------------------------------- |
@@ -51,6 +50,8 @@ Every non-2xx response has this shape:
 | 400    | `confirmation_mismatch` | `DELETE /v1/me`: the typed username didn't match         |
 | 400    | `cannot_friend_self`    | A friend request to yourself, or with your own link      |
 | 400    | `cannot_block_self`     | Blocking yourself                                        |
+| 400    | `locked`                | `PATCH /v1/me/row`: a choice you haven't unlocked        |
+| 400    | `moment_badges_hidden`  | `PATCH /v1/me/row`: a moment badge choice while hidden   |
 | 401    | `unauthorized`          | Missing, unknown or revoked credentials                  |
 | 403    | `forbidden`             | Staff endpoint, and your role doesn't allow it           |
 | 403    | `outranked`             | Staff action on yourself or on equal or higher staff     |
@@ -73,6 +74,9 @@ Every non-2xx response has this shape:
 | Session age                     | ≤ 7 days old (older offline-queue entries are rejected)     |
 | Clock skew tolerated            | 60 s                                                        |
 | Lines added/removed per session | ≤ 100,000                                                   |
+| Language / project name         | ≤ 64 / ≤ 128 characters                                     |
+| API key name                    | ≤ 64 characters                                             |
+| Staff hide reason, review note  | ≤ 500 characters                                            |
 | Presence heartbeat              | every 60 s; online window 150 s                             |
 | Friend requests sent            | 20 per UTC day (`FRIEND_REQUESTS_PER_DAY`)                  |
 | Live-event streams              | 5 open per person per server (`MAX_EVENT_STREAMS_PER_USER`) |
@@ -120,8 +124,8 @@ Once the sessions are stored, the API awards any badges they earned ([ADR 0026](
 That never changes the response or fails the upload.
 
 The whole batch is never rejected for one bad session (apart from schema errors, which are `400`).
-**Clients must drop every id in `accepted`, `duplicates` and `rejected`** and retry only on network
-errors or 5xx.
+`accepted` and `duplicates` are counts. **On `200`, clients drop every session they sent** and
+retry only on network errors or 5xx.
 
 ### `POST /v1/presence` (API key)
 
@@ -147,7 +151,7 @@ Up to 100 users, most recent first. Respects each user's privacy settings. Cache
 ### `GET /v1/leaderboard?range=day|week|month` (public)
 
 Rolling 24 h / 7 d / 30 d windows. Top 100, ties broken by username. Cached 30 s. Accounts hidden
-by the maintainer (ADR 0024) are left out.
+by staff (ADR 0024) are left out.
 
 ```json
 {
@@ -200,13 +204,8 @@ leads to a public profile or a switched-off profile's private page. Treat a miss
 
 Someone's public profile ([ADR 0025](adr/0025-profiles-and-friends.md)): only what's already public on
 the board, plus their current streak. The name matches in any case. Cached 30 s
-(`Cache-Control: public, max-age=30`).
-
-A friend sees the profile even when it's switched off ([ADR 0025](adr/0025-profiles-and-friends.md)): with the
-friend's session cookie, a switched-off profile answers `200` with the same shape and
-`Cache-Control: private, no-store`. It's built outside the shared cache, so one friend's view never
-reaches anyone else. Everyone else still gets the `404`, and an account hidden by staff stays `404`
-to friends too.
+(`Cache-Control: public, max-age=30`), and `X-Robots-Tag: noindex`. With a friend's session cookie,
+a switched-off profile answers `200` with the same shape and `Cache-Control: private, no-store`.
 
 ```json
 {
@@ -258,9 +257,8 @@ they are, as the board already shows them, and nothing else. Ask for it after
 { "username": "ada", "avatarUrl": "https://avatars.githubusercontent.com/u/1" }
 ```
 
-`404 not_found` for no such account, a public profile (show `GET /v1/users/:username` instead) and
-an account hidden by staff, all alike, so it never says someone was moderated. `400
-invalid_request` for a name longer than 39 characters.
+`404 not_found` for no such account, a public profile and an account hidden by staff, all alike.
+`400 invalid_request` for a name longer than 39 characters.
 
 ### `GET /v1/me` (API key or cookie)
 
@@ -278,6 +276,7 @@ The current user. Extensions use it to check a key during setup.
   "leaderboardHiddenReason": null,
   "staffRole": null,
   "showMomentBadges": false,
+  "profilePublic": true,
   "presenceLanguage": "typescript",
   "row": { "style": "ember", "title": "streak-keeper", "pinnedBadges": ["kindling", "polyglot"] },
   "timeZone": "Europe/Berlin",
@@ -491,7 +490,7 @@ Editors have no business here, so API keys get `401`. Usernames match in any cas
 | `POST /v1/me/friend-link`                    | Makes your friend link, replacing the old one, which stops working: `201 { "token": "…" }`. **Shown once**; only its SHA-256 is stored.                                                                                                                               |
 | `DELETE /v1/me/friend-link`                  | Turns your friend link off: `204`, also when there's none                                                                                                                                                                                                             |
 | `POST /v1/friends/links/resolve`             | `{ token }` → `{ username, avatarUrl, status }`: whose link it is, with `status` `none`, `outgoing`, `incoming`, `friends`, `self` or `blocked` (you blocked them). `404` for an unknown link.                                                                        |
-| `POST /v1/friends/blocks`                    | `{ username }` → `200 { "blocked": true }` once they're blocked: any friendship or request between you ends and they can't ask again. They aren't told. `false` when nothing was stored (see below).                                                                  |
+| `POST /v1/friends/blocks`                    | `{ username }` → `200 { "blocked": true }` once they're blocked: any friendship or request between you ends and they can't ask again. They aren't told. `false` when nothing was stored (see **Blocks** below).                                                       |
 | `DELETE /v1/friends/blocks/:username`        | Unblocks: `204`. Nothing comes back; you'd both have to ask again.                                                                                                                                                                                                    |
 
 Asking again while your request waits changes nothing and isn't counted. A request is refused with
@@ -500,11 +499,9 @@ Asking again while your request waits changes nothing and isn't counted. A reque
 accepting someone by asking them back doesn't. It's also refused with `409 blocked` when you've
 blocked them: unblock them first.
 
-**Friend links** are how someone you don't share a board with finds you. The web shows a link as
-`/f/<token>`; the token travels to the API only in request bodies. A request with a link's
-`token` reaches its owner even when their profile is off or hidden, since sharing the link is
-their consent, and it counts against the daily limit like a request by name. `400
-cannot_friend_self` for your own link.
+**Friend links** (`/f/<token>` on the web) send the token only in request bodies. A request by
+link reaches its owner even when their profile is off or hidden, and counts against the daily
+limit. `400 cannot_friend_self` for your own link.
 
 **Blocks** answer like nothing is there. A blocked person asking you, by name or by link, gets the
 same `404` as an unknown name or link, and resolving your link answers `404` too. Your own block is
@@ -513,18 +510,14 @@ only on someone you can already see: a public profile or a switched-off one's pr
 with a request or friendship with you, or someone you've blocked already. For an unknown name, or
 an account hidden by staff with nothing between you, blocking stores nothing and answers
 `{ "blocked": false }`, the same for both, so neither the answer nor your blocked list can be used
-to find hidden accounts. Block from a request or a
-friend's row, while something is between you, and it always takes.
-`400 cannot_block_self` for yourself.
+to find hidden accounts. Block from a request or a friend's row, while something is between you,
+and it always takes. `400 cannot_block_self` for yourself.
 
-These endpoints never say whether a username exists that staff have hidden: such an account
-answers a request or block by name with the same `404` (or `{ "blocked": false }`) as an unknown
-one, as its profile does ([ADR 0024](adr/0024-moderation-and-staff.md)), unless they've already
-asked you: then asking back accepts as usual. They can still send requests, and be reached through
-a friend link. An account whose public profile is off is reached by name like any other, since its
-private page shows it's there ([ADR 0025](adr/0025-profiles-and-friends.md)). Accept, decline and
-remove answer the same `404` for an unknown name as for someone with nothing between you. A friend whom staff later hide stays in your list:
-moderation keeps them off boards, not out of friends.
+**Hidden accounts:** an account hidden by staff answers a request or block by name like an unknown
+one, unless it already asked you: then asking back accepts. It can still send requests and be
+reached through a friend link. Accept, decline and remove answer the same `404` for an unknown name
+as for someone with nothing between you. Who sees what:
+[ADR 0025](adr/0025-profiles-and-friends.md) and [ADR 0024](adr/0024-moderation-and-staff.md).
 
 ### `GET /v1/leaderboard/friends?range=day|week|month` (cookie)
 
@@ -655,7 +648,13 @@ account has been deleted. `limit` is 1–200 (default 50). To read older entries
 
 ### `GET /health`
 
-`200 {"status":"ok"}`, or `503` if the database is unreachable.
+`200 {"status":"ok"}`, or `503 {"status":"degraded","db":"unreachable"}` if the database is
+unreachable.
+
+### ForkYou 1.x paths
+
+`GET`, `POST` and `PUT` on `/activities/sync`, `/verify-key`, `/user/status` and `/ping` answer
+`410 extension_outdated` ([extensions.md → Migrating from 1.x](extensions.md#migrating-from-1x)).
 
 ## Versioning
 

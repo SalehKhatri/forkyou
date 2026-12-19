@@ -21,7 +21,7 @@ export interface TtlCacheOptions {
  * - stale: returned immediately, and one background refresh starts;
  * - missing or too stale: the first caller loads it and concurrent callers share that load.
  *
- * Load-tested in docs/performance.md. Per instance only: with several API instances each keeps
+ * Load-tested in #18 (docs/performance.md). Per instance only: with several API instances each keeps
  * its own copy (see ADR 0003).
  */
 export class TtlCache<T> {

@@ -13,6 +13,8 @@ implementation ([ADR 0021](adr/0021-architecture.md)).
    show the username. `401` means it's wrong or revoked.
 3. Store the key in the editor's secret storage (VS Code `SecretStorage`, JetBrains `PasswordSafe`),
    not in plain settings.
+4. Offer a setting to stop sending the project name (VS Code: `forkyou.sendProjectName`, on by
+   default). `project` is optional in the schema.
 
 ## Sessions
 
@@ -20,7 +22,10 @@ implementation ([ADR 0021](adr/0021-architecture.md)).
 
 A **session** is a continuous stretch of activity in one language and project.
 
-- **Start** on the first edit, selection change or scroll after being inactive.
+- **Start** on the first activity after being inactive. The reference extension counts edits,
+  selection and scrolling, switching editors, focusing the window, the terminal, tasks, the
+  debugger and notebooks
+  ([tracking.md → What counts as working](tracking.md#what-counts-as-working)).
 - **End** on: 2 minutes without interaction, editor window losing focus, switching to a file with a
   different language or project, or the editor closing.
 - **Split** any session that reaches 15 minutes: close it and start a new one immediately.
@@ -32,8 +37,9 @@ A **session** is a continuous stretch of activity in one language and project.
 - Append closed sessions to a **persistent** queue (VS Code `globalState`, a file, etc.) so nothing
   is lost if the editor quits while offline.
 - Every 60 s, if the queue is non-empty, send up to 500 sessions to `POST /v1/sessions`.
-- On `200`: remove every id that appears in `accepted`, `duplicates` **or** `rejected`. Rejected
-  sessions will never be accepted, so retrying them would loop forever.
+- On `200`: remove every session you sent. `accepted` and `duplicates` are counts; `rejected`
+  lists ids with a reason. Rejected sessions will never be accepted, so retrying them would loop
+  forever.
 - On a network error or `5xx`: keep the queue and back off (60 s, 2 min, 4 min … capped at 15 min),
   waiting a random 50–100% of each step so clients don't all retry at once after an outage.
 - On `401`: stop syncing and prompt the user to re-enter their key. Keep the queue.
@@ -56,8 +62,11 @@ A **session** is a continuous stretch of activity in one language and project.
 
 ## Privacy
 
-Send only what's in the schema. Never send file paths, file contents or anything that identifies
-files beyond the project (workspace folder) name.
+Send only what's in the schema: each session's random id, start, length, language, editor,
+project (workspace folder) name and the number of lines added and removed. Never send file paths, file
+contents or anything that identifies files beyond the project name, and users can turn the project
+name off (`forkyou.sendProjectName` in VS Code). While you code, the presence heartbeat sends only
+whether you're online, your current language and the editor.
 
 Besides the sessions, ForkYou stores two things about you that come from the website, not the
 extension ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): your time zone, from the stats page, and the badges you
@@ -92,9 +101,10 @@ friends, your requests and the people you've blocked.
 Users can download everything stored about them, or delete their account and all of it, under
 Settings → Your data on the website (`GET /v1/me/export`, `DELETE /v1/me`).
 
-ForkYou staff (the maintainer and the moderators they appoint, [ADR 0024](adr/0024-moderation-and-staff.md))
-can see a user's coding totals, languages and activity times, to review accounts for the
-leaderboard. They can't see project names, API keys or tokens, and every action they take is
+ForkYou staff (a super admin and the admins and moderators appointed,
+[ADR 0024](adr/0024-moderation-and-staff.md)) can see a user's coding totals, languages and
+activity times, to review accounts for the leaderboard. They can't see project names, API keys
+(only how many you have and when one was last used) or tokens, and every action they take is
 recorded.
 
 The landing page repeats these promises in "What we count, and what we never see"
