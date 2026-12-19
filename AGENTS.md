@@ -106,6 +106,10 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 
 - Server components fetch via `src/lib/api.server.ts`; client components via `api()` in
   `src/lib/api.client.ts` (through `/api`).
+- Next deduplicates identical GET `fetch` calls within one page render, `generateMetadata`
+  included and even with `cache: "no-store"`: the header and the page both calling `getMe()` cost
+  one `/v1/me` request. Don't add React `cache()` or a context for that (#167 measured it). It
+  only applies while rendering components, not in route handlers such as `/share/card`.
 - Next 16: `await` `cookies()`, `headers()`, `params`, `searchParams`.
 - No `revalidate` on a server fetch whose answer can become a 404 (Next keeps serving the stored
   200): use `cache: "no-store"`, as `getPublicProfile` does.
