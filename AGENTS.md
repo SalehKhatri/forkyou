@@ -113,6 +113,8 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Next 16: `await` `cookies()`, `headers()`, `params`, `searchParams`.
 - No `revalidate` on a server fetch whose answer can become a 404 (Next keeps serving the stored
   200): use `cache: "no-store"`, as `getPublicProfile` does.
+- No `revalidate` on a fetch of something the API caches and clears on writes (the boards,
+  profiles): a second copy in Next's cache hides the change. `getLeaderboard` is `no-store` (#171).
 - Tailwind with the tokens in `src/app/globals.css` (`bg-surface`, `text-muted`, `bg-accent`,
   `text-win`, `font-display`, `font-pixel`, `led-matrix`, …). No hardcoded colours; light and dark
   both work. Usage rules are in `docs/brand.md` (e.g. `font-pixel` only on dark LED panels).
@@ -127,8 +129,8 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   (`src/components/share/`) drawn by `next/og` at `/share/card` (flexbox and inline styles; keep its
   per-style palette in step with `globals.css`). Never a project name or anyone but the user. The
   dialog asks `/share/card/options` which cards it can make; both routes load their inputs with
-  `cardInputFor` (`src/lib/share-card-input.server.ts`) from the same cached fetches, so they agree
-  unless the board refreshes between the two requests.
+  `cardInputFor` (`src/lib/share-card-input.server.ts`) from the same fetches, so they agree
+  unless the API's board refreshes between the two requests.
 - Charts (`DayByDay`, `WhenYouCode`, `Streak`, their `…Preview` versions) live in
   `src/components/charts/`, rules in `src/lib/` (`day-rows.ts`, `heatmap.ts`, `streak-track.ts`).
   Reuse them wherever stats are drawn; `src/lib/sample-week.ts` when there's no real data.
