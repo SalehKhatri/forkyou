@@ -14,7 +14,8 @@ A rewrite for ForkYou 2.0.
 - Today's coding time in the status bar, from the lightweight `/v1/me/today` endpoint. It turns
   into a warning if your key is rejected or the extension needs an update.
 - Presence: while you're active, your profile shows you as coding now (and in which language, if
-  you allow it in Settings). You go offline when you're idle, leave VS Code or sign out.
+  you allow it in Settings). You go offline when you're idle, sign out or close VS Code. Leaving
+  the window doesn't hide you straight away, so you can switch to the board and see yourself.
 - Time is counted only while you're active: a session ends at your last edit, selection or scroll
   once you've been idle for 2 minutes (1.x counted up to 2 idle minutes). Sessions also end when
   the window loses focus or you switch language or project, and are split every 15 minutes.
