@@ -1,18 +1,17 @@
 "use client";
 
-import type { LeaderboardEntry, StatsResponse, StatsWithoutStreak } from "@forkyou/shared";
+import type { ApiError } from "@forkyou/shared";
 import { type ReactNode, useEffect, useState } from "react";
-import { api } from "@/lib/api.client";
 import { cx } from "@/lib/cx";
 import {
-  availableCards,
   CARD_SIZES,
+  type CardChoice,
   type CardKind,
   type CardOptions,
   type CardSize,
   type CardStyle,
   captionLinks,
-  cardContent,
+  cardChoicesUrl,
   cardFileName,
   cardUrl,
 } from "@/lib/share-cards";
@@ -56,16 +55,16 @@ type ShareDialogProps = {
   trigger: ReactNode;
   /** The card it opens on. */
   initialCard?: CardKind;
-  /** Your entry on this week's board, or null when you're not on it (or hidden). */
-  entry: LeaderboardEntry | null;
 };
 
 /**
  * "Share your stats" (ADR 0010): pick a card, a size and a style, and the preview is the real PNG
  * the route renders, so it's exactly what you'll post. Then download it, copy it, hand it to the
- * system share sheet, or open a post on X, LinkedIn or Bluesky with the caption filled in.
+ * system share sheet, or open a post on X, LinkedIn or Bluesky with the caption filled in. Which
+ * cards it offers, and their captions, come from `/share/card/options`, which reads what the image
+ * is drawn from (#122).
  */
-export function ShareDialog({ trigger, initialCard = "week", entry }: ShareDialogProps) {
+export function ShareDialog({ trigger, initialCard = "week" }: ShareDialogProps) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog
@@ -76,15 +75,24 @@ export function ShareDialog({ trigger, initialCard = "week", entry }: ShareDialo
       description="Pick a card, a size and a style. Every card ends with forkyou.dev."
       trigger={trigger}
     >
-      {open && <Share initialCard={initialCard} entry={entry} />}
+      {open && <Share initialCard={initialCard} />}
     </Dialog>
   );
 }
 
-function Share({ initialCard, entry }: { initialCard: CardKind; entry: LeaderboardEntry | null }) {
+/** The cards you can make now, from `/share/card/options`; throws with the route's message. */
+async function fetchChoices(url: string): Promise<CardChoice[]> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as ApiError | null;
+    throw new Error(body?.error.message ?? `Request failed (${res.status})`);
+  }
+  return ((await res.json()) as { cards: CardChoice[] }).cards;
+}
+
+function Share({ initialCard }: { initialCard: CardKind }) {
   const [tz] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
-  const [week, setWeek] = useState<StatsResponse | null>(null);
-  const [year, setYear] = useState<StatsWithoutStreak | null>(null);
+  const [choices, setChoices] = useState<{ cards: CardChoice[]; withYear: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<CardOptions>({
     card: initialCard,
@@ -98,20 +106,16 @@ function Share({ initialCard, entry }: { initialCard: CardKind; entry: Leaderboa
   const [captions, setCaptions] = useState<Partial<Record<CardKind, string>>>({});
   const set = (patch: Partial<CardOptions>) => setOptions((o) => ({ ...o, ...patch }));
 
-  useEffect(() => {
-    api<StatsResponse>(`/v1/me/stats?range=7d&tz=${encodeURIComponent(tz)}`)
-      .then(setWeek)
-      .catch((e: Error) => setError(e.message));
-  }, [tz]);
-  // The year is only needed for the Longest day card, and it's the heaviest stats request.
+  // The year is only needed for the Longest day card, and it's the heaviest stats request: asked
+  // for the first time that card is picked.
   const needsYear = options.card === "best";
+  const asked = choices !== null && (choices.withYear || !needsYear);
   useEffect(() => {
-    if (!needsYear || year) return;
-    // Only its longest day is used: the streak comes from the week, so the year skips it.
-    api<StatsWithoutStreak>(`/v1/me/stats?range=365d&tz=${encodeURIComponent(tz)}&streak=false`)
-      .then(setYear)
+    if (asked) return;
+    fetchChoices(cardChoicesUrl(tz, needsYear))
+      .then((cards) => setChoices({ cards, withYear: needsYear }))
       .catch((e: Error) => setError(e.message));
-  }, [needsYear, year, tz]);
+  }, [asked, needsYear, tz]);
 
   if (error) {
     return (
@@ -120,13 +124,11 @@ function Share({ initialCard, entry }: { initialCard: CardKind; entry: Leaderboa
       </Notice>
     );
   }
-  if (!week) return <Skeleton className="h-120 rounded-2xl" />;
+  if (!choices) return <Skeleton className="h-120 rounded-2xl" />;
 
-  const input = { week, year: year ?? undefined, entry };
-  const available = availableCards(input);
+  const available = choices.cards.filter((c) => c.available).map((c) => c.kind);
   const card = available.includes(options.card) ? options.card : "week";
-  const content = cardContent(card, input);
-  const caption = captions[card] ?? content?.caption ?? "";
+  const caption = captions[card] ?? choices.cards.find((c) => c.kind === card)?.caption ?? "";
   const url = cardUrl({ ...options, card });
 
   return (

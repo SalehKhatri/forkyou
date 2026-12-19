@@ -2,10 +2,8 @@
 import type { LeaderboardEntry, StatsResponse } from "@forkyou/shared";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cardChoices } from "@/lib/share-cards";
 import { ShareDialog } from "./share-dialog";
-
-const api = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/api.client", () => ({ api }));
 
 const H = 3600;
 const STATS: StatsResponse = {
@@ -29,20 +27,38 @@ const STATS: StatsResponse = {
 };
 const ENTRY = { rank: 4, username: "demo", totalSeconds: STATS.totalSeconds } as LeaderboardEntry;
 
-beforeEach(() => api.mockResolvedValue(STATS));
+/** The year's longest day is longer than the week's, so its caption differs. */
+const YEAR = {
+  ...STATS,
+  range: "365d" as const,
+  highlights: { ...STATS.highlights, bestDay: { day: "2026-03-14", seconds: 9 * H } },
+};
+
+/**
+ * `/share/card/options`, answered as the route would for these stats and this board entry: with
+ * `year=1`, from the year too.
+ */
+function stubOptions(entry: LeaderboardEntry | null) {
+  const fetch = vi.fn(async (url: string) =>
+    Response.json({
+      cards: cardChoices({ week: STATS, entry, year: url.includes("year=1") ? YEAR : undefined }),
+    }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+
+let options: ReturnType<typeof stubOptions>;
+beforeEach(() => {
+  options = stubOptions(ENTRY);
+});
 afterEach(() => {
   cleanup();
-  api.mockReset();
+  vi.unstubAllGlobals();
 });
 
-async function openDialog(entry: LeaderboardEntry | null = ENTRY, initialCard?: "streak") {
-  render(
-    <ShareDialog
-      entry={entry}
-      initialCard={initialCard}
-      trigger={<button type="button">Share</button>}
-    />,
-  );
+async function openDialog(initialCard?: "streak") {
+  render(<ShareDialog initialCard={initialCard} trigger={<button type="button">Share</button>} />);
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
   });
@@ -86,22 +102,36 @@ describe("ShareDialog", () => {
   });
 
   it("offers Rank only on the board, and says why not", async () => {
-    const dialog = await openDialog(null);
+    stubOptions(null);
+    const dialog = await openDialog();
     const rank = within(dialog).getByRole("radio", { name: /Rank/ }) as HTMLInputElement;
 
     expect(rank.disabled).toBe(true);
     expect(within(dialog).getByText("Get on this week's board")).toBeDefined();
   });
 
-  it("asks for the year only when you pick Longest day, without its streak", async () => {
+  it("asks the card route what it can draw, and for the year only when you pick Longest day", async () => {
     const dialog = await openDialog();
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(options).toHaveBeenCalledTimes(1);
+    expect(options).toHaveBeenLastCalledWith(`/share/card/options?tz=${tz}`);
 
     await act(async () => {
       fireEvent.click(within(dialog).getByRole("radio", { name: /Longest day/ }));
     });
 
-    expect(api).toHaveBeenLastCalledWith(`/v1/me/stats?range=365d&tz=${tz}&streak=false`);
+    expect(options).toHaveBeenCalledTimes(2);
+    expect(options).toHaveBeenLastCalledWith(`/share/card/options?tz=${tz}&year=1`);
+    expect(within(dialog).getByRole("textbox", { name: "Caption" })).toHaveProperty(
+      "value",
+      "9h 00m in the editor on Saturday, my longest day this year. forkyou.dev",
+    );
+
+    fireEvent.click(within(dialog).getByRole("radio", { name: /This week/ }));
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("radio", { name: /Longest day/ }));
+    });
+
+    expect(options).toHaveBeenCalledTimes(2);
   });
 
   it("fills the caption into the X, LinkedIn and Bluesky links", async () => {
@@ -124,7 +154,15 @@ describe("ShareDialog", () => {
   });
 
   it("says so when your stats don't load", async () => {
-    api.mockRejectedValue(new Error("The API is unreachable."));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          { error: { code: "unavailable", message: "The API is unreachable." } },
+          { status: 502 },
+        ),
+      ),
+    );
     const dialog = await openDialog();
 
     expect(within(dialog).getByRole("alert").textContent).toBe(

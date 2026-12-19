@@ -125,7 +125,10 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   made up; still under reduced motion.
 - Share cards (ADR 0010): text from pure functions in `src/lib/share-cards.ts`, image `ShareCard`
   (`src/components/share/`) drawn by `next/og` at `/share/card` (flexbox and inline styles; keep its
-  per-style palette in step with `globals.css`). Never a project name or anyone but the user.
+  per-style palette in step with `globals.css`). Never a project name or anyone but the user. The
+  dialog asks `/share/card/options` which cards it can make; both routes load their inputs with
+  `cardInputFor` (`src/lib/share-card-input.server.ts`) from the same cached fetches, so they agree
+  unless the board refreshes between the two requests.
 - Charts (`DayByDay`, `WhenYouCode`, `Streak`, their `…Preview` versions) live in
   `src/components/charts/`, rules in `src/lib/` (`day-rows.ts`, `heatmap.ts`, `streak-track.ts`).
   Reuse them wherever stats are drawn; `src/lib/sample-week.ts` when there's no real data.

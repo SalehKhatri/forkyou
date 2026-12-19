@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 import { type CardArt, ShareCard } from "@/components/share/share-card";
-import { getLeaderboard, getMe, getMyStats } from "@/lib/api.server";
 import { languageLogo, languageName } from "@/lib/languages";
 import { cardFonts, publicSvg } from "@/lib/share-assets.server";
+import { cardInputFor, timeZone } from "@/lib/share-card-input.server";
 import {
   CARD_KINDS,
   CARD_SIZES,
@@ -16,17 +16,6 @@ import {
 
 const pick = <T extends string>(value: string | null, allowed: readonly T[]): T | null =>
   value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : null;
-
-/** A zone the browser can name, or null; Intl rejects anything else. */
-function timeZone(value: string | null): string | null {
-  if (!value) return "UTC";
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
-    return value;
-  } catch {
-    return null;
-  }
-}
 
 async function art(content: CardContent): Promise<CardArt> {
   const ids = content.detail.kind === "week" ? content.detail.languages : [];
@@ -67,30 +56,10 @@ export async function GET(request: Request) {
     );
   }
 
-  const me = await getMe();
-  if (!me) {
-    return Response.json(
-      { error: { code: "unauthorized", message: "Sign in to make a card" } },
-      { status: 401 },
-    );
-  }
-  const [week, year, board] = await Promise.all([
-    getMyStats("7d", tz),
-    // Only its longest day is used; the streak comes from the week.
-    kind === "best" ? getMyStats("365d", tz, { streak: false }) : Promise.resolve(undefined),
-    getLeaderboard("week").catch(() => ({ entries: [] })),
-  ]);
-  if (!week) {
-    return Response.json(
-      { error: { code: "unavailable", message: "Your stats didn't load" } },
-      { status: 502 },
-    );
-  }
-  // Hidden accounts aren't on the board, so they get no Rank card (ADR 0010).
-  const entry = me.leaderboardHidden
-    ? null
-    : (board.entries.find((e) => e.username === me.username) ?? null);
-  const content = cardContent(kind, { week, year: year ?? undefined, entry });
+  const loaded = await cardInputFor(tz, { year: kind === "best" });
+  if ("error" in loaded) return loaded.error;
+  const { me, input } = loaded;
+  const content = cardContent(kind, input);
   if (!content) {
     return Response.json(
       { error: { code: "not_found", message: "You can't make that card yet" } },
