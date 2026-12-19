@@ -30,8 +30,9 @@ Everything committed (code, tests, docs, messages, history) is public and perman
 
 ## Workflow
 
-1. **Understand first.** Read the relevant code, `docs/architecture.md` and ADRs. Follow existing
-   patterns; never add a second way of doing something.
+1. **Understand first.** Read the relevant code, `docs/architecture.md`, and `docs/adr/README.md`,
+   then only the ADRs for the area you touch. Follow existing patterns; never add a second way of
+   doing something.
 2. **Write "Done when" as checks** before coding: turn the issue's "Done when" into tests or
    measurements ("card height equal on day, week and month at 360 and 1280 px"). Run them all
    before review, and list them in the PR's "How it was tested". A fix that hasn't passed its own
@@ -84,7 +85,8 @@ Docs change in the same change as the code:
 - Extension behaviour or what is collected → `docs/extensions.md` (+ an ADR if collection changes)
 - Setup, scripts or env vars → `docs/development.md`, the relevant `.env.example`, `README.md` if it's in quick start
 - Deployment, CI, secrets, infrastructure → `docs/deployment.md`
-- Architecture or a significant trade-off → `docs/architecture.md` and a new ADR in `docs/adr/`
+- Architecture or a significant trade-off → `docs/architecture.md`, and an ADR only if it's hard to
+  reverse (below)
 - What counts as coding time, or anti-inflation rules → `docs/tracking.md`
 - Anything visual: colours, type, Ember, badges, charts → `docs/brand.md` (+ tokens in `apps/web/src/app/globals.css`)
 - Something measured for performance → `docs/performance.md`
@@ -95,8 +97,12 @@ Docs change in the same change as the code:
   in a separate `docs:` change.
 - Short sentences, active voice; show a real command rather than describing it. Every command must
   work copy-pasted from the repo root. Explain _why_ when a rule isn't obvious.
-- ADRs: `docs/adr/NNNN-kebab-title.md`, Context / Decision / Consequences, never rewritten after
-  acceptance (supersede with a new one).
+- **ADRs are for decisions that are hard to reverse:** the data model, privacy promises,
+  architecture, security. Everything else goes in the PR description. A new one copies
+  `docs/adr/TEMPLATE.md` (Context, Decisions, Why; one page; an Area from the index), is never
+  rewritten after acceptance (supersede it with a new one, delete the old one, and add it to the
+  index's Replaced table), and gets a row in `docs/adr/README.md`.
+- **Never create archive folders.** Delete; git has the history.
 
 ## CI/CD
 

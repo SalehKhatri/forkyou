@@ -8,7 +8,7 @@ live in two places:
   it serves honest users. It can't stop anyone.
 - **The server** decides what it will accept ([`apps/api/src/services/ingest.ts`](../apps/api/src/services/ingest.ts)).
   It's the only place rules can be enforced, because anyone can send requests with their own API
-  key without using the extension ([ADR 0002](adr/0002-no-request-signing.md)).
+  key without using the extension ([ADR 0022](adr/0022-trusting-clients.md)).
 
 ## What counts as working
 
@@ -109,7 +109,7 @@ The extension's rules don't bind them, so they're not a defence. What the server
 
 ### What the server enforces today
 
-| Rule ([ADR 0004](adr/0004-overlap-based-plausibility.md))              | Stops                                                                |
+| Rule ([ADR 0022](adr/0022-trusting-clients.md))                        | Stops                                                                |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | A user's sessions can't overlap (2 s tolerance), under a per-user lock | Running several editors, scripts or replays at once to multiply time |
 | Sessions can't end in the future (60 s clock skew allowed)             | Claiming time that hasn't happened                                   |
@@ -137,7 +137,7 @@ from someone reading code.
 | Modifying the extension                  | Same as a script                          |
 
 Closing that gap is the server's job. The maintainer can hide an account from the leaderboard
-([ADR 0007](adr/0007-leaderboard-moderation.md)); its owner keeps their stats and is told on their
+([ADR 0024](adr/0024-moderation-and-staff.md)); its owner keeps their stats and is told on their
 dashboard. Under consideration: automatically flagging patterns no person produces, such as 20+
 hours in a day. A daily cap on leaderboard time was considered and rejected: it penalises honest
 long days and still lets a cheater reach the cap every day.
@@ -148,7 +148,7 @@ Making the API accept sessions only from the real extension isn't possible. What
 uses to prove it's genuine (a secret, a signature, an obfuscated algorithm) ships to every user's
 machine in a public, open-source package, and anyone can copy it into a script. ForkYou 1.x tried
 exactly this with a signing secret. It stopped no one and caused an outage
-([ADR 0002](adr/0002-no-request-signing.md)). VS Code offers no way for a server to verify which
+([ADR 0022](adr/0022-trusting-clients.md)). VS Code offers no way for a server to verify which
 extension is calling it.
 
 It also wouldn't help. A cheater can run the genuine, unmodified extension and keep VS Code busy

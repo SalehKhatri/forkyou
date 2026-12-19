@@ -34,7 +34,7 @@ private data (projects, settings), injection, and server-side request forgery.
 Out of scope:
 
 - inflating **your own** coding time. The overlap rules bound it by design
-  (see [ADR 0004](docs/adr/0004-overlap-based-plausibility.md)), but report it if you can exceed
+  (see [ADR 0022](docs/adr/0022-trusting-clients.md)), but report it if you can exceed
   wall-clock time
 - denial of service through volume, and automated scanner output without a demonstrated impact
 - vulnerabilities in third-party dependencies with no exploitable path in ForkYou (Dependabot

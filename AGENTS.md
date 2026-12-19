@@ -14,7 +14,8 @@ ForkYou tracks coding time from editor extensions.
 | `packages/shared`   | Wire contract used by every client                 | Zod 4 schemas, types, constants               |
 | `extensions/vscode` | VS Code extension (`ForkYou.forkyou`)              | VS Code API, esbuild bundle of `shared`       |
 
-Read as needed: `docs/architecture.md` and `docs/adr/` (why), `docs/tracking.md` (what counts as
+Read as needed: `docs/architecture.md` and `docs/adr/README.md` (why: the index first, then only
+the ADRs for your area), `docs/tracking.md` (what counts as
 coding time), `docs/brand.md` (look and voice).
 
 ## Commands
@@ -49,7 +50,7 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Every request/response shape lives in `packages/shared/src/schemas.ts`, every limit in
   `packages/shared/src/constants.ts`. The API validates with them, the web imports their types.
   Never redefine shapes locally.
-- Badges (ADR 0014) are defined once in `packages/shared/src/badges.ts` (ids, families, tier
+- Badges (ADR 0026) are defined once in `packages/shared/src/badges.ts` (ids, families, tier
   thresholds). Never rename an id: it's stored in `user_badges` and names `badge-<id>.svg`.
 - Contract changes must be additive (new optional fields): shipped extensions can't upgrade.
   Document every change in `docs/api.md`.
@@ -68,8 +69,8 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Never reveal whether an account exists or why it can't be seen: an endpoint taking a username
   answers unknown, staff-hidden and blocked-the-caller exactly alike (status, body, headers).
   Exceptions: a profile-off account shows a private page to everyone, so it may be revealed (ADR
-  0019), never a staff-hidden one; and your own block is yours to see. Test with
-  `expectSameAnswer` (`test/helpers.ts`). ADR 0012, 0017 and 0019 promise this publicly.
+  0025), never a staff-hidden one; and your own block is yours to see. Test with
+  `expectSameAnswer` (`test/helpers.ts`). ADR 0025 promises this publicly.
 - A read-then-write on a row two requests can change at once takes a lock first (advisory lock,
   `select … for update`, or one checked conditional `update … returning`). Test the race with
   `untilSomeoneWaitsOnALock` (`test/helpers.ts`), never a sleep.
@@ -84,7 +85,7 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Auth: `requireAuth("apiKey")` for editor endpoints, `requireAuth("session")` for web-only, both
   when either works. API keys can never create API keys.
 - Staff: `requireStaff(capability)` (`src/middleware/staff.ts`); roles and capabilities fixed in
-  `packages/shared/src/staff.ts` (ADR 0009), super admins added by `src/lib/staff.ts`. Every staff
+  `packages/shared/src/staff.ts` (ADR 0024), super admins added by `src/lib/staff.ts`. Every staff
   action writes `admin_actions` in the same transaction, and locks the target user first
   (`lockTarget`).
 - Store only SHA-256 hashes of tokens and keys (`src/lib/crypto.ts`). Plaintext API keys are
@@ -99,7 +100,7 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Invariants (`docs/data-model.md`): a user's sessions never overlap; `coding_sessions.id` is
   client-generated and globally unique; one user per GitHub id.
 - Every write to `coding_sessions` goes through `ingestSessions` (per-user advisory lock, keeps
-  `daily_stats` equal to the sessions, ADR 0006). Otherwise run `db:rebuild-rollups`.
+  `daily_stats` equal to the sessions, ADR 0023). Otherwise run `db:rebuild-rollups`.
 
 ### Web (`apps/web`)
 
@@ -146,7 +147,7 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 ### Extensions (`extensions/*`)
 
 - Logic in modules that don't import `vscode` (session tracking, queue, API client), unit-tested;
-  `extension.ts` only wires editor events (ADR 0005).
+  `extension.ts` only wires editor events (ADR 0021).
 - Follow `docs/extensions.md`; never send anything outside the shared schema.
 - Bump `version` and update `CHANGELOG.md` for every user-visible change.
 
@@ -180,15 +181,15 @@ A change without tests isn't done.
 
 1. `pnpm lint:ci`, `pnpm typecheck` and `pnpm test` pass locally, and CI (`pnpm check`) is green.
 2. Tests cover the change, failure paths included.
-3. Docs updated (`CLAUDE.md` → Documentation); significant decisions get an ADR.
+3. Docs updated (`CLAUDE.md` → Documentation); decisions that are hard to reverse get an ADR.
 4. `AGENTS.md`, `CLAUDE.md` and `docs/` still describe the project as it is.
 
 ## Don'ts
 
 - No features 2.0 cut (colleges, devlogs, experience, "wrapped", configurable roles) without an
-  ADR. Staff roles are fixed in code (ADR 0009).
-- No shared-secret request signing in extensions: client secrets are public (ADR 0002).
-- No Redis, queues or more rollup tables without a measured need (ADR 0003, 0006), recorded in
+  ADR. Staff roles are fixed in code (ADR 0024).
+- No shared-secret request signing in extensions: client secrets are public (ADR 0022).
+- No Redis, queues or more rollup tables without a measured need (ADR 0023), recorded in
   `docs/performance.md`.
 - No `.env` files, real API keys or production data in commits.
 - No TypeScript 7.x yet: Next.js and tooling need the 6.x JS API.

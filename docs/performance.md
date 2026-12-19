@@ -124,7 +124,7 @@ The same load that collapsed the baseline now runs with every endpoint under 52 
 containers averaging under a fifth of a CPU. The leaderboard query still costs ~550 ms each time it
 refreshes and grows with the number of sessions; Layer 2 addresses that.
 
-## 2026-11-17 · Layer 2: daily_stats rollup ([ADR 0006](adr/0006-daily-stats-rollup.md))
+## 2026-11-17 · Layer 2: daily_stats rollup ([ADR 0023](adr/0023-data-and-speed.md))
 
 The leaderboard reads whole days from `daily_stats` (seconds per user, UTC day and language) and
 only the window's partial first day from raw sessions. The backfill migration turned 2.37M
@@ -196,7 +196,7 @@ At 7 days, about 15 ms of that is the all-time streak scan, which grows with eve
 At 365 days, the heatmap (64 ms in Postgres) and the daily series (28 ms) dominate. Reading the
 sessions once in a single statement only brought the 365-day database time from about 140 to
 100 ms, because the cost is the per-session time-zone maths. That's acceptable for a dashboard
-tab, so there's no rollup for it (ADR 0006).
+tab, so there's no rollup for it (ADR 0023).
 
 With the `project` and `language` filters (same user, one of 12 projects and 6 languages), the
 heavy figures only aggregate the matching sessions, so filtered requests are cheaper:
@@ -300,7 +300,7 @@ against a fixed busy loop (headless Chrome's 8× setting gave 4× here).
   streak track, Ember's lines) never shows up as a cost.
 - The wait is the API, and only for heavy users: their Year tab spends about 200 ms in
   `/v1/me/stats?range=365d` (the heatmap and daily series, as measured on 2026-11-20). It's under a
-  third of a second and only on opening that tab, so there's still no rollup for it (ADR 0006).
+  third of a second and only on opening that tab, so there's still no rollup for it (ADR 0023).
 - The first view always waits for the browser's stats request after the page loads, because the
   server doesn't know the time zone. [#88](https://github.com/SalehKhatri/forkyou/issues/88) would
   remove that round trip; #89, #90 and #91 are smaller savings.
@@ -322,7 +322,7 @@ Only staff call these, a handful of times a minute at most, so there's no index 
 accounts grow far past this, an index on `lower(username)` brings the lookup back under a
 millisecond, and one on `last_seen_at` the no-query list.
 
-## 2026-12-08 · Badges awarded after each upload ([ADR 0014](adr/0014-badges.md))
+## 2026-12-08 · Badges awarded after each upload ([ADR 0026](adr/0026-badges-rows-and-time-zone.md))
 
 After storing an upload, `POST /v1/sessions` now awards the badges it earned. Each rule runs only
 when the new sessions could change it. The rules on local days (streaks, Perfect week, Weekend
@@ -393,7 +393,7 @@ at p50 for a year at 6 h/day (above), plus one read of `user_badges`. Rank progr
 cached standings, so it adds no query. The profile will ask for it once per visit, beside
 `/v1/me/stats`.
 
-## 2026-12-08 · Row styles on the leaderboard ([ADR 0015](adr/0015-row-styles.md))
+## 2026-12-08 · Row styles on the leaderboard ([ADR 0026](adr/0026-badges-rows-and-time-zone.md))
 
 Leaderboard entries now carry each user's style, title and pinned badges. The style and title come
 with the `users` row the query already joins. The pins' tiers take one more query over the 100
@@ -441,7 +441,7 @@ No cache yet (ADR 0010: measure first). If it's needed, cache per user, card, si
 day. The share dialog previews the real PNG, so it should wait for one render before asking for
 the next.
 
-## 2026-12-16 · Rank movement on the leaderboard ([ADR 0016](adr/0016-rank-history.md))
+## 2026-12-16 · Rank movement on the leaderboard ([ADR 0023](adr/0023-data-and-speed.md))
 
 Each refresh now also ranks the same board at its comparison point (an hour earlier for `day`, a
 day earlier for `week` and `month`) for the entries' `previousRank`, exactly, without a cache or a
@@ -456,7 +456,7 @@ exact:
 
 - **Each partial day on its shorter side.** A partial day is read either as the raw sessions
   inside the window or as the day's `daily_stats` total minus the raw sessions outside it, which
-  is the same number because `daily_stats` equals the sum of its sessions (ADR 0006). A raw read
+  is the same number because `daily_stats` equals the sum of its sessions (ADR 0023). A raw read
   is never more than half a day, and often almost nothing. The board's own query uses it too.
 - **One pass for both windows.** The live and earlier windows overlap for all but a day or an
   hour, so one scan of `daily_stats` adds each row to whichever windows its day is in, and one
@@ -502,7 +502,7 @@ eight more by the reviewer with their own script, including 00:00, 11:59:59.999,
 differed. The shorter-side read depends on `daily_stats` matching the sessions; if it ever
 drifts, `db:rebuild-rollups` restores it.
 
-## 2026-12-17 · Public profiles (`GET /v1/users/:username`, [ADR 0012](adr/0012-public-profiles.md))
+## 2026-12-17 · Public profiles (`GET /v1/users/:username`, [ADR 0025](adr/0025-profiles-and-friends.md))
 
 A new public endpoint, cached per lowercased username for 30 s and at most 5,000 names. A miss
 finds the account through the new index on `lower(username)`, reads the three cached boards, and
@@ -559,7 +559,7 @@ costs about 20 ms (40 ms for a year of heavy history), and the bound keeps made-
 growing memory. The heavy user's cost is the all-time days query, so it grows with history; the
 cache absorbs repeat visits.
 
-## 2026-12-18 · Friends board (`GET /v1/leaderboard/friends`, [ADR 0017](adr/0017-friends.md))
+## 2026-12-18 · Friends board (`GET /v1/leaderboard/friends`, [ADR 0025](adr/0025-profiles-and-friends.md))
 
 The public board's SQL became `rankedRows`, shared with the new friends board: the same query
 limited to the viewer and their accepted friends (`user_id = any(...)` in the `daily_stats` scan and
@@ -620,7 +620,7 @@ about 200 friends takes 10–17 ms and one of 2,000 takes 32–72 ms (up to 177 
 or cache is needed yet. If groups of 1,000 or more become common, add a short per-user cache or a
 cap near 500 first. Not tested: many concurrent requests to one 2,000-member board.
 
-## 2026-12-18 · Live friend notifications (`GET /v1/me/events`, [ADR 0017](adr/0017-friends.md))
+## 2026-12-18 · Live friend notifications (`GET /v1/me/events`, [ADR 0025](adr/0025-profiles-and-friends.md))
 
 `GET /v1/me/events` holds a Server-Sent Events stream per open tab. Each API server has one Postgres
 `LISTEN` connection, outside the pool, and `pg_notify` runs in the transaction that sends or accepts
