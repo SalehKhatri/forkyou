@@ -93,7 +93,7 @@ describe("ShareDialog", () => {
     expect(within(dialog).getByText("Get on this week's board")).toBeDefined();
   });
 
-  it("asks for the year only when you pick Longest day", async () => {
+  it("asks for the year only when you pick Longest day, without its streak", async () => {
     const dialog = await openDialog();
     expect(api).toHaveBeenCalledTimes(1);
 
@@ -101,7 +101,7 @@ describe("ShareDialog", () => {
       fireEvent.click(within(dialog).getByRole("radio", { name: /Longest day/ }));
     });
 
-    expect(api).toHaveBeenLastCalledWith(`/v1/me/stats?range=365d&tz=${tz}`);
+    expect(api).toHaveBeenLastCalledWith(`/v1/me/stats?range=365d&tz=${tz}&streak=false`);
   });
 
   it("fills the caption into the X, LinkedIn and Bluesky links", async () => {

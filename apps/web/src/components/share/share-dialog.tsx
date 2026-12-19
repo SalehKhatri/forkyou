@@ -1,6 +1,6 @@
 "use client";
 
-import type { LeaderboardEntry, StatsResponse } from "@forkyou/shared";
+import type { LeaderboardEntry, StatsResponse, StatsWithoutStreak } from "@forkyou/shared";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "@/lib/api.client";
 import { cx } from "@/lib/cx";
@@ -84,7 +84,7 @@ export function ShareDialog({ trigger, initialCard = "week", entry }: ShareDialo
 function Share({ initialCard, entry }: { initialCard: CardKind; entry: LeaderboardEntry | null }) {
   const [tz] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
   const [week, setWeek] = useState<StatsResponse | null>(null);
-  const [year, setYear] = useState<StatsResponse | null>(null);
+  const [year, setYear] = useState<StatsWithoutStreak | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [options, setOptions] = useState<CardOptions>({
     card: initialCard,
@@ -107,7 +107,8 @@ function Share({ initialCard, entry }: { initialCard: CardKind; entry: Leaderboa
   const needsYear = options.card === "best";
   useEffect(() => {
     if (!needsYear || year) return;
-    api<StatsResponse>(`/v1/me/stats?range=365d&tz=${encodeURIComponent(tz)}`)
+    // Only its longest day is used: the streak comes from the week, so the year skips it.
+    api<StatsWithoutStreak>(`/v1/me/stats?range=365d&tz=${encodeURIComponent(tz)}&streak=false`)
       .then(setYear)
       .catch((e: Error) => setError(e.message));
   }, [needsYear, year, tz]);

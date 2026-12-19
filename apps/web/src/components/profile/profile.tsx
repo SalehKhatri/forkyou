@@ -7,6 +7,7 @@ import {
   STATS_RANGES,
   type StatsRange,
   type StatsResponse,
+  type StatsWithoutStreak,
 } from "@forkyou/shared";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api.client";
@@ -76,14 +77,20 @@ const tileValue =
 
 /**
  * Your profile: who you are, then your stats for the chosen range. Stats are fetched in the
- * browser so days are bucketed in your own time zone, and each range is kept once loaded.
+ * browser so days are bucketed in your own time zone, and each range is kept once loaded. The
+ * all-time streak is the same for every range and costs a scan of your whole history, so it's
+ * asked for until one answer brings it, and kept for the visit like the ranges are: code or pass
+ * midnight with the page open, and a range fetched later shows a newer today than the streak.
+ * Reloading brings both up to date.
  */
 export function Profile({ me, rank, entry, board, friends }: ProfileProps) {
   const [range, setRange] = useState<StatsRange>("7d");
-  const [loaded, setLoaded] = useState<Partial<Record<StatsRange, StatsResponse>>>({});
+  const [loaded, setLoaded] = useState<Partial<Record<StatsRange, StatsWithoutStreak>>>({});
+  const [streak, setStreak] = useState<StatsResponse["streak"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [timeZone, setTimeZone] = useState("UTC");
-  const stats = loaded[range];
+  const forRange = loaded[range];
+  const stats: StatsResponse | undefined = forRange && streak ? { ...forRange, streak } : undefined;
   const badges = useMyBadges();
 
   useEffect(() => {
@@ -92,9 +99,14 @@ export function Profile({ me, rank, entry, board, friends }: ProfileProps) {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     setTimeZone(tz);
     setError(null);
-    api<StatsResponse>(`/v1/me/stats?range=${range}&tz=${encodeURIComponent(tz)}`)
-      .then((s) => {
-        if (!cancelled) setLoaded((all) => ({ ...all, [range]: s }));
+    const skip = streak ? "&streak=false" : "";
+    api<StatsWithoutStreak & Partial<Pick<StatsResponse, "streak">>>(
+      `/v1/me/stats?range=${range}&tz=${encodeURIComponent(tz)}${skip}`,
+    )
+      .then(({ streak: got, ...s }) => {
+        if (cancelled) return;
+        setLoaded((all) => ({ ...all, [range]: s }));
+        if (got) setStreak(got);
       })
       .catch((e: Error) => {
         if (!cancelled) setError(e.message);
@@ -102,16 +114,18 @@ export function Profile({ me, rank, entry, board, friends }: ProfileProps) {
     return () => {
       cancelled = true;
     };
-  }, [range, loaded]);
+  }, [range, loaded, streak]);
 
   // A new longest day is worth a nudge. The year is fetched only when today could be it (the best
   // of the week), and kept, so the Year tab doesn't fetch it again.
-  const week = loaded["7d"];
+  const week7 = loaded["7d"];
+  const week: StatsResponse | undefined = week7 && streak ? { ...week7, streak } : undefined;
   const checkYear = week !== undefined && mayBeLongestDay(week) && !loaded["365d"];
   useEffect(() => {
     if (!checkYear) return;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    api<StatsResponse>(`/v1/me/stats?range=365d&tz=${encodeURIComponent(tz)}`)
+    // The week's answer brought the streak already.
+    api<StatsWithoutStreak>(`/v1/me/stats?range=365d&tz=${encodeURIComponent(tz)}&streak=false`)
       .then((s) => setLoaded((all) => ({ ...all, "365d": all["365d"] ?? s })))
       .catch(() => {
         // Only the nudge needs it here; the Year tab asks again and shows its own error.

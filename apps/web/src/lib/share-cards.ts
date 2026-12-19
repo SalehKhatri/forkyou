@@ -1,4 +1,10 @@
-import { BADGES, isBadgeId, type LeaderboardEntry, type StatsResponse } from "@forkyou/shared";
+import {
+  BADGES,
+  isBadgeId,
+  type LeaderboardEntry,
+  type StatsResponse,
+  type StatsWithoutStreak,
+} from "@forkyou/shared";
 
 /**
  * What each share card says (ADR 0010, docs/brand.md → Share cards), from the user's own stats
@@ -65,7 +71,7 @@ export type CardInput = {
   /** `/v1/me/stats?range=7d`, in the user's time zone. */
   week: StatsResponse;
   /** `/v1/me/stats?range=365d`, for the longest day; only the Longest day card needs it. */
-  year?: StatsResponse;
+  year?: StatsWithoutStreak;
   /** The user's entry on this week's board, or null when they're not on it. */
   entry: LeaderboardEntry | null;
 };
@@ -265,7 +271,7 @@ export type ShareNudge = { card: CardKind; text: string; key: string };
  */
 export function shareNudge(input: {
   week: StatsResponse;
-  year?: StatsResponse;
+  year?: StatsWithoutStreak;
   unseen: { badge: string; tier: number }[];
 }): ShareNudge | null {
   const today = input.week.days.at(-1);

@@ -681,6 +681,30 @@ A reconnect herd (every stream dropped at once, as in a deploy) took 0.5 to 1.5 
 queued behind the pool for each stream's one session lookup. Not yet tested: more than one API
 server, a Postgres restart while streams are open, and streams through a real proxy.
 
+## 2026-12-18 · `streak=false` skips the all-time streak (#90)
+
+`GET /v1/me/stats` takes an optional `streak=false` that leaves out the streak, the only figure that
+reads the user's whole history (a `select distinct` of their local active days). The profile sends
+it on tab switches and its 365-day fetch, and the share dialog and `/share/card` on their 365-day
+fetch; the first answer still brings the streak. Without the parameter the answer is unchanged.
+
+### One heavy user: a year at 6 h/day (32,850 sessions), 60 warm requests, JIT off
+
+| Request (`tz=UTC`), p50 (p95) | main         | branch       | branch, `streak=false` |
+| ----------------------------- | ------------ | ------------ | ---------------------- |
+| `/v1/me/stats?range=7d`       | 16.7 ms (90) | 16.8 ms (69) | 4.9 ms (61)            |
+| `range=30d`                   | 17.1 ms (76) | 16.1 ms (68) | 6.2 ms (46)            |
+| `range=365d`                  | 91 ms (162)  | 96 ms (119)  | 101 ms (107)           |
+
+The streak is one index-only scan of all 32,850 sessions (15 ms on its own), so it costs 10 to 12 ms
+of a 7- or 30-day request and nothing visible next to the 365-day heatmap and daily series. A
+profile visit (7 days, then 30 and 365) now reads the whole history once instead of three times;
+its total barely moves (128 ms to 124 ms), so this is less database work rather than a visible
+speed-up. Without the flag the branch is as fast as main.
+
+With Postgres's default `jit=on`, the same requests alternate between about 20 and 80 ms whatever
+the parameter (the 30-day p50 read 17 to 63 ms across runs), so the table was taken with `jit=off`.
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |

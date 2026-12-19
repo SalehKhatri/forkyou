@@ -76,7 +76,8 @@ export async function GET(request: Request) {
   }
   const [week, year, board] = await Promise.all([
     getMyStats("7d", tz),
-    kind === "best" ? getMyStats("365d", tz) : Promise.resolve(undefined),
+    // Only its longest day is used; the streak comes from the week.
+    kind === "best" ? getMyStats("365d", tz, { streak: false }) : Promise.resolve(undefined),
     getLeaderboard("week").catch(() => ({ entries: [] })),
   ]);
   if (!week) {
