@@ -1,5 +1,5 @@
 import type { ReviewFlag, ReviewQueueEntry } from "@forkyou/shared";
-import { and, inArray, isNull, sql } from "drizzle-orm";
+import { and, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { users } from "../db/schema.js";
 import { days } from "../lib/time.js";
@@ -98,10 +98,7 @@ export async function getReviewQueue(db: Db, now: Date): Promise<ReviewQueueEntr
   }
   if (flags.size === 0) return [];
 
-  const people = await db
-    .select({ id: users.id, username: users.username, avatarUrl: users.avatarUrl })
-    .from(users)
-    .where(and(inArray(users.id, [...flags.keys()]), isNull(users.leaderboardHiddenAt)));
+  const people = await accountsToReview(db, [...flags.keys()]);
   return people
     .map((p) => ({
       username: p.username,
@@ -110,4 +107,22 @@ export async function getReviewQueue(db: Db, now: Date): Promise<ReviewQueueEntr
       flags: flags.get(p.id) ?? [],
     }))
     .sort((a, b) => b.weekSeconds - a.weekSeconds || a.username.localeCompare(b.username));
+}
+
+/**
+ * The accounts among `ids` that aren't hidden from the leaderboard yet. Takes any number of ids:
+ * they go as one array parameter, since a list would hit Postgres's limit of 65,535 parameters and
+ * change the SQL with every length. It's an array literal ('{…}', ids from our own database)
+ * because Drizzle spreads a JS array into a list; the cast checks every element is a uuid.
+ */
+export async function accountsToReview(db: Db, ids: readonly string[]) {
+  return db
+    .select({ id: users.id, username: users.username, avatarUrl: users.avatarUrl })
+    .from(users)
+    .where(
+      and(
+        sql`${users.id} = any(${`{${ids.join(",")}}`}::uuid[])`,
+        isNull(users.leaderboardHiddenAt),
+      ),
+    );
 }
