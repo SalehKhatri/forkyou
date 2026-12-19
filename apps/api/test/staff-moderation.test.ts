@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { users } from "../src/db/schema.js";
 import { loadEnv } from "../src/env.js";
+import { TtlCache } from "../src/lib/cache.js";
 import { ingestSessions } from "../src/services/ingest.js";
 import {
   createUser,
@@ -21,10 +22,14 @@ const at = (secondsAfterNow: number) => {
   clock = new Date(NOW.getTime() + secondsAfterNow * 1000);
 };
 
-/** An app that knows the given super admins and reads `clock`, starting at NOW. */
+/**
+ * An app that knows the given super admins and reads `clock`, starting at NOW. Boards are cached as
+ * in production, so a test sees whether a hide or show clears them.
+ */
 function app(...superAdminGithubIds: number[]) {
   clock = NOW;
   return makeApp(db, {
+    leaderboardCache: new TtlCache(60_000),
     env: {
       ...loadEnv({ NODE_ENV: "test", DATABASE_URL: "postgres://unused/test" }),
       SUPER_ADMIN_GITHUB_IDS: superAdminGithubIds,
@@ -94,11 +99,12 @@ describe("PUT /v1/staff/users/:username/leaderboard-hidden", () => {
     expect((await moderationOf("ada"))?.visible).toBe(false);
   });
 
-  it("takes the account off the public leaderboard at once", async () => {
+  it("takes the account off the public leaderboard at once, even while the board is cached", async () => {
     const { cookie } = await staff("mod", "moderator");
     const ada = await createUser(db, "ada");
     await ingestSessions(db, ada.id, [sessionInputSchema.parse(session())], NOW);
     const a = app();
+    await a.request("/v1/leaderboard?range=day");
 
     await a.request("/v1/staff/users/ada/leaderboard-hidden", hide({ reason: "x" }, cookie));
     const board = (await (await a.request("/v1/leaderboard?range=day")).json()) as {
@@ -196,6 +202,22 @@ describe("DELETE /v1/staff/users/:username/leaderboard-hidden", () => {
 
     expect(res.status).toBe(204);
     expect(await moderationOf("ada")).toEqual({ hiddenAt: null, reason: null, visible: false });
+  });
+
+  it("puts the account back on the public leaderboard at once, even while the board is cached", async () => {
+    const { cookie } = await staff("mod", "moderator");
+    const ada = await createUser(db, "ada");
+    await ingestSessions(db, ada.id, [sessionInputSchema.parse(session())], NOW);
+    const a = app();
+    await a.request("/v1/staff/users/ada/leaderboard-hidden", hide({ reason: "x" }, cookie));
+    await a.request("/v1/leaderboard?range=day");
+
+    await a.request("/v1/staff/users/ada/leaderboard-hidden", show(cookie));
+    const board = (await (await a.request("/v1/leaderboard?range=day")).json()) as {
+      entries: { username: string }[];
+    };
+
+    expect(board.entries.map((e) => e.username)).toEqual(["ada"]);
   });
 
   it("returns 404 for an account that isn't hidden", async () => {

@@ -2,6 +2,7 @@ import { accountExportSchema, leaderboardResponseSchema, meResponseSchema } from
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { userBadges, users } from "../src/db/schema.js";
+import { TtlCache } from "../src/lib/cache.js";
 import {
   codedAt,
   createUserWithKey,
@@ -170,6 +171,20 @@ describe("GET /v1/leaderboard shows each row", () => {
       title: "streak-keeper",
       badges: [{ badge: "polyglot", tier: 2 }],
     });
+  });
+
+  it("shows a saved row at once, even while the board is cached", async () => {
+    const { user, cookie } = await createUserWithSession(db, "ada");
+    await codedAt(db, user.id, "2026-11-16T09:00:00.000Z", 60);
+    await earned(user.id, ["kindling", 1]);
+    const app = makeApp(db, { leaderboardCache: new TtlCache(60_000) });
+    await app.request("/v1/leaderboard?range=day");
+
+    await app.request("/v1/me/row", patch({ style: "ember" }, cookie));
+    const res = await app.request("/v1/leaderboard?range=day");
+    const board = leaderboardResponseSchema.parse(await res.json());
+
+    expect(board.entries[0]).toMatchObject({ username: "ada", style: "ember" });
   });
 
   it("shows the plain row for someone who chose nothing", async () => {

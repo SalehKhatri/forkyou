@@ -132,8 +132,9 @@ sessions can't both pass the overlap check.
   indexed sum, so the dashboard-only stats can afford heavier queries.
 - **Leaderboard** (`/v1/leaderboard`): rolling 1/7/30-day windows, top 100. The query is the most
   expensive read, so requests never wait for it: the API caches each range in-process for 30 s,
-  serves the stale copy while one background refresh runs, and warms all ranges at startup. The
-  web app caches it for another 30 s. Each refresh also ranks the same board at its comparison
+  serves the stale copy while one background refresh runs, and warms all ranges at startup. Saving
+  a row and a staff hide or show clear it. The web app keeps no copy of its own, which would hide
+  those changes for another 30 s. Each refresh also ranks the same board at its comparison
   point (an hour or a day earlier) for the entries' `previousRank`, recomputed from the stored
   sessions rather than snapshotted ([ADR 0016](adr/0016-rank-history.md)). One query reads both
   windows in a single pass over `daily_stats`, and each partial day from raw sessions on its

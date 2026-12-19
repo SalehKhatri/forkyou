@@ -9,7 +9,9 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-const { getFriendsBoard, getPublicProfile, hasSessionCookie } = await import("./api.server");
+const { getFriendsBoard, getLeaderboard, getPublicProfile, hasSessionCookie } = await import(
+  "./api.server"
+);
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -21,6 +23,20 @@ function stubFetch(status: number, body: unknown) {
   vi.stubGlobal("fetch", fetch);
   return fetch;
 }
+
+describe("getLeaderboard", () => {
+  // The API keeps the board for 30 s and clears it when a row is saved or staff hide someone; a
+  // second copy in Next's cache would keep showing the old board after either (#171).
+  it("never keeps a copy in Next's cache, so a saved row or a staff hide shows on the next view", async () => {
+    const fetch = stubFetch(200, { range: "week", entries: [] });
+
+    await getLeaderboard("week");
+
+    expect(fetch).toHaveBeenCalledWith("http://localhost:4000/v1/leaderboard?range=week", {
+      cache: "no-store",
+    });
+  });
+});
 
 describe("getPublicProfile", () => {
   // Next's data cache keeps serving its last good copy when a revalidation answers 404, so a

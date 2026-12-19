@@ -57,8 +57,12 @@ export async function getMe(): Promise<MeResponse | null> {
   }
 }
 
+/**
+ * A public board. Not kept in Next's cache: the API already caches each board for 30 s and clears
+ * it when a row is saved or staff hide or show someone, which a second copy here would hide.
+ */
 export async function getLeaderboard(range: LeaderboardRange): Promise<LeaderboardResponse> {
-  const res = await fetch(`${API_URL}/v1/leaderboard?range=${range}`, { next: { revalidate: 30 } });
+  const res = await fetch(`${API_URL}/v1/leaderboard?range=${range}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`leaderboard: ${res.status}`);
   return (await res.json()) as LeaderboardResponse;
 }
