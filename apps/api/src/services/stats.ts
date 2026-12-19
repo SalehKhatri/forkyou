@@ -1,4 +1,10 @@
-import type { StatsQuery, StatsRange, StatsResponse, TodayResponse } from "@forkyou/shared";
+import type {
+  StatsQuery,
+  StatsRange,
+  StatsResponse,
+  StatsWithoutStreak,
+  TodayResponse,
+} from "@forkyou/shared";
 import { sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { days } from "../lib/time.js";
@@ -39,15 +45,28 @@ export function countStreaks(
 /**
  * A user's own stats for the last N days, bucketed by calendar day in their time zone. Every
  * figure covers the same days, except the streak, which is all-time. `project` and `language`
- * narrow every figure, the streak included. Projects are private, so this is only ever served to
- * the owner.
+ * narrow every figure, the streak included. `streak: false` leaves the streak out, and skips the
+ * only query that reads the user's whole history. Projects are private, so this is only ever
+ * served to the owner.
  */
 export async function getUserStats(
   db: Db,
   userId: string,
-  { range, tz, project, language }: StatsQuery,
+  query: StatsQuery & { streak?: true },
+  now?: Date,
+): Promise<StatsResponse>;
+export async function getUserStats(
+  db: Db,
+  userId: string,
+  query: StatsQuery,
+  now?: Date,
+): Promise<StatsResponse | StatsWithoutStreak>;
+export async function getUserStats(
+  db: Db,
+  userId: string,
+  { range, tz, project, language, streak = true }: StatsQuery,
   now: Date = new Date(),
-): Promise<StatsResponse> {
+): Promise<StatsResponse | StatsWithoutStreak> {
   const mine = sql`user_id = ${userId}
     ${project === undefined ? sql`` : sql`and project = ${project}`}
     ${language === undefined ? sql`` : sql`and language = ${language}`}`;
@@ -90,9 +109,11 @@ export async function getUserStats(
       select coalesce(sum(lines_added), 0)::int as added,
              coalesce(sum(lines_removed), 0)::int as removed
       ${base}`),
-      db.execute<{ day: string }>(sql`
+      streak
+        ? db.execute<{ day: string }>(sql`
       select distinct to_char((started_at at time zone ${tz})::date, 'YYYY-MM-DD') as day
-      from coding_sessions where ${mine} order by 1`),
+      from coding_sessions where ${mine} order by 1`)
+        : null,
     ]);
 
   // Dense series: one entry per day, oldest first, zero-filled.
@@ -117,17 +138,13 @@ export async function getUserStats(
     null,
   );
 
-  return {
+  const stats: StatsWithoutStreak = {
     range,
     totalSeconds,
     days: series,
     languages: [...languageRows],
     projects: [...projectRows],
     heatmap,
-    streak: countStreaks(
-      activeDayRows.map((r) => r.day),
-      dayIn(now, tz),
-    ),
     highlights: {
       activeDays: active.length,
       dailyAverageSeconds: active.length > 0 ? Math.round(totalSeconds / active.length) : 0,
@@ -135,6 +152,14 @@ export async function getUserStats(
     },
     editors: [...editorRows],
     lines: lineRows[0] ?? { added: 0, removed: 0 },
+  };
+  if (activeDayRows === null) return stats;
+  return {
+    ...stats,
+    streak: countStreaks(
+      activeDayRows.map((r) => r.day),
+      dayIn(now, tz),
+    ),
   };
 }
 

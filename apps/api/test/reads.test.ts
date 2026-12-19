@@ -248,6 +248,36 @@ describe("GET /v1/me/stats", () => {
     expect(stats.editors).toEqual([]);
     expect(stats.lines).toEqual({ added: 0, removed: 0 });
   });
+
+  it("leaves the streak out with streak=false, and every other figure the same", async () => {
+    const { user, cookie } = await createUserWithSession(db);
+    for (const daysAgo of [20, 19, 18]) {
+      await seedLongAgo(user.id, session({ endsMinutesAgo: minutesAgo(daysAgo) }));
+    }
+    await seed(user.id, session({ endsMinutesAgo: 60 }));
+    const app = makeApp(db);
+    const get = async (query: string) =>
+      (await (
+        await app.request(`/v1/me/stats?range=7d${query}`, { headers: cookie })
+      ).json()) as Record<string, unknown>;
+
+    const { streak, ...rest } = await get("");
+    const without = await get("&streak=false");
+    const asked = await get("&streak=true");
+
+    expect(streak).toEqual({ current: 1, longest: 3 });
+    expect(without).toEqual(rest);
+    expect(asked.streak).toEqual({ current: 1, longest: 3 });
+  });
+
+  it("refuses a streak value that isn't a yes or a no", async () => {
+    const { cookie } = await createUserWithSession(db);
+
+    const res = await makeApp(db).request("/v1/me/stats?streak=maybe", { headers: cookie });
+
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("invalid_request");
+  });
 });
 
 describe("GET /v1/me/stats saves your time zone for badges", () => {

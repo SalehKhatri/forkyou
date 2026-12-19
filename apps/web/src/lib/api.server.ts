@@ -21,6 +21,7 @@ import type {
   StaffUserListItem,
   StatsRange,
   StatsResponse,
+  StatsWithoutStreak,
 } from "@forkyou/shared";
 import { cookies } from "next/headers";
 
@@ -143,11 +144,23 @@ export async function getOnline(): Promise<{ count: number; users: OnlineUser[] 
 
 /**
  * Your own stats for a range, in your time zone, or null if they didn't load. Like the profile,
- * it sends `tz`, so the API keeps your zone for badges.
+ * it sends `tz`, so the API keeps your zone for badges. `{ streak: false }` leaves out the
+ * all-time streak, which costs a scan of your whole history, when the caller doesn't need it.
  */
-export async function getMyStats(range: StatsRange, tz: string): Promise<StatsResponse | null> {
-  const res = await apiFetch(`/v1/me/stats?range=${range}&tz=${encodeURIComponent(tz)}`);
-  return res.ok ? ((await res.json()) as StatsResponse) : null;
+export async function getMyStats(range: StatsRange, tz: string): Promise<StatsResponse | null>;
+export async function getMyStats(
+  range: StatsRange,
+  tz: string,
+  options: { streak: false },
+): Promise<StatsWithoutStreak | null>;
+export async function getMyStats(
+  range: StatsRange,
+  tz: string,
+  options?: { streak: false },
+): Promise<StatsResponse | StatsWithoutStreak | null> {
+  const skip = options?.streak === false ? "&streak=false" : "";
+  const res = await apiFetch(`/v1/me/stats?range=${range}&tz=${encodeURIComponent(tz)}${skip}`);
+  return res.ok ? ((await res.json()) as StatsResponse | StatsWithoutStreak) : null;
 }
 
 /** Your badges (ADR 0014), or null if they didn't load: pages that show them work without. */

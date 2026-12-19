@@ -342,7 +342,7 @@ show it in the status bar and ask after every upload, so use this rather than th
 { "day": "2026-11-20", "seconds": 5400 }
 ```
 
-### `GET /v1/me/stats?range=7d|30d|365d&tz=<IANA zone>[&project=…][&language=…]` (API key or cookie)
+### `GET /v1/me/stats?range=7d|30d|365d&tz=<IANA zone>[&project=…][&language=…][&streak=false]` (API key or cookie)
 
 `tz` defaults to `UTC`; unknown zones are a `400`. A `tz` the request sends is also saved on the
 account as your time zone for badges ([ADR 0014](adr/0014-badges.md)); the `UTC` default isn't.
@@ -388,6 +388,13 @@ returns empty figures. Servers from before the filters ignore them and return un
 
 These five fields were added after 2.0. `packages/shared` gives them empty defaults, so clients
 also accept responses from older servers.
+
+**Skipping the streak.** `streak=false` leaves `streak` out of the answer. It's the one figure that
+reads your whole history, and it's the same for every `range`, so a client that already has it skips
+it: the profile switching tabs, the share dialog's year. Absent or `true`, it's included; a value
+that isn't a yes or a no (`streak=maybe`) is a `400`. Servers from before the parameter ignore it
+and include the streak. Don't parse a `streak=false` answer with `statsResponseSchema`: its default
+would fill in a streak of 0. Its type is `StatsWithoutStreak`.
 
 ### `GET /v1/me/badges` (API key or cookie)
 

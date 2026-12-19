@@ -87,6 +87,11 @@ export const statsQuerySchema = z.object({
   project: z.string().trim().min(1).max(128).optional(),
   /** Only sessions in this language (exact match). */
   language: z.string().trim().min(1).max(64).optional(),
+  /**
+   * `false` leaves the all-time streak out of the answer, for a client that already has it: it's
+   * the one figure that reads the user's whole history. Absent or `true`, it's included.
+   */
+  streak: z.stringbool().optional(),
 });
 export type StatsQuery = z.infer<typeof statsQuerySchema>;
 
@@ -120,6 +125,8 @@ export const statsResponseSchema = z.object({
     .default({ added: 0, removed: 0 }),
 });
 export type StatsResponse = z.infer<typeof statsResponseSchema>;
+/** The stats answer to `streak=false`: everything but the streak. */
+export type StatsWithoutStreak = Omit<StatsResponse, "streak">;
 
 /** Today's total, for an editor's status bar. Far cheaper than the full stats. */
 export const todayQuerySchema = z.object({ tz: z.string().max(64).default("UTC") });

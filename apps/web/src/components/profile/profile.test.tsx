@@ -41,6 +41,10 @@ function stats(range: StatsResponse["range"], seconds: number): StatsResponse {
   };
 }
 
+function withoutStreak({ streak, ...rest }: StatsResponse) {
+  return rest;
+}
+
 const ME = {
   username: "ada",
   name: null,
@@ -71,7 +75,9 @@ beforeEach(() => {
   api.mockImplementation((path: string) => {
     if (path === "/v1/me/badges") return Promise.resolve(BADGES);
     if (path === "/v1/me/badges/seen") return Promise.resolve(undefined);
-    return Promise.resolve(path.includes("range=30d") ? stats("30d", 3 * H) : stats("7d", H));
+    const answer = path.includes("range=30d") ? stats("30d", 3 * H) : stats("7d", H);
+    // As the API does: streak=false leaves the streak out.
+    return Promise.resolve(path.includes("streak=false") ? withoutStreak(answer) : answer);
   });
 });
 afterEach(cleanup);
@@ -175,6 +181,52 @@ describe("Profile", () => {
     expect(await screen.findByText("Last 7 days")).toBeDefined();
     const statsCalls = api.mock.calls.filter(([path]) => String(path).startsWith("/v1/me/stats"));
     expect(statsCalls).toHaveLength(2);
+  });
+
+  it("asks for the all-time streak once, and keeps showing it on other ranges", async () => {
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+    await screen.findByText("Coded on all 2 days.");
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "30 days" }), { button: 0 });
+    await waitFor(() => expect(screen.getAllByText("6h 0m").length).toBeGreaterThan(0));
+
+    const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    expect(api).toHaveBeenCalledWith(`/v1/me/stats?range=30d&tz=${tz}&streak=false`);
+    // The streak tile and the streak card.
+    expect(screen.getAllByText("2 days")).toHaveLength(2);
+  });
+
+  it("asks for the streak again when you switch tabs before the first answer arrives", async () => {
+    const week = new Promise<never>(() => {});
+    api.mockImplementation((path: string) => {
+      if (path === "/v1/me/badges") return Promise.resolve(BADGES);
+      return path.includes("range=7d") ? week : Promise.resolve(stats("30d", 3 * H));
+    });
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "30 days" }), { button: 0 });
+    await waitFor(() => expect(screen.getAllByText("6h 0m").length).toBeGreaterThan(0));
+
+    const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    expect(api).toHaveBeenCalledWith(`/v1/me/stats?range=30d&tz=${tz}`);
+    expect(screen.getAllByText("2 days")).toHaveLength(2);
+  });
+
+  it("checks the year for a longest day without asking for the streak again", async () => {
+    const bestToday = stats("7d", H);
+    bestToday.highlights.bestDay = { day: "2026-11-20", seconds: H };
+    api.mockImplementation((path: string) => {
+      if (path === "/v1/me/badges") return Promise.resolve(BADGES);
+      if (path.includes("range=365d")) return Promise.resolve(withoutStreak(stats("365d", H)));
+      return Promise.resolve(bestToday);
+    });
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+    await screen.findByText("Coded on all 2 days.");
+
+    const tz = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(`/v1/me/stats?range=365d&tz=${tz}&streak=false`),
+    );
   });
 
   it("counts your friends in the header, and leaves them out if they didn't load", () => {
