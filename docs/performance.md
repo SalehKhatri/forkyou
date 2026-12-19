@@ -705,6 +705,33 @@ speed-up. Without the flag the branch is as fast as main.
 With Postgres's default `jit=on`, the same requests alternate between about 20 and 80 ms whatever
 the parameter (the 30-day p50 read 17 to 63 ms across runs), so the table was taken with `jit=off`.
 
+## 2026-12-18 · The profile's first week drawn on the server (#88)
+
+`/dashboard` used to show skeletons until the browser had fetched the 7-day stats, because days are
+bucketed in the viewer's time zone and the server didn't know it. `/v1/me` now returns the zone
+already saved for badges, and the page fetches the week in it alongside its other server requests.
+If the browser's zone differs (travelling), or none is saved yet, the browser fetches as before.
+
+### Time from navigation until the stats are on screen
+
+A production build (`next build` and `next start`) against the API on the same machine, the seeded
+demo user, headless Chrome in Europe/Berlin, the page cached after one warm-up, 20 runs per path,
+two rounds. "On screen" is when the profile's "Coded on …" note appears.
+
+| Path                                   | p50, round 1 / 2 | p90, round 1 / 2 |
+| -------------------------------------- | ---------------- | ---------------- |
+| Zone saved: stats in the server's HTML | 32 / 32 ms       | 51 / 42 ms       |
+| No zone saved: fetched in the browser  | 38 / 42 ms       | 49 / 49 ms       |
+
+About 6 to 10 ms faster here, where the browser, web app and API share one machine. A second run
+with a different harness (the reviewer's) put the same two paths at about 47–50 ms and 118–128 ms:
+the gap depends on how the browser's request is timed, but it's in the same direction. The saving
+is one round trip from the browser to the API after the page has loaded and hydrated, so on a real
+network it grows with the latency between the visitor and the server, and the skeletons are gone.
+The cost is that the HTML now waits for the week: it runs in parallel with the page's other three
+requests, and measured about 2–3 ms more before the first byte for the demo user, more for a heavy
+user (their 7-day stats took about 17 ms above).
+
 ## Summary
 
 | Run                    | Requests | Errors | Worst p99 (endpoint)       | Postgres CPU avg / peak |

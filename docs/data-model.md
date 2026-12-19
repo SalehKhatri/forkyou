@@ -106,9 +106,10 @@ off the leaderboard ([ADR 0007](adr/0007-leaderboard-moderation.md)); the reason
 overrides this column. `show_moment_badges` (default false) lets others see the user's moment
 badges, and `profile_public` (default true) turns their public profile on
 ([ADR 0012](adr/0012-public-profiles.md)). `time_zone` is the IANA zone from their latest
-`/v1/me/stats?tz=` request, null until then. The zone is used only for the badges' local days,
-nights, mornings and weeks ([ADR 0014](adr/0014-badges.md)) and the days of the public profile's
-streak; it's never shown to anyone. Profiles and staff routes find an account by name in any case,
+`/v1/me/stats?tz=` request, null until then. The zone is used for the badges' local days,
+nights, mornings and weeks ([ADR 0014](adr/0014-badges.md)), the days of the public profile's
+streak, and your own profile's first week, drawn on the server ([ADR 0020](adr/0020-saved-time-zone-for-your-week.md)); it's never shown to anyone else
+(only your own `/v1/me` returns it). Profiles and staff routes find an account by name in any case,
 so `users_username_lower_idx` indexes `lower(username)`. `row_style` (default `plain`), `title` and
 `pinned_badges` (up to three badge ids) are the user's leaderboard row
 ([ADR 0015](adr/0015-row-styles.md)), checked against their badges when saved. The ids come from the catalogues in `packages/shared`, so they're never

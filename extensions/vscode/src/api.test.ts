@@ -49,6 +49,7 @@ describe("ApiClient.me", () => {
         profilePublic: true,
         presenceLanguage: null,
         row: { style: "plain", title: null, pinnedBadges: [] },
+        timeZone: null,
       },
     });
     expect(calls).toHaveLength(1);

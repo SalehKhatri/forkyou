@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { HiddenNotice } from "@/components/hidden-notice";
 import { Profile } from "@/components/profile/profile";
 import { ButtonLink, Notice } from "@/components/ui";
-import { getApiKeys, getFriends, getLeaderboard, getMe } from "@/lib/api.server";
+import { getApiKeys, getFriends, getLeaderboard, getMe, getMyStats } from "@/lib/api.server";
 import { findRank } from "@/lib/profile";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -21,11 +21,14 @@ async function weekBoard(): Promise<LeaderboardEntry[]> {
 export default async function ProfilePage() {
   const me = await getMe();
   if (!me) redirect("/login");
-  const [keys, board, friends] = await Promise.all([
+  const [keys, board, friends, week] = await Promise.all([
     getApiKeys(),
     weekBoard(),
     // Without them the header just leaves out "3 friends"; the profile still works.
     getFriends().catch(() => null),
+    // Your week in the zone saved for your badges, so the first view needs no browser round trip.
+    // Never saved yet, or it didn't load: the profile fetches it in the browser instead.
+    me.timeZone ? getMyStats("7d", me.timeZone).catch(() => null) : null,
   ]);
   // Hidden accounts aren't on the board; keep them off it here too.
   const rank = me.leaderboardHidden ? null : findRank(board, me.username);
@@ -44,7 +47,14 @@ export default async function ProfilePage() {
           </span>
         </Notice>
       )}
-      <Profile me={me} rank={rank} entry={entry} board={board} friends={friends} />
+      <Profile
+        me={me}
+        rank={rank}
+        entry={entry}
+        board={board}
+        friends={friends}
+        firstWeek={me.timeZone && week ? { timeZone: me.timeZone, stats: week } : null}
+      />
     </div>
   );
 }

@@ -319,6 +319,19 @@ describe("GET /v1/me/stats saves your time zone for badges", () => {
     expect(res.status).toBe(400);
     expect(await timeZoneOf(user.id)).toBeNull();
   });
+
+  it("returns it to you on /v1/me, and null until one is saved", async () => {
+    const { cookie } = await createUserWithSession(db);
+    const app = makeApp(db);
+    const zone = async () =>
+      ((await (await app.request("/v1/me", { headers: cookie })).json()) as { timeZone: unknown })
+        .timeZone;
+
+    const before = await zone();
+    await app.request("/v1/me/stats?tz=Europe/Berlin", { headers: cookie });
+
+    expect([before, await zone()]).toEqual([null, "Europe/Berlin"]);
+  });
 });
 
 describe("GET /v1/me/stats with filters", () => {

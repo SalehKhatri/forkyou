@@ -16,6 +16,7 @@ const ME = {
   profilePublic: true,
   presenceLanguage: null,
   row: { style: "plain" as const, title: null, pinnedBadges: [] },
+  timeZone: null,
   createdAt: "2026-11-16T10:00:00.000Z",
 };
 const OK = { ok: true, data: ME } as const;

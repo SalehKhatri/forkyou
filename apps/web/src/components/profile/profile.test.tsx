@@ -5,7 +5,9 @@ import {
   type MeBadgesResponse,
   type StatsResponse,
 } from "@forkyou/shared";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Profile } from "./profile";
 
@@ -227,6 +229,105 @@ describe("Profile", () => {
     await waitFor(() =>
       expect(api).toHaveBeenCalledWith(`/v1/me/stats?range=365d&tz=${tz}&streak=false`),
     );
+  });
+
+  it("draws your week from the server at once, without asking the browser for it", async () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    render(
+      <Profile
+        me={ME}
+        rank={RANK}
+        entry={null}
+        board={[]}
+        friends={null}
+        firstWeek={{ timeZone: zone, stats: stats("7d", H) }}
+      />,
+    );
+
+    expect(screen.getByText("Coded on all 2 days.")).toBeDefined();
+    expect(screen.getAllByText("2 days")).toHaveLength(2);
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/v1/me/badges"));
+    expect(api.mock.calls.filter(([path]) => String(path).startsWith("/v1/me/stats"))).toEqual([]);
+  });
+
+  it("keeps the server's streak, so a later range skips it", async () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    render(
+      <Profile
+        me={ME}
+        rank={RANK}
+        entry={null}
+        board={[]}
+        friends={null}
+        firstWeek={{ timeZone: zone, stats: stats("7d", H) }}
+      />,
+    );
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "30 days" }), { button: 0 });
+    await waitFor(() => expect(screen.getAllByText("6h 0m").length).toBeGreaterThan(0));
+
+    expect(api).toHaveBeenCalledWith(
+      `/v1/me/stats?range=30d&tz=${encodeURIComponent(zone)}&streak=false`,
+    );
+  });
+
+  it("keeps the saved zone's week on screen until the browser's own replaces it", async () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const elsewhere = zone === "Pacific/Kiritimati" ? "Pacific/Pago_Pago" : "Pacific/Kiritimati";
+    let answer: (s: StatsResponse) => void = () => {};
+    api.mockImplementation((path: string) => {
+      if (path === "/v1/me/badges") return Promise.resolve(BADGES);
+      if (!path.startsWith("/v1/me/stats")) return Promise.resolve(undefined);
+      return new Promise((resolve) => {
+        answer = resolve;
+      });
+    });
+    render(
+      <Profile
+        me={ME}
+        rank={RANK}
+        entry={null}
+        board={[]}
+        friends={null}
+        firstWeek={{ timeZone: elsewhere, stats: stats("7d", 9 * H) }}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(`/v1/me/stats?range=7d&tz=${encodeURIComponent(zone)}`),
+    );
+    // Still the saved zone's week (18 hours), not skeletons, while the browser asks.
+    expect(screen.getAllByText("18h 0m").length).toBeGreaterThan(0);
+
+    await act(async () => answer(stats("7d", H)));
+
+    expect(screen.queryAllByText("18h 0m")).toHaveLength(0);
+    expect(screen.getAllByText("2h 0m").length).toBeGreaterThan(0);
+  });
+
+  it("renders the same on the server and in the browser, whatever the browser's zone", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const page = (
+      <Profile
+        me={ME}
+        rank={RANK}
+        entry={null}
+        board={[]}
+        friends={null}
+        firstWeek={{ timeZone: "Pacific/Kiritimati", stats: stats("7d", H) }}
+      />
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(page);
+    document.body.append(container);
+
+    await act(async () => {
+      hydrateRoot(container, page);
+    });
+
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+    container.remove();
   });
 
   it("counts your friends in the header, and leaves them out if they didn't load", () => {

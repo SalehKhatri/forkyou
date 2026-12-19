@@ -51,7 +51,12 @@ describe("WhatWeCount", () => {
   it("keeps your time zone to you alone", () => {
     render(<WhatWeCount />);
 
-    expect(row("Your time zone, for badges and your streak")).toEqual(["No", "No", "Yes", "No"]);
+    expect(row("Your time zone, for badges, your streak and your week")).toEqual([
+      "No",
+      "No",
+      "Yes",
+      "No",
+    ]);
   });
 
   it("shows your streak and badges to everyone on your profile, unless you turn it off", () => {
