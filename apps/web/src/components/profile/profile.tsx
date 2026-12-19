@@ -66,6 +66,11 @@ type ProfileProps = {
   board: LeaderboardEntry[];
   /** Your friends and requests, for "3 friends" in the header; null if they didn't load. */
   friends: FriendsResponse | null;
+  /**
+   * Your last 7 days, fetched on the server in the zone saved for your badges, so the first view
+   * renders complete. Null when no zone is saved yet or it didn't load: the browser fetches it.
+   */
+  firstWeek?: { timeZone: string; stats: StatsResponse } | null;
 };
 
 const tileLabel = "text-sm font-semibold";
@@ -76,19 +81,49 @@ const tileValue =
   "m-0 font-display text-[46px] leading-none font-bold tracking-[-0.03em] tabular-nums";
 
 /**
- * Your profile: who you are, then your stats for the chosen range. Stats are fetched in the
- * browser so days are bucketed in your own time zone, and each range is kept once loaded. The
- * all-time streak is the same for every range and costs a scan of your whole history, so it's
+ * Your profile: who you are, then your stats for the chosen range, bucketed by day in your time
+ * zone. The server draws the first week in the zone saved for your badges (`firstWeek`); every
+ * other range, and the week when there's no saved zone, is fetched here in the browser's zone,
+ * and each range is kept once loaded. The all-time streak is the same for every range and costs a scan of your whole history, so it's
  * asked for until one answer brings it, and kept for the visit like the ranges are: code or pass
  * midnight with the page open, and a range fetched later shows a newer today than the streak.
  * Reloading brings both up to date.
  */
-export function Profile({ me, rank, entry, board, friends }: ProfileProps) {
+export function Profile({ me, rank, entry, board, friends, firstWeek = null }: ProfileProps) {
   const [range, setRange] = useState<StatsRange>("7d");
-  const [loaded, setLoaded] = useState<Partial<Record<StatsRange, StatsWithoutStreak>>>({});
-  const [streak, setStreak] = useState<StatsResponse["streak"] | null>(null);
+  const [loaded, setLoaded] = useState<Partial<Record<StatsRange, StatsWithoutStreak>>>(() => {
+    if (!firstWeek) return {};
+    const { streak: _, ...week } = firstWeek.stats;
+    return { "7d": week };
+  });
+  const [streak, setStreak] = useState<StatsResponse["streak"] | null>(
+    firstWeek?.stats.streak ?? null,
+  );
   const [error, setError] = useState<string | null>(null);
-  const [timeZone, setTimeZone] = useState("UTC");
+  const [timeZone, setTimeZone] = useState(firstWeek?.timeZone ?? "UTC");
+  // The server drew your first week in your saved zone. If this browser is somewhere else (you're
+  // travelling), its days are a few hours off: fetch the week in the browser's zone, and keep the
+  // server's on screen until it arrives rather than flashing skeletons. Checked once, on the first
+  // render's zone: a refresh that brings a new `firstWeek` doesn't reset what's loaded.
+  const [savedZone] = useState(firstWeek?.timeZone ?? null);
+  useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (savedZone === null || tz === savedZone) return;
+    let cancelled = false;
+    setTimeZone(tz);
+    api<StatsResponse>(`/v1/me/stats?range=7d&tz=${encodeURIComponent(tz)}`)
+      .then(({ streak: got, ...week }) => {
+        if (cancelled) return;
+        setLoaded((all) => ({ ...all, "7d": week }));
+        setStreak(got);
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setError(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [savedZone]);
   const forRange = loaded[range];
   const stats: StatsResponse | undefined = forRange && streak ? { ...forRange, streak } : undefined;
   const badges = useMyBadges();

@@ -58,8 +58,9 @@ files beyond the project (workspace folder) name.
 
 Besides the sessions, ForkYou stores two things about you that come from the website, not the
 extension ([ADR 0014](adr/0014-badges.md)): your time zone, from the stats page, and the badges you
-earn. The time zone is never shown to anyone; it's used only to work out the badges' local days,
-nights and mornings, and which days count towards your streak. Moment badges (Night owl,
+earn. The time zone is never shown to anyone else: only your own `/v1/me` returns it. It's used to
+work out the badges' local days, nights and mornings and which days count towards your streak, and
+to draw your profile's first week on the server ([ADR 0020](adr/0020-saved-time-zone-for-your-week.md)). Moment badges (Night owl,
 Early bird, Weekend warrior, Marathon) say when and how long you code, so only you see them unless
 you switch on "Show my moment badges" in Settings.
 

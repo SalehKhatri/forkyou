@@ -44,6 +44,7 @@ const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
   profilePublic: u.profilePublic,
   presenceLanguage: u.presenceLanguage,
   row: meRow(u),
+  timeZone: u.timeZone,
   createdAt: u.createdAt.toISOString(),
 });
 

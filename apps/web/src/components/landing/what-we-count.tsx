@@ -90,7 +90,7 @@ const VISIBILITY: Array<{ what: string; everyone: Cell; friends: Cell; you: Cell
   },
   { what: "Project names", everyone: false, friends: false, you: true, staff: false },
   {
-    what: "Your time zone, for badges and your streak",
+    what: "Your time zone, for badges, your streak and your week",
     everyone: false,
     friends: false,
     you: true,

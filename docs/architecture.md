@@ -125,7 +125,8 @@ sessions can't both pass the overlap check.
 ### Reads
 
 - **Stats** (`/v1/me/stats`): aggregated on request from `coding_sessions` for the signed-in user,
-  bucketed by day in the viewer's time zone (sent by the browser). Projects are private to the owner.
+  bucketed by day in the viewer's time zone (sent by the browser, or for the profile's first week,
+  the zone saved on the account and returned on `/v1/me`). Projects are private to the owner.
   Editors don't request it: their status bar asks `/v1/me/today` after every upload, which is one
   indexed sum, so the dashboard-only stats can afford heavier queries.
 - **Leaderboard** (`/v1/leaderboard`): rolling 1/7/30-day windows, top 100. The query is the most

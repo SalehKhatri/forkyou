@@ -402,6 +402,12 @@ export const meResponseSchema = z.object({
       pinnedBadges: z.array(badgeId).max(MAX_PINNED_BADGES),
     })
     .default({ style: "plain", title: null, pinnedBadges: [] }),
+  /**
+   * The time zone saved for your badges (ADR 0014), from the last stats request that sent one, or
+   * null until then. Only ever your own: the profile draws your first week in it on the server.
+   * Defaults to null so clients accept servers that predate it.
+   */
+  timeZone: z.string().nullable().default(null),
   createdAt: z.iso.datetime(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;

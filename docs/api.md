@@ -278,6 +278,7 @@ The current user. Extensions use it to check a key during setup.
   "showMomentBadges": false,
   "presenceLanguage": "typescript",
   "row": { "style": "ember", "title": "streak-keeper", "pinnedBadges": ["kindling", "polyglot"] },
+  "timeZone": "Europe/Berlin",
   "createdAt": "…"
 }
 ```
@@ -307,6 +308,10 @@ less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
 by default; off, your friends still get the full profile from `GET /v1/users/:username`, and
 everyone else gets `404` there and your private page from `GET /v1/users/:username/private`
 ([ADR 0019](adr/0019-private-profiles.md)). Treat a missing value as `true`.
+
+`timeZone` is the zone saved for your badges ([ADR 0014](adr/0014-badges.md)): the last `tz` a
+`GET /v1/me/stats` request sent, or `null` until one has. It's only ever returned for you. The
+profile uses it to draw your first week on the server ([ADR 0020](adr/0020-saved-time-zone-for-your-week.md)). Treat a missing value as `null`.
 
 ### `PATCH /v1/me/row` (cookie)
 
