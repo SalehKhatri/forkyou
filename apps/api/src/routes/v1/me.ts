@@ -72,7 +72,6 @@ export const meRoutes = new Hono<AppEnv>()
     const data = await exportAccount(db, c.var.user, toMe(c.var.user, c.var.deps.env), at);
     const filename = `forkyou-${c.var.user.username}-${at.toISOString().slice(0, 10)}.json`;
     c.header("Content-Disposition", `attachment; filename="${filename}"`);
-    c.header("Cache-Control", "no-store");
     return c.json(data);
   })
   .patch(

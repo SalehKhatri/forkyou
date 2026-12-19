@@ -15,6 +15,23 @@ The source of truth for every shape and limit is `packages/shared`. This page ex
 Each endpoint accepts only the methods listed. An API key can't manage API keys, and a browser
 cookie can't upload sessions.
 
+## Caching
+
+Every endpoint that needs an API key or a session cookie answers per user, so it sends
+`Cache-Control: private, no-store`, refusals included: no shared cache (a CDN, a proxy) may store
+one person's answer and serve it to someone else. The live event stream adds `no-transform`. Only
+these answer the same for everyone, and may be cached:
+
+| Endpoint                          | `Cache-Control`                                                                  |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /v1/leaderboard`             | `public, max-age=30`                                                             |
+| `GET /v1/presence/online`         | `public, max-age=15`                                                             |
+| `GET /v1/users/:username`         | `public, max-age=30`; a friend's view of a switched-off one: `private, no-store` |
+| `GET /v1/users/:username/private` | `public, max-age=30`                                                             |
+
+The rest send none: errors from the public endpoints, unknown routes, `GET /health`, the `/auth`
+endpoints and the `410` answers to ForkYou 1.x extensions.
+
 ## Errors
 
 Every non-2xx response has this shape:
