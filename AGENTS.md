@@ -77,8 +77,11 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Id lists with no fixed cap go as one array parameter (`= any('{…}'::uuid[])`), not `inArray`
   (Postgres caps parameters at 65,535 and the SQL would vary by length). `inArray` is fine for small
   capped lists.
-- A per-caller response is never stored in a shared cache (API or HTTP): send
-  `Cache-Control: private, no-store`. Everyone-alike answers may be cached.
+- A per-caller response is never stored in a shared cache (API or HTTP): it sends
+  `Cache-Control: private, no-store`. `requireAuth` sets that on every route behind it; a public
+  route that answers some callers differently (a friend's view of a profile) sets it itself.
+  Everyone-alike answers may be cached; a new one goes in `PUBLIC_ROUTES` in
+  `test/cache-control.test.ts`.
 - Auth: `requireAuth("apiKey")` for editor endpoints, `requireAuth("session")` for web-only, both
   when either works. API keys can never create API keys.
 - Staff: `requireStaff(capability)` (`src/middleware/staff.ts`); roles and capabilities fixed in

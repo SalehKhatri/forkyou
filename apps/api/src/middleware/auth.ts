@@ -27,10 +27,15 @@ type Method = "apiKey" | "session";
  * Authenticate the request and set `c.var.user`.
  * - `apiKey`: `Authorization: Bearer fy_…`, used by editor extensions.
  * - `session`: the login cookie, used by the web app (through its same-origin /api proxy).
+ *
+ * Every answer behind it, refusals included, is per user, so it's marked `private, no-store`:
+ * no shared cache (a CDN, a proxy) may store one person's data and serve it to another. A
+ * handler may still set a stricter header of its own.
  */
 export const requireAuth = (...methods: Method[]) =>
   createMiddleware<AppEnv>(async (c, next) => {
     const { db, env, now } = c.var.deps;
+    c.header("Cache-Control", "private, no-store");
 
     if (methods.includes("apiKey")) {
       const header = c.req.header("authorization");

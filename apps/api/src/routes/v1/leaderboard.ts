@@ -37,7 +37,8 @@ export const leaderboardRoutes = new Hono<AppEnv>()
     c.header("Cache-Control", "public, max-age=30");
     return c.json(await cachedBoard(c, range));
   })
-  // Per user, so never cached: it's computed from daily_stats for you and your friends only.
+  // Per user, so never cached (requireAuth marks it private): it's computed from daily_stats for
+  // you and your friends only.
   .get(
     "/leaderboard/friends",
     requireAuth("session"),
@@ -52,7 +53,6 @@ export const leaderboardRoutes = new Hono<AppEnv>()
         c.req.valid("query").range,
         now(),
       );
-      c.header("Cache-Control", "private, no-store");
       return c.json(board);
     },
   );
