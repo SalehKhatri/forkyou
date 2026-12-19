@@ -61,6 +61,8 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 
 - Thin handlers: `validate()` (`src/lib/validate.ts`), call a `src/services/` function, return JSON.
   Services hold the logic and take `db` (and `now`) as arguments.
+- A `/v1` endpoint goes in its area's router in `src/routes/v1/` (one file per area, full paths,
+  no `.use()`); `src/routes/v1.ts` only mounts them. Staff endpoints are in `src/routes/staff.ts`.
 - Errors: throw `AppError(status, code, message)`. Every non-2xx uses
   `{ "error": { "code", "message" } }`. Never leak stack traces or SQL.
 - Time: `c.var.deps.now()` in handlers, never `new Date()`.
