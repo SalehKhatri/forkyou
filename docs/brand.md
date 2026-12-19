@@ -133,7 +133,7 @@ What the page designs settled, for anything new:
   tabs inside the board (`TabList variant="led"`: underlined words, the chosen one white with a cyan
   line); the time window is one dropdown, and changing it keeps the tab. The tab is in the address
   (`?board=friends`).
-- **The friends board** ([ADR 0017](adr/0017-friends.md)) is the same board: the same rows, medals
+- **The friends board** ([ADR 0025](adr/0025-profiles-and-friends.md)) is the same board: the same rows, medals
   and your row, for you and your friends. Your spot follows the tab: "1st of 3 · 3h 38m" and the
   friend to pass next, with no top-10 goals (they mean nothing among five people) and no share
   button. While it's only you, the board says so and links to your friend link. Beside it, the
@@ -147,9 +147,8 @@ What the page designs settled, for anything new:
 - **The whole top 100, as one list.** No paging or loading on scroll: the API sends all 100 at once,
   so the list stays findable with the browser's search and its length is clear to screen readers.
   The column headers stay in view while you scroll.
-- **A row is one link, to the person's profile** ([ADR 0012](adr/0012-public-profiles.md)), or to
-  a switched-off profile's private page ([ADR 0019](adr/0019-private-profiles.md)), when the board
-  says there's one to show (`hasProfile`). The name is the link, and its `::after` covers
+- **A row is one link, to the person's profile or a switched-off profile's private page**
+  ([ADR 0025](adr/0025-profiles-and-friends.md)), when the board says there's one to show (`hasProfile`). The name is the link, and its `::after` covers
   the whole row, so a click anywhere opens `/u/<username>`, the focus ring goes round the row, and
   nothing in the row is a second control. The pinned badges sit above it so their names still show
   on hover; that small spot isn't clickable. A plain row lights up on hover like an LED tile
@@ -161,16 +160,16 @@ What the page designs settled, for anything new:
   the language's name too, so a row in a narrow card never squeezes out the name. The time never
   wraps: its column fits a month's "123h 45m", and its LED digits grow with the row.
 - **Movement sits after the name**, with the online dot, Ember's flame and Night's moon, never in
-  the rank column ([ADR 0016](adr/0016-rank-history.md)): an amber arrow and the places going up
+  the rank column ([ADR 0023](adr/0023-data-and-speed.md)): an amber arrow and the places going up
   ("▲2"), a muted one going down ("▼1", never red: dropping a place isn't failing), an amber
   "NEW" for someone with no time back then, and nothing when unchanged. All three are the pixel
   font at its 14 px floor, so they read as one mark; the arrow is the one on the landing hero's
   "You passed linus" sticker, and a styled row draws the mark in its own rank colour. On a board
   under 512 px the name needs the room, so it drops to the line under the name, beside the title. Screen readers hear "Up 2 places since yesterday".
-  The 24-hour board compares with an hour ago, the others with yesterday. ADR 0016 sketched it
+  The 24-hour board compares with an hour ago, the others with yesterday. ADR 0023 sketched it
   "next to the rank" and amber on every row; in design review, marks under the rank or medal
   cluttered the rank column and amber vanished on the Gold row, so it moved here and styled rows
-  use their own colour. ADR 0016 left the exact drawing to this file.
+  use their own colour. ADR 0023 left the exact drawing to this file.
 - **Passing someone is named only on the board**, once: your spot says "Up 1 place since
   yesterday." and Ember, right beside it, leads with "You passed demo. You're #2 this week." The
   profile's tile says only "Up 1 place since yesterday."
@@ -182,7 +181,7 @@ are pure functions in `src/lib/board.ts`. `/dev/ui` shows it with the made-up pe
 
 ### Someone's profile
 
-`/u/<username>` is built from your own profile's parts, showing only what ADR 0012 makes public,
+`/u/<username>` is built from your own profile's parts, showing only what ADR 0025 makes public,
 and says each thing once. The header has their name, top language (board rows under 448 px hide
 it) and whether they're coding now, with Ember; the rank is on the board panel right under it.
 
@@ -200,7 +199,7 @@ the next ten, so a short streak doesn't look like it fell short. There's no star
 amber. If it's your own page, a notice says everyone sees it like this and links to the switch. It's
 `PublicProfile` in `apps/web/src/components/profile/`, its words in `src/lib/public-profile.ts`.
 
-A switched-off profile shows everyone but friends its private page (ADR 0019,
+A switched-off profile shows everyone but friends its private page (ADR 0025,
 `PrivateProfileCard`): one centred card, laid out like the card a friend link opens, with the
 avatar, the name, a neutral "Private profile" pill, Add friend, and Ember with the next step, since
 the pill already says it's private ("Friends see ada's boards, streak and badges."). Nothing else:
@@ -210,23 +209,23 @@ your friends sees only this and links to the switch, and Ember stays out of it.
 In Settings → Privacy, the "Public profile" switch shows its result in the preview: the address to
 share (this site's host and `/u/<username>`; on a narrow screen the host gives way, never the name)
 as a live link marked "Public"; still a live link while it's off, marked "Private", since friends
-see the profile and everyone else its private page (ADR 0017, ADR 0019); or struck through with
+see the profile and everyone else its private page (ADR 0025); or struck through with
 "404 not found" while staff hide the account, which hides it from everyone.
 
 ### Friends
 
-Friends (ADR 0017) are built from the same parts as the rest of the site:
+Friends (ADR 0025) are built from the same parts as the rest of the site:
 
 - **Add friend** sits under the name on someone's profile (`FriendButton` in
   `src/components/friends/`), on its own full-width row below the avatar on phones so its buttons
   stay on one line: the primary button to ask, then a "Request sent" pill with Cancel, Accept and
   Decline when they asked you, a win-coloured "Friends" pill (becoming friends is a win), or
   "Unblock in Settings" if you blocked them. Signed out, it signs you in and brings you back.
-- **Your friends** are on your own profile ([ADR 0018](adr/0018-friends-on-your-profile.md)): "3 friends" in the header's muted line, with a
+- **Your friends** are on your own profile ([ADR 0025](adr/0025-profiles-and-friends.md)): "3 friends" in the header's muted line, with a
   win-coloured count beside it when requests are waiting for you (`FriendsDialog`). It opens a
   dialog with requests for you, requests you sent and your friends. Settings shows "You haven't
   blocked anyone." rather than an empty space.
-- **Notifications** arrive live on every page (ADR 0017). Requests waiting for you are a
+- **Notifications** arrive live on every page (ADR 0025). Requests waiting for you are a
   win-coloured count on your avatar, ringed in the page colour so it reads on top of it, and on
   Friends in the account menu, which opens that dialog (`/dashboard?friends`). A toast with their
   avatar says what happened: "linus sent you a friend request." as it's sent, and "ada accepted
@@ -287,7 +286,7 @@ week in `src/lib/sample-week.ts`, so a visitor sees exactly what their profile w
 
 Built in issues #39 and #40, and part of the launch: nothing on the site is marked "soon", because
 ForkYou only goes live once every feature is built. The rules are in
-[ADR 0014](adr/0014-badges.md). The artwork is one file per badge in `apps/web/public/brand/`
+[ADR 0026](adr/0026-badges-rows-and-time-zone.md). The artwork is one file per badge in `apps/web/public/brand/`
 (`badge-<name>.svg`, for example `badge-night-owl.svg`): the streak and hours badges are the brand
 board's round 9, the rest are designed on the pages canvas.
 
@@ -353,7 +352,7 @@ unpinned. The Settings → Privacy preview shows what switching them changes. Bo
 `RowPreview` (`src/components/board/`), so it looks the same in each.
 
 Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
-Gold ([ADR 0015](adr/0015-row-styles.md); which badge unlocks which is in
+Gold ([ADR 0026](adr/0026-badges-rows-and-time-zone.md); which badge unlocks which is in
 `packages/shared/src/row-styles.ts`). The presets are utilities in `globals.css` (`row-neon`,
 `row-ember`, `row-night`, `row-pixel`, `row-gold`), each setting the row's background, edge and glow
 and `--row-rank`, `--row-name`, `--row-title` and `--row-time` for its text. Ember adds a small

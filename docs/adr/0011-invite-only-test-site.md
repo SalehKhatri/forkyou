@@ -1,6 +1,6 @@
 # 0011: An invite-only test site before launch
 
-**Status:** accepted · **Date:** 2026-12-03
+**Status:** accepted · **Date:** 2026-12-03 · **Area:** launch
 
 ## Context
 

@@ -116,7 +116,7 @@ Response `200`:
 | `overlaps_in_batch` | Overlaps an earlier session in the same batch                    | Drop                         |
 | `overlaps_existing` | Overlaps a session already stored (e.g. another editor was open) | Drop                         |
 
-Once the sessions are stored, the API awards any badges they earned ([ADR 0014](adr/0014-badges.md)).
+Once the sessions are stored, the API awards any badges they earned ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)).
 That never changes the response or fails the upload.
 
 The whole batch is never rejected for one bad session (apart from schema errors, which are `400`).
@@ -147,7 +147,7 @@ Up to 100 users, most recent first. Respects each user's privacy settings. Cache
 ### `GET /v1/leaderboard?range=day|week|month` (public)
 
 Rolling 24 h / 7 d / 30 d windows. Top 100, ties broken by username. Cached 30 s. Accounts hidden
-by the maintainer (ADR 0007) are left out.
+by the maintainer (ADR 0024) are left out.
 
 ```json
 {
@@ -170,14 +170,14 @@ by the maintainer (ADR 0007) are left out.
 }
 ```
 
-`style`, `title` and `badges` are the row the user chose ([ADR 0015](adr/0015-row-styles.md)): an id
+`style`, `title` and `badges` are the row the user chose ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): an id
 from `ROW_STYLES`, one from `TITLES` or `null`, and up to three pinned badges at the user's best tier.
 They never change the ranking. Anything that comes from a moment badge is left out while the user
 doesn't show those, so their row falls back to `plain`, no title and their other pins. These fields
 were added after 2.0; treat missing values as `plain`, `null` and `[]`.
 
 `previousRank` is where the person ranked on the same board at its comparison point
-([ADR 0016](adr/0016-rank-history.md)): an hour ago for `day`, 24 hours ago for `week` and `month`
+([ADR 0023](adr/0023-data-and-speed.md)): an hour ago for `day`, 24 hours ago for `week` and `month`
 (`RANK_CHANGE_HOURS`). It's recomputed from the stored sessions, with the same rules, among everyone
 visible, so it can be above 100 for someone who climbed onto the board. Keep its three meanings
 apart:
@@ -192,17 +192,17 @@ A late upload (editors may send sessions up to 7 days late) can change a `previo
 fact, since it reflects the sessions as stored now.
 
 `hasProfile` says the person's row can link to `/u/<username>`
-([ADR 0012](adr/0012-public-profiles.md)). It's `true` for every row on the public board: the link
-leads to a public profile or a switched-off profile's private page
-([ADR 0019](adr/0019-private-profiles.md)). Treat a missing value as `false`: no link.
+([ADR 0025](adr/0025-profiles-and-friends.md)). It's `true` for every row on the public board: the link
+leads to a public profile or a switched-off profile's private page. Treat a missing value as
+`false`: no link.
 
 ### `GET /v1/users/:username` (public)
 
-Someone's public profile ([ADR 0012](adr/0012-public-profiles.md)): only what's already public on
+Someone's public profile ([ADR 0025](adr/0025-profiles-and-friends.md)): only what's already public on
 the board, plus their current streak. The name matches in any case. Cached 30 s
 (`Cache-Control: public, max-age=30`).
 
-A friend sees the profile even when it's switched off ([ADR 0017](adr/0017-friends.md)): with the
+A friend sees the profile even when it's switched off ([ADR 0025](adr/0025-profiles-and-friends.md)): with the
 friend's session cookie, a switched-off profile answers `200` with the same shape and
 `Cache-Control: private, no-store`. It's built outside the shared cache, so one friend's view never
 reaches anyone else. Everyone else still gets the `404`, and an account hidden by staff stays `404`
@@ -249,7 +249,7 @@ or the time zone itself.
 
 ### `GET /v1/users/:username/private` (public)
 
-The page a switched-off profile shows everyone ([ADR 0019](adr/0019-private-profiles.md)): who
+The page a switched-off profile shows everyone ([ADR 0025](adr/0025-profiles-and-friends.md)): who
 they are, as the board already shows them, and nothing else. Ask for it after
 `GET /v1/users/:username` answers `404`. The name matches in any case. Cached 30 s
 (`Cache-Control: public, max-age=30`), and `X-Robots-Tag: noindex`.
@@ -285,35 +285,34 @@ The current user. Extensions use it to check a key during setup.
 }
 ```
 
-`leaderboardHidden` is `true` when the maintainer has kept the account off the public leaderboard
-([ADR 0007](adr/0007-leaderboard-moderation.md)); stats and uploads are unaffected.
-`leaderboardHiddenReason` is the reason if the maintainer chose to show it, otherwise `null`
-([ADR 0008](adr/0008-moderation-reason-visibility.md)). Both were added after the first 2.0
+`leaderboardHidden` is `true` when staff have kept the account off the public leaderboard
+([ADR 0024](adr/0024-moderation-and-staff.md)); stats and uploads are unaffected.
+`leaderboardHiddenReason` is the reason if staff chose to show it, otherwise `null`. Both were added after the first 2.0
 release, so clients should treat missing values as `false` and `null`.
 
 `staffRole` is the signed-in user's own staff role, `"moderator"`, `"admin"` or `"super_admin"`,
-or `null` ([ADR 0009](adr/0009-staff-roles.md)). It's never returned for anyone else. Treat a
+or `null` ([ADR 0024](adr/0024-moderation-and-staff.md)). It's never returned for anyone else. Treat a
 missing value as `null`.
 
 `showMomentBadges` says whether others may see your moment badges (Night owl, Early bird, Weekend
-warrior, Marathon). It's off by default ([ADR 0014](adr/0014-badges.md)). Treat a missing value as
+warrior, Marathon). It's off by default ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Treat a missing value as
 `false`.
 
 `presenceLanguage` is the language your editor last reported with `POST /v1/presence`, or `null`.
 It's what "Coding right now" shows next to your name while `showLanguage` is on, and it's only
 ever returned for you. Treat a missing value as `null`.
 
-`row` is your row on the board as you chose it ([ADR 0015](adr/0015-row-styles.md)). Others may see
+`row` is your row on the board as you chose it ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Others may see
 less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
 
-`profilePublic` says your public profile is on ([ADR 0012](adr/0012-public-profiles.md)). It's on
+`profilePublic` says your public profile is on ([ADR 0025](adr/0025-profiles-and-friends.md)). It's on
 by default; off, your friends still get the full profile from `GET /v1/users/:username`, and
-everyone else gets `404` there and your private page from `GET /v1/users/:username/private`
-([ADR 0019](adr/0019-private-profiles.md)). Treat a missing value as `true`.
+everyone else gets `404` there and your private page from `GET /v1/users/:username/private`.
+Treat a missing value as `true`.
 
-`timeZone` is the zone saved for your badges ([ADR 0014](adr/0014-badges.md)): the last `tz` a
+`timeZone` is the zone saved for your badges ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): the last `tz` a
 `GET /v1/me/stats` request sent, or `null` until one has. It's only ever returned for you. The
-profile uses it to draw your first week on the server ([ADR 0020](adr/0020-saved-time-zone-for-your-week.md)). Treat a missing value as `null`.
+profile uses it to draw your first week on the server ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Treat a missing value as `null`.
 
 ### `PATCH /v1/me/row` (cookie)
 
@@ -352,7 +351,7 @@ show it in the status bar and ask after every upload, so use this rather than th
 ### `GET /v1/me/stats?range=7d|30d|365d&tz=<IANA zone>[&project=…][&language=…][&streak=false]` (API key or cookie)
 
 `tz` defaults to `UTC`; unknown zones are a `400`. A `tz` the request sends is also saved on the
-account as your time zone for badges ([ADR 0014](adr/0014-badges.md)); the `UTC` default isn't.
+account as your time zone for badges ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)); the `UTC` default isn't.
 Everything covers the same calendar days in `tz`:
 today and the 6, 29 or 364 days before it. A session counts toward the day it started. `days` is
 dense (one entry per day, oldest first, zero-filled). Languages and projects return the top 20.
@@ -405,7 +404,7 @@ would fill in a streak of 0. Its type is `StatsWithoutStreak`.
 
 ### `GET /v1/me/badges` (API key or cookie)
 
-Your badges ([ADR 0014](adr/0014-badges.md)): every tier you've earned, oldest first, and how far
+Your badges ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): every tier you've earned, oldest first, and how far
 you are with each of the twenty badges in `BADGES` (`packages/shared/src/badges.ts`).
 
 ```json
@@ -470,15 +469,15 @@ saved for badges and the public streak (`null` until a stats request sent one), 
 `friendLinkCreatedAt`, when you made your friend link (`null` without one; treat a missing value as
 `null`). `badges` lists every
 tier you've earned, oldest first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
-shown on the dashboard (ADR 0008). `friends` lists your friends and the requests on either side
+shown on the dashboard (ADR 0024). `friends` lists your friends and the requests on either side
 (`friends`, `incoming`, `outgoing`) with when, and `blocked` the people you've blocked
-([ADR 0017](adr/0017-friends.md)). Both were added later, so treat a missing value as `[]`. Your
+([ADR 0025](adr/0025-profiles-and-friends.md)). Both were added later, so treat a missing value as `[]`. Your
 friend link's token isn't included: only its hash is kept. Never included: API key and login token hashes. Shape:
 `accountExportSchema` in `packages/shared`.
 
 ### Friends (cookie)
 
-Friendships are mutual: one person asks, the other accepts ([ADR 0017](adr/0017-friends.md)).
+Friendships are mutual: one person asks, the other accepts ([ADR 0025](adr/0025-profiles-and-friends.md)).
 Editors have no business here, so API keys get `401`. Usernames match in any case.
 
 | Endpoint                                     | Body / response                                                                                                                                                                                                                                                       |
@@ -520,16 +519,16 @@ friend's row, while something is between you, and it always takes.
 
 These endpoints never say whether a username exists that staff have hidden: such an account
 answers a request or block by name with the same `404` (or `{ "blocked": false }`) as an unknown
-one, as its profile does ([ADR 0007](adr/0007-leaderboard-moderation.md)), unless they've already
+one, as its profile does ([ADR 0024](adr/0024-moderation-and-staff.md)), unless they've already
 asked you: then asking back accepts as usual. They can still send requests, and be reached through
 a friend link. An account whose public profile is off is reached by name like any other, since its
-private page shows it's there ([ADR 0019](adr/0019-private-profiles.md)). Accept, decline and
+private page shows it's there ([ADR 0025](adr/0025-profiles-and-friends.md)). Accept, decline and
 remove answer the same `404` for an unknown name as for someone with nothing between you. A friend whom staff later hide stays in your list:
 moderation keeps them off boards, not out of friends.
 
 ### `GET /v1/leaderboard/friends?range=day|week|month` (cookie)
 
-Your friends board ([ADR 0017](adr/0017-friends.md)): you and your friends, ranked by the public
+Your friends board ([ADR 0025](adr/0025-profiles-and-friends.md)): you and your friends, ranked by the public
 board's rules, so a friend's time is the same number on both. Same shape as `GET /v1/leaderboard`,
 with three differences:
 
@@ -545,7 +544,7 @@ switched off, and for your own row unless staff have hidden you (then your profi
 ### Live friend notifications (cookie)
 
 Friend requests and acceptances arrive within a second while the site is open
-([ADR 0017](adr/0017-friends.md)), as [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
+([ADR 0025](adr/0025-profiles-and-friends.md)), as [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
 
 ```text
 GET /v1/me/events
@@ -600,7 +599,7 @@ data: {"username":"linus","avatarUrl":null}
 
 ### Staff (cookie, staff only)
 
-Staff tools ([ADR 0009](adr/0009-staff-roles.md)). They take a browser session only: an API key
+Staff tools ([ADR 0024](adr/0024-moderation-and-staff.md)). They take a browser session only: an API key
 gets `401`, even a super admin's. Someone without the right role gets `403 forbidden`, and staff
 can't act on their own account or on staff ranked at or above them (`403 outranked`).
 
@@ -609,7 +608,7 @@ Responses always use the stored spelling.
 
 | Endpoint                                              | Role        | Body / response                                                                                                                                                                                                                     |
 | ----------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/staff/members`                               | moderator   | `[{ username, avatarUrl, role }]`, most trusted first: the staff ranked at or below you ([ADR 0013](adr/0013-staff-see-their-peers.md)), so admins see admins and moderators and super admins see everyone                          |
+| `GET /v1/staff/members`                               | moderator   | `[{ username, avatarUrl, role }]`, most trusted first: the staff ranked at or below you ([ADR 0024](adr/0024-moderation-and-staff.md)), so admins see admins and moderators and super admins see everyone                           |
 | `PUT /v1/staff/members/:username`                     | super admin | `{ "role": "moderator" \| "admin" }` → `{ username, avatarUrl, role }`. `404` if they've never signed in.                                                                                                                           |
 | `DELETE /v1/staff/members/:username`                  | super admin | `204`, or `404` if they aren't staff                                                                                                                                                                                                |
 | `GET /v1/staff/leaderboard-hidden`                    | moderator   | `[{ username, hiddenAt, reason, reasonVisible }]`, oldest first                                                                                                                                                                     |
@@ -648,7 +647,7 @@ Any staff member can look up any account, since looking isn't acting. Revoked ke
 immediately; the user creates a new one in Settings.
 
 Hiding and showing take effect on the public leaderboard immediately. The rules are the same as the
-CLI's ([ADR 0007](adr/0007-leaderboard-moderation.md), [ADR 0008](adr/0008-moderation-reason-visibility.md)).
+CLI's ([ADR 0024](adr/0024-moderation-and-staff.md)).
 
 Every write is recorded in the audit log. `actor` and `target` are usernames, or `null` once that
 account has been deleted. `limit` is 1–200 (default 50). To read older entries, pass `next` back as

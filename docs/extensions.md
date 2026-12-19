@@ -4,7 +4,7 @@ What every ForkYou editor plugin (VS Code, JetBrains, Neovim, …) must do. Shap
 from `packages/shared`; the VS Code extension can import it directly.
 
 The VS Code extension in [`extensions/vscode`](../extensions/vscode) is the reference
-implementation ([ADR 0005](adr/0005-vscode-extension-in-monorepo.md)).
+implementation ([ADR 0021](adr/0021-architecture.md)).
 
 ## Setup
 
@@ -60,27 +60,27 @@ Send only what's in the schema. Never send file paths, file contents or anything
 files beyond the project (workspace folder) name.
 
 Besides the sessions, ForkYou stores two things about you that come from the website, not the
-extension ([ADR 0014](adr/0014-badges.md)): your time zone, from the stats page, and the badges you
+extension ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): your time zone, from the stats page, and the badges you
 earn. The time zone is never shown to anyone else: only your own `/v1/me` returns it. It's used to
 work out the badges' local days, nights and mornings and which days count towards your streak, and
-to draw your profile's first week on the server ([ADR 0020](adr/0020-saved-time-zone-for-your-week.md)). Moment badges (Night owl,
+to draw your profile's first week on the server ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Moment badges (Night owl,
 Early bird, Weekend warrior, Marathon) say when and how long you code, so only you see them unless
 you switch on "Show my moment badges" in Settings.
 
 Your row on the leaderboard can carry a style, a title and up to three badges, all presets you pick
-from the badges you've earned ([ADR 0015](adr/0015-row-styles.md)). Everyone who sees the board sees
+from the badges you've earned ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Everyone who sees the board sees
 them; anything from a moment badge only while you show those.
 
-Your public profile at `/u/<username>` ([ADR 0012](adr/0012-public-profiles.md)) shows what the
+Your public profile at `/u/<username>` ([ADR 0025](adr/0025-profiles-and-friends.md)) shows what the
 board already does (your ranks, this week's time and top language, your row, whether you're coding
 now if you allow it), your badges, and one more figure: your current streak, as a number of days.
 Never which days, your hours, projects, lines or editors. Search engines are asked not to index it,
 and "Public profile" in Settings → Privacy turns it off. Off, everyone but your friends sees only a
-private page ([ADR 0019](adr/0019-private-profiles.md)): your username and avatar, as on the board,
+private page ([ADR 0025](adr/0025-profiles-and-friends.md)): your username and avatar, as on the board,
 "Private profile" and Add friend, and your board row links there. So anyone can tell your account
 exists, and send you a friend request.
 
-Friends ([ADR 0017](adr/0017-friends.md)) are people you've both said yes to: one of you asks, the
+Friends ([ADR 0025](adr/0025-profiles-and-friends.md)) are people you've both said yes to: one of you asks, the
 other accepts, and either can remove the other or block them at any time, without them being told.
 A friend sees what's on your public profile even when you've switched it off, and your time and top
 language on the friends board in every window (24 hours, 7 days, 30 days), even when you aren't in
@@ -92,7 +92,7 @@ friends, your requests and the people you've blocked.
 Users can download everything stored about them, or delete their account and all of it, under
 Settings → Your data on the website (`GET /v1/me/export`, `DELETE /v1/me`).
 
-ForkYou staff (the maintainer and the moderators they appoint, [ADR 0009](adr/0009-staff-roles.md))
+ForkYou staff (the maintainer and the moderators they appoint, [ADR 0024](adr/0024-moderation-and-staff.md))
 can see a user's coding totals, languages and activity times, to review accounts for the
 leaderboard. They can't see project names, API keys or tokens, and every action they take is
 recorded.

@@ -94,7 +94,7 @@ runtime, for server-side fetches. Serve it over HTTPS: in production the session
 - **API**: redeploy the previous image tag (`ghcr.io/<owner>/forkyou-api:sha-<previous>`) on the host.
   Migrations are forward-only, so a rollback must be compatible with the current schema. That's why
   destructive schema changes ship in two steps (see `data-model.md`).
-- **After rolling back past the `daily_stats` rollup** (ADR 0006) and forward again, the older
+- **After rolling back past the `daily_stats` rollup** (ADR 0023) and forward again, the older
   version will have stored sessions without updating the rollup. Rebuild it once from a checkout
   (the API image doesn't ship scripts), with `DATABASE_URL` set to the production database:
   `pnpm --filter @forkyou/api db:rebuild-rollups`. It's safe while the API is running.
@@ -102,7 +102,7 @@ runtime, for server-side fetches. Serve it over HTTPS: in production the session
 
 ## Launching badges
 
-Badges (ADR 0014) are awarded as uploads come in, but history from before them earns nothing
+Badges (ADR 0026) are awarded as uploads come in, but history from before them earns nothing
 until the backfill runs. Run it once after the release that ships them, from a checkout with
 `DATABASE_URL` set to the production database: `pnpm --filter @forkyou/api db:award-badges`. It's
 safe while the API is running and safe to run again. Rank badges need no backfill: the API ranks
@@ -154,7 +154,7 @@ Targets to alert on are in [#17](https://github.com/SalehKhatri/forkyou/issues/1
 
 ## Staff
 
-Staff roles are described in [ADR 0009](adr/0009-staff-roles.md). Super admins come from
+Staff roles are described in [ADR 0024](adr/0024-moderation-and-staff.md). Super admins come from
 `SUPER_ADMIN_GITHUB_IDS`: a comma-separated list of GitHub **ids**, not usernames, because a
 username can be renamed and claimed by someone else. To find an id:
 
@@ -188,7 +188,7 @@ pnpm --filter @forkyou/api leaderboard show <username>    # undo
 
 It takes effect within a minute. The user keeps their stats and sees a notice on their dashboard
 with the appeal address. Add `--show-reason` to show them the reason there too; it's in their data
-export either way, so write it for them to read (ADR 0008). Check the `ingest` logs (rejection reasons) and
+export either way, so write it for them to read (ADR 0024). Check the `ingest` logs (rejection reasons) and
 the user's sessions before hiding anyone.
 
 ## Operations checklist

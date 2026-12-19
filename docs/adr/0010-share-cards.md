@@ -1,6 +1,6 @@
 # 0010: Shareable stat cards, as images only
 
-**Status:** accepted · **Date:** 2026-12-03
+**Status:** accepted · **Date:** 2026-12-03 · **Area:** sharing
 
 ## Context
 

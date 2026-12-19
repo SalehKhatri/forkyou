@@ -41,12 +41,11 @@ and call `src/services/`, so a new endpoint goes in its area's file and its logi
    first-party, the API needs no CORS, and cross-site requests can't reach the cookie endpoints.
 2. **The client is untrusted.** Extensions are open source and their requests can be forged. The
    server bounds what any account can claim (sessions can't overlap or lie in the future) instead of
-   trying to authenticate the client binary. See [ADR 0002](adr/0002-no-request-signing.md) and
-   [ADR 0004](adr/0004-overlap-based-plausibility.md).
+   trying to authenticate the client binary. See [ADR 0022](adr/0022-trusting-clients.md).
 3. **Retries are safe.** Every session carries a client-generated UUID. Re-sending is reported as a
    duplicate and never double-counts.
 4. **Boring storage until it hurts.** Postgres only: no Redis, queues or rollup tables until a
-   measured need ([ADR 0003](adr/0003-postgres-only.md)).
+   measured need ([ADR 0023](adr/0023-data-and-speed.md)).
 5. **Contract first.** Shapes and limits live in one place (`packages/shared`) and are documented in
    [api.md](api.md).
 
@@ -85,7 +84,7 @@ sessions can't both pass the overlap check.
    fetches the profile, and upserts the user by GitHub id.
 3. The API creates a session (random 256-bit token; only its SHA-256 is stored), sets it as an
    `HttpOnly`, `SameSite=Lax` cookie (`__Host-fy_session` in production), and redirects to `/dashboard`,
-   or back to the friend link or profile you started from (`?next=`, ADR 0017). Only those two
+   or back to the friend link or profile you started from (`?next=`, ADR 0025). Only those two
    shapes are accepted (`signInReturnSchema` in `packages/shared`), so it can't redirect elsewhere.
 4. Sessions last 30 days and slide: use in the second half extends them.
 
@@ -100,7 +99,7 @@ sessions can't both pass the overlap check.
 
 ### Friends
 
-- Friendships are mutual ([ADR 0017](adr/0017-friends.md)): one person sends a request, the other
+- Friendships are mutual ([ADR 0025](adr/0025-profiles-and-friends.md)): one person sends a request, the other
   accepts. Each pair is one `friendships` row; sending takes an advisory lock on the pair, so two
   people asking each other at once become friends rather than both waiting.
 - Only the web app can read or change friends (`/v1/friends…`, cookie only), and sending is limited
@@ -112,14 +111,14 @@ sessions can't both pass the overlap check.
 - **Live notifications** (`GET /v1/me/events`) are Server-Sent Events. Sending or accepting a request
   runs `pg_notify` in its transaction, so an event goes out only if it commits. Each API server
   holds one `LISTEN` connection (outside the pool) and passes events to that user's open streams
-  (`EventHub` in `src/lib/events.ts`), so several servers work with no message broker (ADR 0003).
+  (`EventHub` in `src/lib/events.ts`), so several servers work with no message broker (ADR 0023).
   If Postgres can't be reached at startup, `LISTEN` retries with backoff; once listening,
   postgres.js reconnects by itself. An open stream is an idle connection: memory, no queries. Each
   ends after an hour (the browser reconnects and signs in again), and on shutdown the server ends
   them all first, since `server.close` waits for every connection. Browsers reach it through the web's
   `/api` rewrite, which compresses responses: the stream says `Cache-Control: no-transform`, or the
   rewrite would hold every event until it ended. Whether Vercel streams it without buffering is to
-  be checked once the API is hosted (#63), with a poll as the fallback (ADR 0017). On the web,
+  be checked once the API is hosted (#63), with a poll as the fallback (ADR 0025). On the web,
   `watchFriendEvents` (`src/lib/friend-events.ts`) keeps one stream open while the tab is visible,
   and `useFriendNotifications` in the account menu catches up on every `ready`.
 
@@ -136,20 +135,20 @@ sessions can't both pass the overlap check.
   a row and a staff hide or show clear it. The web app keeps no copy of its own, which would hide
   those changes for another 30 s. Each refresh also ranks the same board at its comparison
   point (an hour or a day earlier) for the entries' `previousRank`, recomputed from the stored
-  sessions rather than snapshotted ([ADR 0016](adr/0016-rank-history.md)). One query reads both
+  sessions rather than snapshotted ([ADR 0023](adr/0023-data-and-speed.md)). One query reads both
   windows in a single pass over `daily_stats`, and each partial day from raw sessions on its
   shorter side: the part inside the window, or the day's total minus the part outside it. That
-  relies on `daily_stats` equalling the sum of the sessions (ADR 0006). Measurements:
+  relies on `daily_stats` equalling the sum of the sessions (ADR 0023). Measurements:
   [performance.md](performance.md).
-- **Profiles** (`/v1/users/:username`, [ADR 0012](adr/0012-public-profiles.md)): public, so a
+- **Profiles** (`/v1/users/:username`, [ADR 0025](adr/0025-profiles-and-friends.md)): public, so a
   person's ranks are read from the cached boards rather than ranked again, and the rest (the week,
   the streak, badges) is a few indexed queries for that one user. Each profile is cached for 30 s,
   at most 5,000 of them since anyone can pick the names, and the cache is cleared whenever the
   leaderboard's is, so switching a profile off or a staff hide shows at once. A friend's view of a
-  switched-off profile ([ADR 0017](adr/0017-friends.md)) needs their session, is built outside that
+  switched-off profile ([ADR 0025](adr/0025-profiles-and-friends.md)) needs their session, is built outside that
   cache and is sent `private, no-store`, so it can't reach anyone else. Everyone else gets a
   switched-off profile's private page from `/v1/users/:username/private`
-  ([ADR 0019](adr/0019-private-profiles.md)): one indexed lookup, not kept in the server's cache so
+  ([ADR 0025](adr/0025-profiles-and-friends.md)): one indexed lookup, not kept in the server's cache so
   it shows the moment the switch goes off, and cached 30 s over HTTP.
 - **Friends board** (`/v1/leaderboard/friends`): the leaderboard's query, limited to you and your
   friends (filtered inside the `daily_stats` scan, so it reads only their rows) and without the
@@ -165,12 +164,12 @@ sessions can't both pass the overlap check.
 | Inflated time   | Server-side plausibility: no overlapping or future sessions, bounded length and age                           |
 | Key leaks       | `fy_` prefix (easy to spot in scans), per-device keys, revocation, `last_used_at`                             |
 | Old 1.x clients | Legacy endpoints answer `410 Gone` with an update message                                                     |
-| Staff misuse    | Three fixed roles, rank checks, cookie-only staff endpoints, an audit log of every action (ADR 0009)          |
+| Staff misuse    | Three fixed roles, rank checks, cookie-only staff endpoints, an audit log of every action (ADR 0024)          |
 
 ## What's deliberately not here
 
 Colleges, devlogs, work experience, "Wrapped", configurable roles/RBAC and non-GitHub logins were
 cut from 2.0 to keep the core small and reliable. Add them back only with an ADR. Staff are the one
 exception: three fixed roles, a super admin, admins and moderators
-([ADR 0009](adr/0009-staff-roles.md)). Shareable stat cards aren't Wrapped: they're single images
+([ADR 0024](adr/0024-moderation-and-staff.md)). Shareable stat cards aren't Wrapped: they're single images
 of a user's own numbers, with no public link ([ADR 0010](adr/0010-share-cards.md)).
