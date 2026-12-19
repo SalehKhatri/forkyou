@@ -32,24 +32,14 @@ export function Streak({ streak, codedToday, today }: StreakProps) {
   return (
     <Card aria-labelledby={heading} className="flex flex-col gap-2 p-7">
       <div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
-        <div className="flex items-center gap-4.5">
-          {/* biome-ignore lint/performance/noImgElement: a small SVG sticker */}
-          <img
-            src="/brand/streak-flame.svg"
-            alt=""
-            width={84}
-            height={84}
-            className={cx("sticker size-16 sm:size-21", streak.current > 0 && "flame-flicker")}
-          />
-          <div className="flex flex-col gap-1">
-            <h2 id={heading} className="text-sm font-semibold text-muted">
-              Streak
-            </h2>
-            <p className="m-0 font-display text-5xl leading-[0.95] whitespace-nowrap sm:text-6xl font-bold tracking-[-0.03em] text-win-text tabular-nums">
-              {days(streak.current)}
-            </p>
-            <p className="m-0 text-[15px] text-fg/80">{track.next}</p>
-          </div>
+        <div className="flex flex-col gap-1">
+          <h2 id={heading} className="text-sm font-semibold text-muted">
+            Streak
+          </h2>
+          <p className="m-0 font-display text-5xl leading-[0.95] whitespace-nowrap sm:text-6xl font-bold tracking-[-0.03em] text-win-text tabular-nums">
+            {days(streak.current)}
+          </p>
+          <p className="m-0 text-[15px] text-fg/80">{track.next}</p>
         </div>
         {/* On a phone the track scrolls, so she speaks here instead of over today's flame. */}
         <div className="sm:hidden">
