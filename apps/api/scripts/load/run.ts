@@ -150,7 +150,7 @@ let eventsReceived = 0;
  */
 async function eventStream(n: number) {
   // Opened 20 ms apart: from the host, Docker Desktop refuses a few hundred of 2,000 connections
-  // opened at once, which isn't the API (docs/performance.md → Live friend notifications).
+  // opened at once, while 2,000 opened inside the API's container all connect (measured in #149).
   await sleep((n - 1) * 20);
   if (stopping) return;
   const endpoint = "GET /v1/me/events (ready)";

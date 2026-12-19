@@ -54,14 +54,14 @@ Full setup, including the GitHub OAuth app: [docs/development.md](docs/developme
 
 ## Scripts
 
-| Command                       | What it does                                                   |
-| ----------------------------- | -------------------------------------------------------------- |
-| `pnpm dev`                    | Run API and web in watch mode                                  |
-| `pnpm check`                  | Everything CI runs: lint, typecheck, tests, build              |
-| `pnpm test`                   | Unit and integration tests (needs the test database)           |
-| `pnpm lint` / `pnpm lint:fix` | Biome lint and format check / autofix                          |
-| `pnpm db:generate`            | Create a migration from changes to `apps/api/src/db/schema.ts` |
-| `pnpm db:migrate`             | Apply migrations to `DATABASE_URL`                             |
+| Command                       | What it does                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm dev`                    | Run API and web in watch mode                                                           |
+| `pnpm check`                  | Lint, typecheck, tests and build (CI also checks the .vsix and builds the Docker image) |
+| `pnpm test`                   | Unit and integration tests (needs the test database)                                    |
+| `pnpm lint` / `pnpm lint:fix` | Biome lint and format check / autofix                                                   |
+| `pnpm db:generate`            | Create a migration from changes to `apps/api/src/db/schema.ts`                          |
+| `pnpm db:migrate`             | Apply migrations to `DATABASE_URL`                                                      |
 
 ## Repository layout
 
@@ -80,7 +80,7 @@ docs/             Architecture, API reference, data model, development, deployme
 - [Data model](docs/data-model.md): tables and invariants
 - [Extension protocol](docs/extensions.md): what an editor plugin must do
 - [How time is tracked](docs/tracking.md): what counts, accuracy, and anti-cheat
-- [Development](docs/development.md): local setup, testing, migrations
+- [Development](docs/development.md): local setup, testing, agent logins
 - [Deployment](docs/deployment.md): CI/CD, environments, secrets
 - [Decision records](docs/adr/): why things are the way they are
 

@@ -147,19 +147,9 @@ catalogue in `packages/shared/src/badges.ts`, so ids are never renamed. `tier` c
 Anniversary it's the year number. Rows are only ever added: a later rule change doesn't take a badge
 away, and rows go only with the account. `seen_at` is set once the web has celebrated the badge.
 
-Badges are awarded after each upload (`awardBadgesForUpload` in `src/services/badges.ts`), and each
-rule runs only when the new sessions could change it. Hours and Polyglot read `daily_stats`, which
-is enough because they count UTC weeks and all-time totals. The rules on local days (streaks,
-Perfect week, Weekend warrior, Comeback, Anniversary, Marathon) and local hours (Night owl, Early
-bird) can't come from a UTC-day rollup, so they read `coding_sessions` in the user's time zone. The
-streak-style rules read it only when an upload brings a day with no earlier coding, so at most once
-a day per user. The cost is measured in `docs/performance.md`.
-
-The rank badges come from ranking every finished UTC calendar week from `daily_stats`, ranked like
-the leaderboard, with hidden accounts left out (`awardRankBadges` in `src/services/rank-badges.ts`).
-Recomputing every week gives Top 10 its week counts without a snapshot table. The API does it every
-hour in the background, so a week's badges arrive within an hour of Monday 00:00 UTC. It keeps the
-result in memory for the progress shown by `GET /v1/me/badges`.
+Badges are awarded after each upload and rank badges every hour in the background. How each rule
+reads its data is in `awardBadgesForUpload`'s doc comment (`apps/api/src/services/badges.ts`); why,
+in [ADR 0026](adr/0026-badges-rows-and-time-zone.md).
 
 **`admin_actions`**: the audit log of staff writes (ADR 0024). Each row has who acted, on whom, the
 `action` and its `details`: `staff.appoint` (`role`, `previousRole`), `staff.remove`
@@ -205,18 +195,9 @@ becomes null, so they no longer say who.
 Because sessions never overlap, a user's total time over any window can't exceed the wall-clock
 length of that window. That's the core anti-cheat property.
 
-## Migrations
+## Changing the schema
 
-1. Edit `schema.ts`.
-2. `pnpm db:generate` writes SQL to `apps/api/drizzle/` and updates `drizzle/meta`.
-3. Review the SQL, then commit both.
-4. Migrations run automatically when the API container starts (`dist/db/migrate.js`).
-
-Never edit a migration that has been merged. Write a new one. For destructive changes (dropping a
-column the running version still reads), split into two deploys: stop using it, then drop it.
-
-## Growth plan
-
-Personal stats are computed from `coding_sessions` on read; the `(user_id, started_at)` index keeps
-them fast. The leaderboard reads the `daily_stats` rollup, so its cost grows with users × days
-rather than with sessions. Measurements: [performance.md](performance.md).
+Edit `schema.ts` and run `pnpm db:generate` ([AGENTS.md](../AGENTS.md) → Database). Migrations
+run when the API container starts ([deployment.md](deployment.md)) and must be rollback-safe
+([CLAUDE.md](../CLAUDE.md) → CI/CD). Why the leaderboard reads `daily_stats` and stats read raw
+sessions: [ADR 0023](adr/0023-data-and-speed.md); measurements: [performance.md](performance.md).

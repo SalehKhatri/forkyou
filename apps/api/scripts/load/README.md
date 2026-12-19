@@ -1,6 +1,6 @@
 # Load test
 
-Checks how the API copes with realistic traffic and data volume. Results and the current
+Checks how the API copes with realistic traffic and data volume. The current numbers and
 conclusions are in [docs/performance.md](../../../../docs/performance.md); rerun this before a
 release that touches ingestion, presence, stats, the leaderboard, profiles or friends. AI agents can run the whole
 comparison of `main` and a branch with the `perf-bench` agent (`.claude/agents/perf-bench.md`).

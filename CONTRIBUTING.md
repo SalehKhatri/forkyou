@@ -14,17 +14,9 @@ contributions get merged fastest.
 
 ## Development setup
 
-Follow [docs/development.md](docs/development.md). In short:
-
-```bash
-pnpm install
-createdb forkyou_v2 && createdb forkyou_v2_test   # or: docker compose up -d postgres
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env.local
-pnpm db:migrate
-pnpm --filter @forkyou/api db:seed                # demo data; no GitHub app needed
-pnpm dev
-```
+Follow [README → Quick start](README.md#quick-start). For demo data without a GitHub app
+(`pnpm --filter @forkyou/api db:seed`), the GitHub OAuth app, tests and the commit hooks, see
+[docs/development.md](docs/development.md).
 
 Before writing code, read [AGENTS.md](AGENTS.md). It holds the project's code rules (contract first,
 thin handlers, real-database tests, and so on). It's written for AI agents, but it's the most concise
@@ -38,7 +30,7 @@ guide for humans too.
    API tests run against a real Postgres; see `apps/api/test/helpers.ts`.
 4. **Update docs** in the same PR when you change behaviour, the API, setup or deployment. The table
    in [CLAUDE.md](CLAUDE.md) → _Documentation_ lists which file covers what.
-5. Run the full check. CI runs exactly the same:
+5. Run the full check. CI runs the same, and also packages the VS Code extension and builds the API's Docker image:
 
    ```bash
    pnpm check   # lint, typecheck, test, build

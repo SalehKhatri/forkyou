@@ -47,13 +47,13 @@ Everything committed (code, tests, docs, messages, history) is public and perman
      deviation in your summary. `docs/brand.md` → Pages holds the taste rules (specific, not
      generic; show, don't explain). Look at the result with the `verify-ui` skill.
    - **Queries, ingestion, presence, stats or the leaderboard:** measure with the `perf-bench`
-     agent; it drafts the `docs/performance.md` entry.
+     agent; it drafts the rows to change in `docs/performance.md` → Current numbers.
 7. **Review.** Beyond a small fix, start the reviews together, each with its full brief, and never
    change their scope mid-run:
    - `reviewer` reads the diff and runs the affected tests. No browser, no build.
    - `design-critic`, for any change people see, is the only agent that drives the browser.
    - `perf-bench`, when step 6 calls for it, starts first, as it's the slowest. Open the PR with it
-     marked "running" and push its `docs/performance.md` entry before merging.
+     marked "running" and push its `docs/performance.md` update before merging.
    - **Make no edits in the checkout while reviews run:** they read it.
    - Then the `ship-check` skill, which owns the docs check.
 
@@ -89,7 +89,7 @@ Docs change in the same change as the code:
   reverse (below)
 - What counts as coding time, or anti-inflation rules → `docs/tracking.md`
 - Anything visual: colours, type, Ember, badges, charts → `docs/brand.md` (+ tokens in `apps/web/src/app/globals.css`)
-- Something measured for performance → `docs/performance.md`
+- Something measured for performance → its row in `docs/performance.md` → Current numbers
 - Rules for contributors or agents → `AGENTS.md` (code rules) or this file (workflow)
 
 - **Keep the docs true.** `AGENTS.md`, `CLAUDE.md`, `README.md` and `docs/` describe the project
@@ -102,6 +102,9 @@ Docs change in the same change as the code:
   `docs/adr/TEMPLATE.md` (Context, Decisions, Why; one page; an Area from the index), is never
   rewritten after acceptance (supersede it with a new one, delete the old one, and add it to the
   index's Replaced table), and gets a row in `docs/adr/README.md`.
+- **No dated logs or changelogs in `docs/`.** History lives in PRs and git; docs say what is true
+  now (`performance.md` keeps current numbers only). The extension's `CHANGELOG.md` is the
+  exception: users read it in the Marketplace.
 - **Never create archive folders.** Delete; git has the history.
 
 ## CI/CD

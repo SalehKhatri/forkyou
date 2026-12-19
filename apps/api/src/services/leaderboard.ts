@@ -148,7 +148,7 @@ async function rankedRows(
 
   // Exact totals for both windows in one pass, mostly from the daily_stats rollup (see
   // `windowRows`): the work grows with users × days instead of with sessions (ADR 0006,
-  // docs/performance.md).
+  // docs/performance.md, measured in #19).
   return db.execute<Row>(sql`
     with windowed as (${windowRows(liveSince, earlier, members?.ids)}),
     per_language as (

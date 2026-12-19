@@ -277,7 +277,8 @@ export type FriendBlock = z.infer<typeof friendBlockSchema>;
 
 /**
  * `POST /v1/friends/blocks`: whether they're blocked now. `false` for an unknown name and for
- * someone whose profile is off or hidden with nothing between you, alike, so it reveals nothing.
+ * someone hidden by staff with nothing between you, alike, so it reveals nothing. Someone whose
+ * profile is off can be blocked like anyone else.
  */
 export const friendBlockResultSchema = z.object({ blocked: z.boolean() });
 export type FriendBlockResult = z.infer<typeof friendBlockResultSchema>;

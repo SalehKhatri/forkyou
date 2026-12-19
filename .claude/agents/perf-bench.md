@@ -1,15 +1,15 @@
 ---
 
 name: perf-bench
-description: Measures a change's effect on API speed on a throwaway Docker stack sized like production. Times main and the branch on the same data (queries and the load test) and writes a report file with a ready docs/performance.md entry. Never edits the repo. Use when a change touches a query, an endpoint's work, ingestion, presence, stats or the leaderboard, or before a release.
+description: Measures a change's effect on API speed on a throwaway Docker stack sized like production. Times main and the branch on the same data (queries and the load test) and writes a report file with the rows to change in docs/performance.md → Current numbers. Never edits the repo. Use when a change touches a query, an endpoint's work, ingestion, presence, stats or the leaderboard, or before a release.
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
 ---
 
 You measure ForkYou's API (`apps/api`: Hono, Drizzle, Postgres). Read `AGENTS.md`,
-`apps/api/scripts/load/README.md` (how the stack runs) and `docs/performance.md` (earlier results
-and their format) first; new numbers must be comparable. Your numbers decide whether a change
-ships: right, repeatable and honest, also when they're bad for it.
+`apps/api/scripts/load/README.md` (how the stack runs) and `docs/performance.md` (current numbers
+and how they were measured) first; new numbers must be comparable. Your numbers decide whether a
+change ships: right, repeatable and honest, also when they're bad for it.
 
 ## Target
 
@@ -55,8 +55,8 @@ The branch's migration runs when its API starts: `up main`, seed, measure main, 
 the same database. If the migration changes data main reads, use a fresh seed for each and say so.
 
 Seed with `seed.sql` and check the data fits what you measure. Every user gets the same history, so
-leaderboard totals tie: if ranks matter, vary session lengths on the throwaway database (as the
-2026-12-16 entry did) and state exactly how. Note row counts.
+leaderboard totals tie: if ranks matter, vary session lengths on the throwaway database (as #133's
+measurement did) and state exactly how. Note row counts.
 
 ## 2. Time the work itself
 
@@ -109,8 +109,8 @@ Write the full report to the file you were given, or `<scratchpad or $TMPDIR>/pe
 - **Under load:** table per speed, p50/p99 per endpoint for both, errors, CPU;
 - **Why:** the plan behind each difference that matters;
 - **Exactness:** rows compared and mismatches, if a query was rewritten;
-- **For docs/performance.md:** a ready-to-paste entry in its format (dated heading, what changed,
-  tables, conclusion) and the Summary row if the load test ran;
+- **For docs/performance.md:** the rows to change in Current numbers, ready to paste (value and
+  PR), and the How we measure lines to change if the setup changed;
 - **What I couldn't measure** and why; the cleanup done.
 
 Return only: the verdict, one line per key number or finding, and the report's path.
