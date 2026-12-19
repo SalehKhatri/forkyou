@@ -114,6 +114,63 @@ describe("PATCH /v1/me/row", () => {
     expect(shown.status).toBe(200);
   });
 
+  it("keeps moment choices you'd saved when you save again while moment badges are hidden", async () => {
+    const { user, cookie } = await createUserWithSession(db, "ada");
+    await earned(user.id, ["marathon", 1], ["night-owl", 1], ["spark", 1]);
+    await showMoments(user.id);
+    await saveRow(cookie, { style: "night", title: "night-owl", pinnedBadges: ["marathon"] });
+    await makeApp(db).request("/v1/me/settings", patch({ showMomentBadges: false }, cookie));
+
+    const { status, body } = await saveRow(cookie, {
+      style: "night",
+      title: "night-owl",
+      pinnedBadges: ["marathon", "spark"],
+    });
+
+    expect(status).toBe(200);
+    expect(meResponseSchema.parse(body).row).toEqual({
+      style: "night",
+      title: "night-owl",
+      pinnedBadges: ["marathon", "spark"],
+    });
+  });
+
+  it("still refuses a moment title you hadn't saved, even in place of a saved one", async () => {
+    const { user, cookie } = await createUserWithSession(db);
+    await earned(user.id, ["night-owl", 1], ["early-bird", 1]);
+    await showMoments(user.id);
+    await saveRow(cookie, { title: "night-owl" });
+    await makeApp(db).request("/v1/me/settings", patch({ showMomentBadges: false }, cookie));
+
+    const { status, body } = await saveRow(cookie, { title: "early-bird" });
+
+    expect(status).toBe(400);
+    expect(body).toEqual({
+      error: {
+        code: "moment_badges_hidden",
+        message:
+          "Turn on “Show my moment badges” to use the title “Early bird”: it comes from a moment badge",
+      },
+    });
+  });
+
+  it("still refuses a moment pin you hadn't saved while moment badges are hidden", async () => {
+    const { user, cookie } = await createUserWithSession(db);
+    await earned(user.id, ["marathon", 1], ["spark", 1]);
+    await saveRow(cookie, { pinnedBadges: ["spark"] });
+
+    const { status, body } = await saveRow(cookie, { pinnedBadges: ["spark", "marathon"] });
+
+    expect(status).toBe(400);
+    expect(body).toEqual({
+      error: {
+        code: "moment_badges_hidden",
+        message:
+          "Turn on “Show my moment badges” to use Marathon as a pin: it comes from a moment badge",
+      },
+    });
+  });
+
   it("saves all of a patch or none of it", async () => {
     const { user, cookie } = await createUserWithSession(db);
     await earned(user.id, ["seedling", 1]);

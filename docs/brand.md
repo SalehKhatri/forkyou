@@ -347,8 +347,9 @@ pinned badges"), and "Customise your row", which opens the editor (`YourRow` in
 `src/components/profile/`, its rules in `src/lib/row-editor.ts`). The editor is round 8: your row
 updating live among the people around you on this week's board, then the styles as swatches,
 the titles and your badges as chips. What you haven't unlocked is dimmed with a lock and what
-unlocks it ("Earn Top 10"). Moment choices stay locked while your moment badges are hidden, and the
-Settings → Privacy preview shows what switching them changes. Both draw your row with
+unlocks it ("Earn Top 10"). New moment choices stay locked while your moment badges are hidden;
+ones already on your row stay pickable, marked as kept but hidden, and a pinned one can always be
+unpinned. The Settings → Privacy preview shows what switching them changes. Both draw your row with
 `RowPreview` (`src/components/board/`), so it looks the same in each.
 
 Row styles are presets you unlock with badges, never free-form: Plain, Neon, Ember, Night, Pixel and
