@@ -92,7 +92,8 @@ sessions can't both pass the overlap check.
 ### Presence
 
 - While the user is active, the extension sends `POST /v1/presence {online: true, language}` every
-  60 s; on idle, blur or exit it sends `{online: false}`.
+  60 s; on idle, sign-out or exit it sends `{online: false}`. On blur it only stops the heartbeat,
+  or you'd look offline whenever you switch to the board to see yourself.
 - A user is **online** if `last_seen_at` is under 150 s old **and** they haven't signed off since.
   A crashed editor times out on its own.
 - Users can hide their presence or the language shown with it (`/settings`).

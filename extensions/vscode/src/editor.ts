@@ -1,8 +1,6 @@
 import * as vscode from "vscode";
-import { countLines, type SessionTracker, type WorkContext } from "./tracker.js";
-
-/** What receives activity: the session tracker, and presence alongside it. */
-export type ActivitySink = Pick<SessionTracker, "activity" | "keepAlive" | "end" | "tick">;
+import type { ActivitySink } from "./activity.js";
+import { countLines, type WorkContext } from "./tracker.js";
 
 /**
  * Documents the user is actually editing. Leaves out output panels, Git and diff views, settings

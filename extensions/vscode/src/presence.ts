@@ -13,11 +13,15 @@ export interface PresenceOptions {
 /**
  * Tells the server whether the user is coding right now (docs/extensions.md → Presence). While
  * the user is active it sends `online` with the current language, at most once a minute unless
- * the language changes. It sends `offline` once when they go idle, leave the window or sign out.
+ * the language changes. It sends `offline` once when they go idle, sign out or close VS Code.
+ * Leaving the window only stops the heartbeat: see `leftWindow`.
  * The server also times out a client that stops sending, so a crash needs no cleanup.
  */
 export class Presence {
+  /** The server was last told `online`. */
   private online = false;
+  /** The window lost focus since the last activity: no heartbeats, but no `offline` either. */
+  private away = false;
   private language: string | undefined;
   private lastActivityMs = 0;
   private lastSentMs = 0;
@@ -32,31 +36,43 @@ export class Presence {
     this.lastActivityMs = now;
     const languageChanged = language !== undefined && language !== this.language;
     if (language !== undefined) this.language = language;
-    if (!this.online || languageChanged || now - this.lastSentMs >= HEARTBEAT_MS) {
+    if (!this.online || this.away || languageChanged || now - this.lastSentMs >= HEARTBEAT_MS) {
       this.sendOnline(now);
     }
   }
 
   /** Call every few seconds: keeps the heartbeat going while active, goes offline when idle. */
   tick(): void {
-    if (!this.online) return;
+    if (!this.online || this.away) return;
     const now = this.options.now();
     if (now - this.lastActivityMs > IDLE_MS) this.inactive();
     else if (now - this.lastSentMs >= HEARTBEAT_MS) this.sendOnline(now);
   }
 
   /**
-   * The user left: idle, window blurred, signed out or VS Code closing. Resolves once pending
+   * The window lost focus: stop the heartbeat without sending `offline`, and let the server's
+   * online window run out. Sending `offline` would hide you while you switch to the board to look
+   * at yourself, and, with two VS Code windows, while you code in the other one. The next activity
+   * sends `online` straight away; signing out or closing VS Code still sends `offline`.
+   */
+  leftWindow(): void {
+    this.away = true;
+  }
+
+  /**
+   * The user left: idle, signed out or VS Code closing. Resolves once pending
    * updates have been sent (or failed), so callers can wait for `offline` before signing out.
    */
   inactive(): Promise<void> {
     if (!this.online) return this.sending;
     this.online = false;
+    this.away = false;
     return this.post({ online: false });
   }
 
   private sendOnline(now: number): void {
     this.online = true;
+    this.away = false;
     this.lastSentMs = now;
     void this.post({
       online: true,

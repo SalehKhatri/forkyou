@@ -129,7 +129,9 @@ errors or 5xx.
 { "online": true, "language": "rust", "editor": "vscode" }
 ```
 
-`204`. Send `online: true` every 60 s while the user is active and `online: false` on idle, blur or exit.
+`204`. Send `online: true` every 60 s while the user is active and `online: false` on idle, sign-out
+or exit. On blur, stop the heartbeat instead: `online: false` would hide the user whenever they
+switch to the board.
 
 ### `GET /v1/presence/online` (public)
 

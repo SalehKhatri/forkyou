@@ -46,9 +46,12 @@ A **session** is a continuous stretch of activity in one language and project.
 
 ## Presence
 
-- While the user is active (focused and interacted within 2 minutes), send
+- While the user is active (interacted with the focused window within the last 2 minutes), send
   `POST /v1/presence {"online": true, "language": "<current>", "editor": "vscode"}` every 60 s.
-- Send `{"online": false}` when going idle, losing focus or exiting.
+- Send `{"online": false}` when going idle, signing out or exiting.
+- Losing focus stops the heartbeat without sending `offline`, and the server's 150 s online window
+  runs out. Sending it would hide the user whenever they switch to the board to see themselves,
+  and, with two VS Code windows, whenever they move to the other one.
 - Presence is best effort: never retry or queue it.
 
 ## Privacy

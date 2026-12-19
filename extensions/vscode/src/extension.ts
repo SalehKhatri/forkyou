@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { ingestResultSchema, todayResponseSchema } from "@forkyou/shared";
 import * as vscode from "vscode";
+import { activitySink } from "./activity.js";
 import { ApiClient } from "./api.js";
 import { isApiKeyFormat, resolveApiUrl, webUrl } from "./config.js";
 import { Credentials, keyCheckMessage } from "./credentials.js";
-import { type ActivitySink, watchEditor } from "./editor.js";
+import { watchEditor } from "./editor.js";
 import { removeLegacyKey } from "./legacy.js";
 import { Presence } from "./presence.js";
 import { SessionQueue } from "./queue.js";
@@ -107,25 +108,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     getKey: () => credentials.get(),
     now: Date.now,
   });
-  /** Every editor event goes to both the session tracker and presence. */
-  const activity: ActivitySink = {
-    activity: (workContext, lines) => {
-      tracker.activity(workContext, lines);
-      presence.active(workContext.language);
-    },
-    keepAlive: () => {
-      tracker.keepAlive();
-      presence.active();
-    },
-    end: () => {
-      tracker.end();
-      void presence.inactive();
-    },
-    tick: () => {
-      tracker.tick();
-      presence.tick();
-    },
-  };
+  const activity = activitySink(tracker, presence);
 
   const status = new StatusBar(context.extension.id);
   status.show({ kind: "loading" });
@@ -182,6 +165,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     } else if (!signedIn) {
       if (watcher) log.info("Tracking off");
       stopTracking();
+      // Reset this window's presence (nothing is sent: the key is gone), so the next sign-in
+      // sends `online` at once.
+      await presence.inactive();
       // Signed out, maybe to switch accounts: the next key mustn't upload this account's time.
       await queue.flushed();
       if (queue.size > 0) log.info(`Discarded ${queue.size} sessions that weren't uploaded`);
