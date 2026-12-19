@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { adminActions, dailyStats, users } from "../src/db/schema.js";
 import { createApiKey } from "../src/services/auth.js";
 import { ingestSessions } from "../src/services/ingest.js";
+import { accountsToReview } from "../src/services/review.js";
 import { createUser, createUserWithSession, makeApp, NOW, setupTestDb } from "./helpers.js";
 
 const db = setupTestDb();
@@ -237,5 +238,16 @@ describe("GET /v1/staff/review-queue access", () => {
     });
 
     expect([plain.status, withKey.status]).toEqual([403, 401]);
+  });
+});
+
+describe("accountsToReview", () => {
+  it("looks up any number of flagged accounts: more ids than Postgres allows parameters", async () => {
+    const ada = await createUser(db, "ada");
+    const many = [...Array.from({ length: 70_000 }, () => crypto.randomUUID()), ada.id];
+
+    const found = await accountsToReview(db, many);
+
+    expect(found).toEqual([{ id: ada.id, username: "ada", avatarUrl: null }]);
   });
 });
