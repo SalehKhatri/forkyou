@@ -58,6 +58,23 @@ build` and `pnpm dev` both write `apps/web/.next`: stop the dev server first. Be
 Ask the user before: a non-additive contract change, a new dependency, env var or secret, CI/CD
 changes, deleting data or migrations, or reversing an ADR.
 
+### Working without the user
+
+Agents working for the maintainer keep going while they're away. The user is needed only for
+decisions, so a question never stops the queue:
+
+- **Do without asking:** branch, commit, push, open the PR, fix review findings, rebase, and take
+  the next issue in the agreed order.
+- **Merge without asking** a routine fix: a bug fix or UI polish whose CI is green and whose
+  `reviewer` verdict is "Ready" (after its findings are fixed), with no contract, schema or
+  migration, privacy, ADR, dependency, env var, secret or CI change. Use
+  `gh pr merge --auto --squash`: the `main` ruleset already requires a PR, the CI and Docker
+  checks, and squash merges, with no bypass.
+- **Everything else is a decision:** the list above, `question` issues, anything that changes a
+  public promise, deploys and releases. Ask once, clearly enough to answer from a phone (the user
+  may be on Remote Control), leave that issue's PR open, and move to the next issue.
+- Security problems still go to the user privately, never into an issue or PR.
+
 ## Documentation
 
 Docs change in the same change as the code:
@@ -108,8 +125,8 @@ Docs change in the same change as the code:
   pattern, env var or workflow they describe (or should), update them in that commit.
 - Fill in `.github/pull_request_template.md`; keep PRs under about 400 changed lines excluding
   generated files.
-- Commit, push, open PRs or release only when the user asks. Never force-push shared branches or
-  rewrite published history.
+- Commit, push and open PRs as Workflow → _Working without the user_ says; release only when the
+  user asks. Never force-push shared branches or rewrite published history.
 - Never commit `dist/`, `.next/`, `.turbo/`, `.env*` (except `.env.example`), editor or OS files.
 
 ## Code quality
@@ -131,7 +148,10 @@ Docs change in the same change as the code:
   main checkout on their dev database, so switching branches there runs unmerged code (a new
   migration breaks their API until they migrate; ask first). The worktree has its own `.next` and
   test database, so builds, a second `next dev` and parallel agent test runs are safe. Pass its path
-  to every agent; remove it when the branch merges.
+  to every agent; remove it when the branch merges. Exception: when the user is watching and asks
+  to see edits in their own checkout, work there on a branch, but never run `next build` there (it
+  breaks their running `next dev`): lint, typecheck and test, and leave the build to a worktree or
+  CI.
 - **A branch's UI:** `node scripts/worktree.mjs <branch> --preview` seeds a preview database and
   prints the commands to start its API and web app, plus a session file. Never point a branch's
   servers at its test database (tests empty it) or the user's dev database.
