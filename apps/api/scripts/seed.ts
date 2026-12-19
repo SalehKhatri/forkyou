@@ -1,22 +1,27 @@
 /**
  * Local demo data, so the app is usable without GitHub OAuth.
  *   pnpm --filter @forkyou/api db:seed
- * Prints an API key (for extensions/curl) and a session cookie (for the browser).
+ * Adds the demo users (it deletes nothing of theirs) and prints an API key and a session cookie for
+ * `demo`. Also starts the agents' own accounts over and writes their logins to `.<name>-session`
+ * in the repository root (docs/development.md → Agent logins).
  */
-import { randomUUID } from "node:crypto";
 import { createDb } from "../src/db/client.js";
 import { loadEnv } from "../src/env.js";
+import {
+  AGENT_ACCOUNTS,
+  resetAgentAccount,
+  sampleSessions,
+} from "../src/services/agent-accounts.js";
 import { createApiKey, createAuthSession, upsertGithubUser } from "../src/services/auth.js";
 import { ingestSessions } from "../src/services/ingest.js";
 import { recordPresence } from "../src/services/presence.js";
+import { writeAgentSessionFile } from "./agent-session-file.js";
 
 const env = loadEnv();
 if (env.NODE_ENV === "production") throw new Error("Refusing to seed a production database");
 
 const { db, close } = createDb(env.DATABASE_URL);
-const languages = ["typescript", "rust", "python", "go", "typescriptreact"];
-const projects = ["forkyou", "dotfiles", "api"];
-const now = Date.now();
+const now = new Date();
 
 const people = [
   { githubId: 9_000_001, username: "demo", name: "Demo User" },
@@ -29,24 +34,7 @@ let demoKey = "";
 let demoToken = "";
 for (const [i, p] of people.entries()) {
   const user = await upsertGithubUser(db, { ...p, avatarUrl: null });
-  const sessions = [];
-  for (let day = 0; day < 6; day++) {
-    for (let s = 0; s < 4 - i; s++) {
-      const minutes = 5 + ((day * 7 + s * 3 + i) % 10);
-      const endsAgo = day * 1440 + s * 20 + 5;
-      sessions.push({
-        id: randomUUID(),
-        startedAt: new Date(now - (endsAgo + minutes) * 60_000).toISOString(),
-        durationSeconds: minutes * 60,
-        language: languages[(day + s + i) % languages.length] ?? "typescript",
-        project: projects[s % projects.length],
-        editor: "vscode" as const,
-        linesAdded: 10,
-        linesRemoved: 2,
-      });
-    }
-  }
-  await ingestSessions(db, user.id, sessions);
+  await ingestSessions(db, user.id, sampleSessions(i, now), now);
   if (i < 2) await recordPresence(db, user.id, { online: true, language: "typescript" });
   if (i === 0) {
     demoKey = (await createApiKey(db, user.id, "seed")).key;
@@ -54,12 +42,20 @@ for (const [i, p] of people.entries()) {
   }
 }
 
-console.log(`Seeded ${people.length} users.
+const agentFiles: string[] = [];
+for (const name of Object.keys(AGENT_ACCOUNTS) as (keyof typeof AGENT_ACCOUNTS)[]) {
+  const { token } = await resetAgentAccount(db, name, now);
+  agentFiles.push(writeAgentSessionFile(name, token));
+}
+
+console.log(`Seeded ${people.length} users and ${agentFiles.length} agent accounts.
 
 API key (Authorization: Bearer …):
   ${demoKey}
 
 Browser login: open http://localhost:3000, then in DevTools → Application → Cookies set
   fy_session = ${demoToken}
+
+Agent logins (never printed): ${agentFiles.join(", ")}
 `);
 await close();

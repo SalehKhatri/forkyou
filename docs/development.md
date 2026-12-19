@@ -81,7 +81,7 @@ SUPER_ADMIN_GITHUB_IDS=9000001
 | Command                                           | Notes                                                         |
 | ------------------------------------------------- | ------------------------------------------------------------- |
 | `pnpm dev`                                        | Turbo builds `packages/shared` first, then watches everything |
-| `pnpm check`                                      | What CI runs. Run it before pushing.                          |
+| `pnpm check`                                      | What CI runs. It builds: not while `pnpm dev` runs here.      |
 | `pnpm test`                                       | All packages. API tests need `TEST_DATABASE_URL`.             |
 | `pnpm --filter @forkyou/api test:watch`           | API tests in watch mode                                       |
 | `pnpm --filter @forkyou/api db:studio`            | Drizzle Studio (browse the DB)                                |
@@ -115,7 +115,7 @@ the `/share/card` route.
 - **API** (`apps/api/test/`): integration tests against a real Postgres. Each test starts from empty
   tables, the clock is fixed (`NOW` in `helpers.ts`), and GitHub is faked. The setup refuses to run
   against a database whose name doesn't contain `test`. The database is `TEST_DATABASE_URL`, else a
-  worktree's own (see Worktrees), else `forkyou_v2_test` (`apps/api/test/database-url.ts`).
+  worktree's own (see Worktrees, optional), else `forkyou_v2_test` (`apps/api/test/database-url.ts`).
 - **Shared** (`packages/shared/src/*.test.ts`): schema rules.
 - **Web** (`apps/web/src/**/*.test.ts` and `*.test.tsx`): pure helpers (formatting), and the shared
   components in `src/components/ui/` and `src/components/charts/`, rendered in jsdom with Testing
@@ -157,10 +157,10 @@ onto two lines, broken images and controls without a name, and saves a screensho
 node .claude/skills/verify-ui/sweep.mjs --pages '/,/leaderboard' --session-file <file with an fy_session token>
 ```
 
-`db:seed` prints a session token for `demo`. `.claude/skills/verify-ui/SKILL.md` is the full
-checklist, including driving dialogs and forms by hand; AI agents follow it as the `verify-ui`
-skill, and the `reviewer` and `design-critic` agents (`.claude/agents/`) use it when they review
-a change.
+`db:seed` prints a session token for `demo`, and agents use their own (see Agent logins).
+`.claude/skills/verify-ui/SKILL.md` is the full checklist, including driving dialogs and forms by
+hand; AI agents follow it as the `verify-ui` skill, and the `design-critic` agent
+(`.claude/agents/`) uses it when it reviews a change.
 
 Driving dialogs and forms needs the [Playwright MCP server](https://github.com/microsoft/playwright-mcp)
 (Apache-2.0) in your Claude Code. It isn't a project dependency; add it once for all your projects,
@@ -170,9 +170,44 @@ then start a new session so its tools load:
 claude mcp add --scope user playwright -- npx @playwright/mcp@latest
 ```
 
+## Agent logins
+
+Agents look at the running app as their own made-up accounts, never as you or the demo users:
+`agent-main` for the main session and `agent-critic` for the `design-critic`. `db:seed` creates
+both (along with the demo users, deleting nothing of yours) and writes their logins to
+`.agent-main-session` and `.agent-critic-session` in the repo root: gitignored, readable only by
+you, never printed.
+
+```bash
+pnpm --filter @forkyou/api db:seed                          # demo users, and both agent accounts
+pnpm --filter @forkyou/api db:reset-agent agent-critic      # start one agent's account over
+```
+
+`db:reset-agent` deletes that account and everything it changed, creates it again with a week of
+sample coding, and writes a new login file. Run it when an agent's data gets in the way or its
+login expires (after 30 days).
+
+## GitHub
+
+Settings that live on GitHub, not in the repository:
+
+- **Ruleset "Protect main":** every change goes through a PR (no approvals required), merges are
+  squash-only with linear history, the "Lint, typecheck, test, build" and "Docker images build"
+  checks must pass, review threads must be resolved, and nobody can force-push or bypass it.
+- **`production` environment:** deploys only from `main`, after a maintainer approves the run.
+- **CodeRabbit** reads `.coderabbit.yaml` but doesn't review automatically yet; comment
+  `@coderabbitai review` on a PR to ask for one.
+- **Dependabot** sometimes ignores `@dependabot rebase`: use `gh pr update-branch` when there's no
+  conflict, or `@dependabot recreate` when there is.
+- **Stacked PRs:** squash-merging a base PR with `--delete-branch` closes the PR stacked on it.
+  Retarget the stacked PR to `main` first, then rebase it onto `main`; force-pushing is blocked, so
+  update it by merging `main` into it.
+
 ## Worktrees
 
-Keep the checkout your `pnpm dev` runs from on `main`, and do each branch in a worktree:
+Optional, for running two branches at once. Day-to-day work happens on a branch in the main
+checkout, where `pnpm dev` shows it live (CLAUDE.md → Local environment notes). A worktree is a
+second checkout with its own `.next` and databases:
 
 ```bash
 node scripts/worktree.mjs feat/my-branch                 # new branch from origin/main, or an existing one

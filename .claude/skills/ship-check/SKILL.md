@@ -87,7 +87,7 @@ this change. Most changes won't need it; say which way you decided.
 
 ## 6. Reviews
 
-- **`reviewer` agent:** needed for anything beyond a small fix (CLAUDE.md → Workflow step 6).
+- **`reviewer` agent:** needed for anything beyond a small fix (CLAUDE.md → Workflow step 7).
 - **`design-critic` agent:** needed for any change under `apps/web` that changes what people see.
 - **`perf-bench` agent:** needed when the change touches a query, ingestion, presence, stats or
   the leaderboard.
