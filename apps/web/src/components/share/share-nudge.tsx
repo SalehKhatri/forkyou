@@ -1,6 +1,5 @@
 "use client";
 
-import type { LeaderboardEntry } from "@forkyou/shared";
 import { useEffect, useState } from "react";
 import type { ShareNudge as Nudge } from "@/lib/share-cards";
 import { Button } from "../ui";
@@ -12,7 +11,7 @@ const SEEN = "forkyou.share-nudge";
  * A nudge at a moment worth posting (ADR 0010): a new longest day, or a streak badge just earned.
  * Shown once: the key is remembered in this browser, so it doesn't come back on the next visit.
  */
-export function ShareNudge({ nudge, entry }: { nudge: Nudge; entry: LeaderboardEntry | null }) {
+export function ShareNudge({ nudge }: { nudge: Nudge }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     try {
@@ -33,7 +32,6 @@ export function ShareNudge({ nudge, entry }: { nudge: Nudge; entry: LeaderboardE
       <strong className="min-w-0 flex-1 text-[15px]">{nudge.text}</strong>
       <ShareDialog
         initialCard={nudge.card}
-        entry={entry}
         trigger={
           <Button size="sm" variant="primary">
             Share it

@@ -5,6 +5,8 @@ import {
   CARD_KINDS,
   type CardInput,
   captionLinks,
+  cardChoices,
+  cardChoicesUrl,
   cardContent,
   cardFileName,
   cardTime,
@@ -250,5 +252,33 @@ describe("shareNudge", () => {
   it("only fetches the year when today is the best day of the week", () => {
     expect(mayBeLongestDay(onBest)).toBe(true);
     expect(mayBeLongestDay(week())).toBe(false);
+  });
+});
+
+describe("cardChoices", () => {
+  it("lists every card, with whether it can be made and the caption it starts with", () => {
+    expect(cardChoices(input({ entry: null }))).toEqual([
+      {
+        kind: "week",
+        available: true,
+        caption: "18h 02m of coding this week on ForkYou. forkyou.dev",
+      },
+      { kind: "rank", available: false, caption: null },
+      { kind: "streak", available: true, caption: "12 days in a row in the editor. forkyou.dev" },
+      {
+        kind: "best",
+        available: true,
+        caption: "6h 12m in the editor on Tuesday, my longest day this year. forkyou.dev",
+      },
+    ]);
+  });
+});
+
+describe("cardChoicesUrl", () => {
+  it("asks in the browser's zone, and for the year only when it's needed", () => {
+    expect(cardChoicesUrl("Europe/Berlin", false)).toBe("/share/card/options?tz=Europe%2FBerlin");
+    expect(cardChoicesUrl("Europe/Berlin", true)).toBe(
+      "/share/card/options?tz=Europe%2FBerlin&year=1",
+    );
   });
 });

@@ -243,6 +243,26 @@ export function cardUrl(o: CardOptions): string {
   return `/share/card?${query}`;
 }
 
+/** A card the share dialog lists: whether it can be made now, and the caption it starts with. */
+export type CardChoice = { kind: CardKind; available: boolean; caption: string | null };
+
+/**
+ * Every card, with whether it can be made from `input` and its default caption. `/share/card/options`
+ * answers this from the same inputs the image is drawn from, so the dialog and the image agree.
+ */
+export function cardChoices(input: CardInput): CardChoice[] {
+  return CARD_KINDS.map((kind) => {
+    const content = cardContent(kind, input);
+    return { kind, available: content !== null, caption: content?.caption ?? null };
+  });
+}
+
+/** `/share/card/options?tz=…`, with `&year=1` when the Longest day card needs the year. */
+export function cardChoicesUrl(tz: string, year: boolean): string {
+  const query = new URLSearchParams({ tz, ...(year ? { year: "1" } : {}) });
+  return `/share/card/options?${query}`;
+}
+
 /** "forkyou-week-square.png". */
 export const cardFileName = (o: Pick<CardOptions, "card" | "size">) =>
   `forkyou-${o.card}-${o.size}.png`;

@@ -156,7 +156,6 @@ export function Profile({ me, rank, entry, board, friends }: ProfileProps) {
                 {me.username}
               </h1>
               <ShareDialog
-                entry={me.leaderboardHidden ? null : entry}
                 trigger={
                   <Button size="sm" aria-label="Share your stats">
                     <ShareIcon />
@@ -189,7 +188,7 @@ export function Profile({ me, rank, entry, board, friends }: ProfileProps) {
         </div>
       </Card>
 
-      {nudge && <ShareNudge nudge={nudge} entry={me.leaderboardHidden ? null : entry} />}
+      {nudge && <ShareNudge nudge={nudge} />}
 
       <Tabs value={range} onValueChange={(v) => setRange(v as StatsRange)}>
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -398,7 +398,10 @@ a designer: you pick a card, a size and a style, and that's it.
   in the card's mood as each icon, the sizes as a segmented control, the styles as swatches, two
   checkboxes and the caption. Its preview is the real PNG from `/share/card`, so it can't differ
   from what you post. While a new one is drawn it says "Drawing your card…". Cards you can't make
-  yet stay visible, dimmed, with the reason ("Get on this week's board").
+  yet stay visible, dimmed, with the reason ("Get on this week's board"). Which cards it offers,
+  and their captions, come from `/share/card/options`, read from the same inputs as the image, so
+  the dialog doesn't grey out a card the image would draw, or offer one it refuses. Only a board
+  refresh between the two requests can split them, and then "This card didn't draw" is right.
 - **Where sharing starts:** the profile's Share button (opens on _This week_); "Share your rank" on
   your spot, on the week's board only, since the card is this week's rank; and a one-time nudge on
   the profile: an amber strip with Ember partying, "Spark, and 6 days in a row." or "6h 12m, your

@@ -100,7 +100,6 @@ export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotPro
             {range === "week" && !friends && (
               <ShareDialog
                 initialCard="rank"
-                entry={entries.find((e) => e.username === me.username) ?? null}
                 trigger={
                   <Button size="sm" variant="secondary">
                     Share your rank

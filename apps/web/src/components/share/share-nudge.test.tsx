@@ -16,29 +16,28 @@ const NUDGE = {
 
 describe("ShareNudge", () => {
   it("says what's worth posting, with a way to share it", () => {
-    render(<ShareNudge nudge={NUDGE} entry={null} />);
+    render(<ShareNudge nudge={NUDGE} />);
 
     expect(screen.getByText("6h 12m, your longest day this year.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Share it" })).toBeDefined();
   });
 
   it("shows each nudge once, not again on the next visit", () => {
-    render(<ShareNudge nudge={NUDGE} entry={null} />);
+    render(<ShareNudge nudge={NUDGE} />);
     cleanup();
 
-    render(<ShareNudge nudge={NUDGE} entry={null} />);
+    render(<ShareNudge nudge={NUDGE} />);
 
     expect(screen.queryByText("6h 12m, your longest day this year.")).toBeNull();
   });
 
   it("shows a new moment even after an old one", () => {
-    render(<ShareNudge nudge={NUDGE} entry={null} />);
+    render(<ShareNudge nudge={NUDGE} />);
     cleanup();
 
     render(
       <ShareNudge
         nudge={{ ...NUDGE, key: "streak:bonfire", text: "Bonfire, and 30 days in a row." }}
-        entry={null}
       />,
     );
 
