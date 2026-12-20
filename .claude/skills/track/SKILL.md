@@ -10,8 +10,10 @@ The launch plan is tracking issue #67: ForkYou 2.0's work in the order it's plan
 checklist of issues (`- [ ] #54 …`). Issues that stay open after their work merged make the plan
 lie about what's left. This skill keeps it true.
 
-Every write to GitHub is public and notifies people, so **show the user what you'll write first**:
-the issues you'll close with each comment, and the plan's diff. Write only after they say yes.
+Every write to GitHub is public and notifies people, so the user sees it before it happens: "Ship
+#N?" lists the issues the PR will close (CLAUDE.md → Workflow step 8), and that yes covers closing
+them, with a comment linking the PRs, and ticking them on the plan. Anything beyond that list (an
+issue the PR didn't name, any other edit to the plan) still needs asking first.
 
 ## After a PR merges
 
@@ -37,8 +39,8 @@ the issues you'll close with each comment, and the plan's diff. Write only after
    T=$(mktemp -d)
    gh issue view 67 --json body -t '{{.body}}' > "$T/before.md"   # exact: -q would add a newline
    sed -E 's/^- \[ \] #(42)( |$)/- [x] #\1\2/' "$T/before.md" > "$T/plan.md"   # 42: the issue's number
-   diff "$T/before.md" "$T/plan.md"                 # only the expected lines; show it to the user
-   gh issue edit 67 --body-file "$T/plan.md"        # after they say yes
+   diff "$T/before.md" "$T/plan.md"                 # only the expected lines
+   gh issue edit 67 --body-file "$T/plan.md"
    ```
 
 3. **Say what's next:** the first item in the plan's order whose issue is still open and whose
@@ -59,14 +61,15 @@ For each plan item, compare its checkbox with the issue's state:
 
 - **Ticked but open, or closed but unticked:** fix the one that's wrong.
 - **Open, but merged PRs look like they finished it:** `gh pr list --state merged --search "<N>"`.
-  Read the issue and the PRs, then close it as above, or report what's missing.
+  Read the issue and the PRs, then list it for the user and close it as above only after they
+  say yes (it wasn't in a "Ship #N?"), or report what's missing.
 - **Closed as not planned:** leave it unticked and say so.
 
 Report a table: issue, title, state, plan checkbox, what you changed.
 
 ## Rules
 
-- Close only what is really done, and only after the user has seen the list and said yes.
+- Close only what is really done, and only what "Ship #N?" listed; ask before anything else.
 - Never edit an issue's description beyond the checkbox, and never reopen, relabel or delete
   issues unless the user asks.
 - Comments link the PRs; they don't describe unfixed security problems or anything private.
