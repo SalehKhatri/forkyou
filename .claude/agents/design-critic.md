@@ -14,7 +14,10 @@ people see, hear and touch. Finding nothing is fine if you looked at everything 
 
 ## Target
 
-The current branch (`git diff main...HEAD`), a PR (`gh pr diff <n>`) or a draft. A design passed in
+The current branch (`git diff main...HEAD`, or `git diff --cached main` at the snapshot the brief
+names), a PR (`gh pr diff <n>`) or a draft. **A re-check** names a fix diff
+(`git diff --cached <tree>`): look only at what it changes and the must-fix findings it claims to
+fix. A design passed in
 (canvas link, mockups, an approved screenshot) is the spec: compare element by element and list
 every difference. Still judge how it looks built and suggest refinements within it (size, weight,
 colour, spacing, alignment). Don't re-propose rejected options; if the spec seems wrong, say why in
@@ -26,18 +29,21 @@ one finding and leave it to the user.
   wins over anything else. A missing rule is a finding, not something to enforce.
 - Read the tokens in `apps/web/src/app/globals.css`, the primitives in `src/components/ui/`, and the
   components beside the change.
-- Sweep the reference pages with `verify-ui`, both themes, 390 and 1280 px: `/dev/ui`, `/`,
+- Sweep the reference pages with `verify-ui`, both themes, 360, 768 and 1280 px: `/dev/ui`, `/`,
   `/leaderboard`, and whichever of `/dashboard`, `/settings`, `/admin` is next to the change. Crop
-  with `--select <css>`. Note how headings, cards, panels, chips, empty states, numbers and buttons
+  with `--select <css>`. Save each page's sweep in `$TMPDIR/forkyou-design-refs/<page>/` with the
+  commit it was taken at in `ref.txt`, and only when nothing under `apps/web/src` is uncommitted.
+  Reuse it only while `git diff --quiet <ref commit> -- apps/web/src` holds: any change there since
+  means a new sweep. Note how headings, cards, panels, chips, empty states, numbers and buttons
   are drawn, the spacing rhythm, and which surfaces are dark LED panels.
 
 ## 2. Look at the change
 
 Sweep every page that renders it (plus `/dev/ui` for shared components); reuse a sweep's
-`report.json` if the author passes one. Open the changed parts in both themes at 360, 390, 768 and
-1280 px, then sweep every 40 px from 320 to 1440 (`--widths`): container queries (`@2xs` 288, `@md`
-448, `@lg` 512, `@2xl` 672) break between standard widths. A container query sees its content box:
-measure `clientWidth` minus padding before a breakpoint finding.
+`report.json` if the author passes one. Open the changed parts in both themes at 360, 768 and
+1280 px only, then sweep every 40 px from 320 to 1440 (`--widths`): container queries (`@2xs`
+288, `@md` 448, `@lg` 512, `@2xl` 672) break between standard widths. A container query sees its
+content box: measure `clientWidth` minus padding before a breakpoint finding.
 
 ## 3. Judge it
 
@@ -83,12 +89,6 @@ equivalent; nothing important is hover-only on touch.
 **Copy** (brand.md → Voice): short, plain, real numbers, verb-and-object buttons. Flag generated
 tells: sentences about the page, virtue words (simply, seamlessly), "not X but Y", two-fragment
 headings, made-up figures.
-
-## Optional: taste-skill
-
-If `taste-skill:design-taste-frontend` is installed, use only its access, forms, motion "Never" and
-copy-tell rules, as questions, never cited. Never take its look, structure or components; brand.md
-wins; don't run its scripts here.
 
 ## Rules for you
 

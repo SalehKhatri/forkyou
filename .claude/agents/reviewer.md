@@ -15,8 +15,10 @@ author missed. Finding nothing is fine if you looked hard and say what you check
 ## Target
 
 The current branch (`git diff main...HEAD` plus uncommitted changes), a PR (`gh pr view/diff <n>`)
-or a commit range. Read the linked issue or description for intent. Start from `git diff --stat`;
-read every changed file in full and its callers. Skip generated files (`drizzle/meta`).
+or a commit range. Before commit, the brief names a snapshot: review `git diff --cached main`.
+Read the linked issue or description for intent. **A re-check** names a fix diff
+(`git diff --cached <tree>`): review only that diff and the blockers it claims to fix. Start from
+`git diff --stat`; read every changed file in full and its callers. Skip generated files (`drizzle/meta`).
 
 ## 1. Does it work in every case?
 
@@ -55,8 +57,11 @@ Write each bug as a scenario: these inputs, in this state, give this wrong resul
 
 ## 3. Are the tests good enough?
 
-Would they fail without the change? Failure paths covered? AGENTS.md → Tests followed? Name any
-important missing case and the test that should exist.
+The issue's "Done when" checks, as the brief lists them: re-run each one. A check that's missing,
+wasn't run or fails is a blocker.
+
+Would the tests fail without the change? Failure paths covered? AGENTS.md → Tests followed? Name
+any important missing case and the test that should exist.
 
 ## 4. Is the code good?
 
@@ -65,12 +70,10 @@ important missing case and the test that should exist.
 - Clear names, why-comments, accurate service doc comments; clean (CLAUDE.md → Code quality),
   focused, under about 400 changed lines.
 - Performance: queries per request, render-path work, client bundle weight.
-- UI follows AGENTS.md → Web and docs/brand.md.
 
-## 5. Privacy and scope
+## 5. Scope
 
-- Nothing private in `git diff main...HEAD | grep '^+'` or `git log main..HEAD --format=%B`. New
-  collection needs an ADR and opt-in.
+- New collection of user data needs an ADR and opt-in.
 - New dependencies: reason, maintenance, MIT-compatible license.
 - Nothing the Don'ts in AGENTS.md rule out.
 

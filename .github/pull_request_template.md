@@ -13,7 +13,7 @@
 - **perf-bench:** <!-- verdict, "running", or "not needed because …" -->
 - **ship-check:** <!-- result, or "not needed because …" -->
 
-<!-- Then each finding and its outcome: fixed, or why not (CLAUDE.md → Workflow step 7).
+<!-- Then each finding and its outcome: fixed, or why not (CLAUDE.md → Agents).
 Leave out private details and unfixed security problems. -->
 
 ## Checklist

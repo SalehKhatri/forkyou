@@ -1,7 +1,7 @@
 ---
 
 name: ship-check
-description: The last pass before a branch is pushed or a PR is opened. Runs the checks CI runs, finds docs the change made false, checks AGENTS.md and CLAUDE.md, confirms tests and the right reviews exist, and drafts the PR description from the template. Use when a change is done and about to be committed, pushed or opened as a PR, or when someone asks whether a branch is ready.
+description: The last pass before a branch is pushed or a PR is opened. Confirms the local checks passed, finds docs the change made false, checks AGENTS.md and CLAUDE.md, confirms tests and the right reviews exist, and drafts the PR description from the template. Use when a change is done and about to be committed, pushed or opened as a PR, or when someone asks whether a branch is ready.
 ---
 
 # ship-check
@@ -22,30 +22,15 @@ git log main..HEAD --format='%s' # Conventional Commits: type(scope): summary
 
 Every later step checks the whole change: `git diff main` (the commits and the uncommitted work
 together; add `--cached` for only what's staged), not just `main...HEAD`, which misses work that
-isn't committed yet. One concern per branch. If the diff mixes a feature with a refactor or a drive-by fix, say so and
-suggest the split.
+isn't committed yet. One concern per branch. If the diff mixes a feature with a refactor or a
+drive-by fix, say so and suggest the split.
 
-## 2. The checks CI runs
+## 2. The local checks passed
 
-```bash
-pnpm lint:ci                      # Biome, formatting included, Markdown too
-pnpm typecheck
-pnpm test                         # needs Postgres: pg_isready -h localhost -p 5432
-pnpm test:scripts
-```
-
-When the change touches `extensions/`, also package the extension and check it, as CI does:
-`pnpm --filter forkyou package && pnpm --filter forkyou check:package`. CI also builds both
-Docker images: when the change touches a Dockerfile, dependencies (`package.json`,
-`pnpm-lock.yaml`) or `packages/shared`, build the affected one from the repo root
-(`docker build -f apps/api/Dockerfile .`, `docker build -f apps/web/Dockerfile .`).
-
-Then `pnpm build`, but only if the user's dev server isn't running
-(`lsof -iTCP:3000 -sTCP:LISTEN`): `next build` and `pnpm dev` both write `apps/web/.next`. If it
-is running, say the build was left to CI. If Postgres is down, say so; never skip the tests.
-
-After `packages/shared` changed, its consumers test against its `dist`: turbo builds it first,
-but a filtered run needs `pnpm --filter @forkyou/shared build`.
+CI runs everything again, builds included, so don't build here. Confirm that `pnpm lint:ci`,
+`pnpm typecheck`, `pnpm test` (CLAUDE.md → Workflow step 6) and, when `scripts/` changed,
+`pnpm test:scripts` passed on the current state of the branch. If anything changed since they last
+ran, run them again. If Postgres is down, say so; never skip the tests.
 
 ## 3. Tests cover the change
 
@@ -88,12 +73,11 @@ this change. Most changes won't need it; say which way you decided.
 
 ## 6. Reviews
 
-- **`reviewer` agent:** needed for anything beyond a small fix (CLAUDE.md → Workflow step 7).
-- **`design-critic` agent:** needed for any change under `apps/web` that changes what people see.
-- **`perf-bench` agent:** needed when the change touches a query, ingestion, presence, stats or
-  the leaderboard.
-
-If one is needed and hasn't run on the current state of the branch, run it now. Show the user its
+The table in CLAUDE.md → Agents says which agents the changed paths need. Check each one reviewed
+the current snapshot (`git diff --cached <tree>` shows nothing it hasn't seen, beyond fixes for
+should-fix and nits) and that every blocker was fixed and re-checked. If one is missing, start it
+now with the brief there. `perf-bench` may still be running: the PR opens with it marked
+"running", and its rows are pushed before merging. Show the user its
 verdict, each finding with what was done about it, and the report file's path.
 
 ## 7. Nothing private

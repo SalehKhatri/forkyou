@@ -101,7 +101,7 @@ mcp add --scope user playwright -- npx @playwright/mcp@latest`, then a new Claud
 
 ## Agent logins
 
-Agents use their own made-up accounts (CLAUDE.md → Local environment notes). `db:seed` creates them
+Agents use their own made-up accounts (CLAUDE.md → Agents). `db:seed` creates them
 alongside the demo users, deleting nothing of yours, and writes their logins to
 `.agent-main-session` and `.agent-critic-session`: gitignored, readable only by you, never printed.
 `pnpm --filter @forkyou/api db:reset-agent agent-critic` deletes that account and everything it

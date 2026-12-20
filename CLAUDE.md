@@ -46,26 +46,15 @@ Everything committed (code, tests, docs, messages, history) is public and perman
    - **UI changes:** build what the agreed design shows, element by element, and flag every
      deviation in your summary. `docs/brand.md` → Pages holds the taste rules (specific, not
      generic; show, don't explain). Look at the result with the `verify-ui` skill.
-   - **Queries, ingestion, presence, stats or the leaderboard:** measure with the `perf-bench`
-     agent; it drafts the rows to change in `docs/performance.md` → Current numbers.
-7. **Review.** Beyond a small fix, start the reviews together, each with its full brief, and never
-   change their scope mid-run:
-   - `reviewer` reads the diff and runs the affected tests. No browser, no build.
-   - `design-critic`, for any change people see, is the only agent that drives the browser.
-   - `perf-bench`, when step 6 calls for it, starts first, as it's the slowest. Open the PR with it
-     marked "running" and push its `docs/performance.md` update before merging.
-   - **Make no edits in the checkout while reviews run:** they read it.
-   - Then the `ship-check` skill, which owns the docs check.
-
-   Agents write their full report to a scratchpad file and return the verdict, one line per
-   finding and the file's path. The PR's **Review** section has a line for each of `reviewer`,
-   `design-critic`, `perf-bench` and `ship-check` (its verdict, or "not needed because …"), then
-   each finding and its outcome. It's public: no private details, security problems only once
-   fixed. Every agent brief asks for terse output.
+7. **Review** with the agents the changed paths call for, then the `ship-check` skill (Agents,
+   below).
 8. **One checkpoint: "Ship #N?"** Tell the user in at most 5 bullets what changed, how it was
-   checked and what the reviews found, with the PR link, and ask once. A yes covers the commit,
-   push, PR and a squash merge after CI is green.
-9. **After merging,** run the `track` skill (closes issues, ticks the launch plan #67, says what's
+   checked, what the reviews found (and any call you made between agents that disagreed), the
+   issues it will close, with the PR link, and ask once. A yes covers the commit, push, PR, a
+   squash merge after CI is green (once `perf-bench`'s `docs/performance.md` rows are pushed, if
+   it's still running), closing the listed issues and ticking them on the launch plan #67. If
+   `perf-bench` says **Slower, needs work**, stop and ask instead.
+9. **After merging,** run the `track` skill (closes the listed issues, ticks #67, says what's
    next).
 10. **Report honestly.** Say what you ran and what happened, including failures, skips and what
     couldn't run (e.g. Postgres down). Never claim tests pass without running them.
@@ -75,6 +64,59 @@ user approved. Never in the middle of an issue.
 
 Ask the user before: a non-additive contract change, a new dependency, env var or secret, CI/CD
 changes, deleting data or migrations, or reversing an ADR.
+
+## Agents
+
+Which reviews a change gets is decided by the paths it touches, not by judgement:
+
+| Agent                | Runs when the change touches           | Owns while it runs              | Blocks                |
+| -------------------- | -------------------------------------- | ------------------------------- | --------------------- |
+| `perf-bench`         | A busy query (below)                   | Docker (its own stack)          | The merge, not the PR |
+| `reviewer`           | Anything but `docs/` and `README.md`   | The test database               | Shipping              |
+| `design-critic`      | `apps/web/src/`, except `*.test.ts(x)` | The browser, :3000, its account | Shipping              |
+| `ship-check` (skill) | Always, last                           | Nothing                         | Shipping              |
+
+A busy query: `apps/api/src/services/` `ingest`, `rollups`, `stats`, `leaderboard`, `rank-badges`,
+`presence` or `profile`, or an index in `schema.ts`. `reviewer` covers `CLAUDE.md`, `AGENTS.md` and
+`.claude/` too.
+
+**Order.** `perf-bench` starts first, as it's the slowest; open the PR with it marked "running" and
+push its `docs/performance.md` rows before merging. Then `reviewer` and `design-critic` start
+together. While they run, the main session makes no edits, runs no tests and doesn't drive the
+browser: they read the checkout, the test database and :3000. Never change an agent's scope
+mid-run.
+
+**Snapshot.** Reviews run before anything is committed, so `HEAD` doesn't name the change. Stage
+the change's files and record the tree instead: `git add <files> && git write-tree`. The agent
+reviews `git diff --cached main` at that tree; after fixes, `git add` them and
+`git diff --cached <tree>` shows only the fix.
+
+**Brief.** Each agent gets the whole brief, as it knows nothing else:
+
+```text
+Target: branch <name>, snapshot <tree> (or "re-check: git diff --cached <tree>, blockers <list>").
+Issue: #N. Its "Done when" checks: <each check and how it was run>.
+Design: <spec link or screenshot paths> (UI only).
+Report: <scratchpad>/<agent>-<branch>.md. Terse: verdict, one line per finding, the path.
+Out of scope: <what the table gives other agents, e.g. "no browser" for reviewer>.
+```
+
+**After findings.** A blocker (`design-critic`'s "must fix") is fixed, then re-checked only by
+the agent that found it, on the fix's diff only. Should-fix and nits are fixed or noted, with no
+re-run. At most two re-checks per agent; if a blocker is still open after the second, ask the
+user. If agents disagree, the main session picks, says why in the PR, and flags it in
+"Ship #N?".
+
+**Reports.** Agents write their full report to a scratchpad file and return the verdict, one line
+per finding and the file's path. The PR's **Review** section has a line for each of `reviewer`,
+`design-critic`, `perf-bench` and `ship-check` (its verdict, or "not needed because …"), then each
+finding and its outcome. It's public: no private details, security problems only once fixed.
+
+**Accounts.** Each agent writes to the dev database only as its own account: `agent-main` (the main
+session) and `agent-critic` (the `design-critic`), logins in `.agent-main-session` and
+`.agent-critic-session` (gitignored). Never as the user or the demo users. `db:seed` creates them;
+`pnpm --filter @forkyou/api db:reset-agent <name>` starts one over (docs/development.md → Agent
+logins).
 
 ## Documentation
 
@@ -162,11 +204,5 @@ Docs change in the same change as the code:
   so before switching to it.
 - **Never run `next build` there** while `pnpm dev` runs: both write `apps/web/.next`. CI builds
   every PR.
-- **Agents work there too.** The `reviewer` reads the diff and runs tests, which use
-  `forkyou_v2_test`, never the dev database (one test run at a time: they empty its tables). The
-  `design-critic` looks at the running app on :3000.
-- **Each agent has its own dev account** and writes only as it: `agent-main` (the main session) and
-  `agent-critic` (the `design-critic`), logins in `.agent-main-session` and `.agent-critic-session`
-  (gitignored). Never act as the user or the demo users. `db:seed` creates them;
-  `pnpm --filter @forkyou/api db:reset-agent <name>` starts one over (docs/development.md → Agent
-  logins).
+- **Agents work there too** (Agents, above). Tests use `forkyou_v2_test`, never the dev database,
+  one run at a time: they empty its tables.
