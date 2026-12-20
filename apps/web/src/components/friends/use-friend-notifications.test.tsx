@@ -3,12 +3,15 @@ import type { FriendNotifications } from "@forkyou/shared";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { announceFriendsChanged, type FriendEventHandlers } from "@/lib/friend-events";
+import { markHydrated, resetPageReady } from "@/lib/page-ready";
 import { useFriendNotifications } from "./use-friend-notifications";
 
 const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api.client", () => ({ api }));
-const refresh = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+// One router for every render, as Next's is: a new one each time would re-run the hook's effect.
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
+const refresh = router.refresh;
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 const stream = vi.hoisted(() => ({ handlers: null as FriendEventHandlers | null, stop: vi.fn() }));
 vi.mock("@/lib/friend-events", async (actual) => ({
   ...(await actual<typeof import("@/lib/friend-events")>()),
@@ -47,6 +50,39 @@ const event = (
 const ada = { username: "ada", avatarUrl: "https://avatars.githubusercontent.com/u/1" };
 
 describe("useFriendNotifications", () => {
+  it("holds the page's ready marker until the first catch-up is in", async () => {
+    resetPageReady();
+    serve({ incoming: 1, accepted: [] });
+    renderHook(() => useFriendNotifications());
+    markHydrated();
+    expect(document.documentElement.dataset.ready).toBeUndefined();
+
+    await ready();
+
+    expect(document.documentElement.dataset.ready).toBe("true");
+  });
+
+  it("lets go of the marker when the catch-up fails", async () => {
+    resetPageReady();
+    api.mockRejectedValue(new Error("offline"));
+    renderHook(() => useFriendNotifications());
+    markHydrated();
+
+    await ready();
+
+    expect(document.documentElement.dataset.ready).toBe("true");
+  });
+
+  it("lets go of the marker when it unmounts before the stream is ready", () => {
+    resetPageReady();
+    const { unmount } = renderHook(() => useFriendNotifications());
+    markHydrated();
+
+    unmount();
+
+    expect(document.documentElement.dataset.ready).toBe("true");
+  });
+
   it("catches up when the stream is ready: the count, and a toast for acceptances", async () => {
     serve({ incoming: 2, accepted: [ada, { username: "linus", avatarUrl: null }] });
     const { result } = renderHook(() => useFriendNotifications());

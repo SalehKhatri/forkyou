@@ -1,7 +1,7 @@
 ---
 
 name: verify-ui
-description: Look at a web change in a real browser before calling it done. Sweeps the affected pages of the running dev server in both themes at phone, tablet and desktop widths (console errors, failed requests, sideways scrolling, spilling or wrapped text, broken images, unnamed controls, screenshots), then drives the changed interactions by hand. Use after any change under apps/web, when reviewing one, or when someone asks to check, test or screenshot the UI.
+description: Look at a web change in a real browser before calling it done. Sweeps the affected pages of the running dev server in both themes at phone, tablet and desktop widths (console errors, failed requests, sideways scrolling, spilling or wrapped text, broken images, unnamed controls, contrast, tap targets, heading order, reduced motion, sizes across states, screenshots), then drives the changed interactions by hand. Use after any change under apps/web, when reviewing one, or when someone asks to check, test or screenshot the UI.
 ---
 
 # verify-ui
@@ -56,15 +56,31 @@ Two options for looking closely:
 - `--css <file>` injects a stylesheet after each page loads, so you can try a fix live. The
   screenshots end in `-css.png`, and every check runs on the changed page, so the run tells you
   whether the fix cuts anything off.
+- `--every <px>` sweeps every `<px>` from 320 to 1440 instead of `--widths`, takes no screenshots
+  and prints only problems: once for those found at every width, then each width's own. For
+  layouts that break between the standard widths.
+- `--same-size '<box>|<box>' --states '<click>|<click>'` clicks each state in turn (a real mouse
+  press, so Radix tabs switch) and fails if a box's width or height differs from the page as it
+  loaded: a card that grows when the range changes.
+
+The sweep waits for `data-ready` on `<html>` (`apps/web/src/lib/page-ready.ts`), set once React
+has hydrated and live parts have their first data, so clicks work and counts are in. Without it
+after 10 s it waits for the network instead and says so in a `(look)` line.
 
 Read the output:
 
 - `✗` lines are problems: console errors and failed requests, a trackpad swipe scrolling the page
   sideways, text spilling past its box, broken images, images without `alt`, buttons or links
-  without a name, fields without a label, duplicate ids. `·` lines have only `(look)` items.
+  without a name, fields without a label, duplicate ids, text on a solid background below 4.5:1
+  (3:1 if large; `aria-hidden` decoration is exempt), controls whose tap area (an absolutely placed
+  `::before`/`::after` counts) is under 44 × 44 px on phones (links inside a sentence are exempt),
+  no or two `h1`s or a skipped heading level, anything animating over 10 ms under
+  `--reduced-motion reduce`, and `--same-size` boxes that changed. `·` lines have only `(look)`
+  items. The rules are in `checks.mjs`, tested by `pnpm test:scripts`.
 - `(look)` lines need your judgement: something reaching past the window's edge (cut off there,
   even when the page can't scroll), text cut off with an ellipsis, a short label broken onto two
-  lines ("27h" over "42m"). Open the screenshot and decide whether it's intended.
+  lines ("27h" over "42m"), text on a gradient, image or see-through layer whose contrast the
+  script can't know. Open the screenshot and decide whether it's intended.
 - Ending up at `/login` means the session didn't work.
 
 Then **open the screenshots** of the changed parts with Read, in both themes and at the narrowest

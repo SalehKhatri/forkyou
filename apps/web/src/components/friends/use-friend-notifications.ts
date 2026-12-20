@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api.client";
 import { acceptedLine, onFriendsChanged, watchFriendEvents } from "@/lib/friend-events";
+import { holdPageReady } from "@/lib/page-ready";
 
 /** One toast to show: what happened, and whose avatar goes with it. */
 export type FriendToast = {
@@ -30,6 +31,8 @@ export function useFriendNotifications() {
   useEffect(() => {
     let alive = true;
     let queue = Promise.resolve();
+    // The header's counts aren't in until the first catch-up: the page isn't ready before then.
+    const ready = holdPageReady();
     async function catchUp() {
       const n = await api<FriendNotifications>("/v1/friends/notifications").catch(() => null);
       if (!alive || !n) return;
@@ -46,7 +49,7 @@ export function useFriendNotifications() {
       }).catch(() => {});
     }
     const catchUpInTurn = () => {
-      queue = queue.then(catchUp);
+      queue = queue.then(catchUp).finally(ready);
     };
     const stopWatching = watchFriendEvents({
       onReady: catchUpInTurn,
@@ -69,6 +72,7 @@ export function useFriendNotifications() {
     const stopHearing = onFriendsChanged(catchUpInTurn);
     return () => {
       alive = false;
+      ready();
       stopWatching();
       stopHearing();
     };
