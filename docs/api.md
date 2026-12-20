@@ -1,5 +1,8 @@
 # API reference
 
+The limits, endpoint index and request shapes are generated from the code by
+`apps/api/scripts/gen-api-docs.ts` (`pnpm docs:gen`); the rest is hand-written.
+
 Base URL: `https://forkyou.dev/api` in production (through the web proxy), or the API host
 directly (`http://localhost:4000` locally). Paths below are relative to the base.
 
@@ -44,100 +47,169 @@ Every non-2xx response has this shape:
 }
 ```
 
-| Status | `code`                  | Meaning                                                  |
-| ------ | ----------------------- | -------------------------------------------------------- |
-| 400    | `invalid_request`       | Body or query failed validation. `message` says where.   |
-| 400    | `confirmation_mismatch` | `DELETE /v1/me`: the typed username didn't match         |
-| 400    | `cannot_friend_self`    | A friend request to yourself, or with your own link      |
-| 400    | `cannot_block_self`     | Blocking yourself                                        |
-| 400    | `locked`                | `PATCH /v1/me/row`: a choice you haven't unlocked        |
-| 400    | `moment_badges_hidden`  | `PATCH /v1/me/row`: a moment badge choice while hidden   |
-| 401    | `unauthorized`          | Missing, unknown or revoked credentials                  |
-| 403    | `forbidden`             | Staff endpoint, and your role doesn't allow it           |
-| 403    | `outranked`             | Staff action on yourself or on equal or higher staff     |
-| 404    | `not_found`             | Unknown route or resource (including another user's key) |
-| 409    | `already_friends`       | A friend request to someone who's already your friend    |
-| 409    | `blocked`               | A friend request to someone you've blocked               |
-| 410    | `extension_outdated`    | A ForkYou 1.x endpoint. The client must update.          |
-| 413    | `payload_too_large`     | Body too large (sessions: 512 KB)                        |
-| 429    | `friend_request_limit`  | Today's friend requests are used up (see Limits)         |
-| 429    | `too_many_streams`      | Too many live-event streams open for you (see Limits)    |
-| 503    | `oauth_unconfigured`    | GitHub login isn't configured on this server             |
-| 500    | `internal`              | Bug. Logged with a request id.                           |
+| Status | `code`                  | Meaning                                                                        |
+| ------ | ----------------------- | ------------------------------------------------------------------------------ |
+| 400    | `invalid_request`       | Body or query failed validation. `message` says where.                         |
+| 400    | `http_error`            | Hono rejected the request before validation, e.g. a body that isn't valid JSON |
+| 400    | `confirmation_mismatch` | `DELETE /v1/me`: the typed username didn't match                               |
+| 400    | `cannot_friend_self`    | A friend request to yourself, or with your own link                            |
+| 400    | `cannot_block_self`     | Blocking yourself                                                              |
+| 400    | `locked`                | `PATCH /v1/me/row`: a choice you haven't unlocked                              |
+| 400    | `moment_badges_hidden`  | `PATCH /v1/me/row`: a moment badge choice while hidden                         |
+| 401    | `unauthorized`          | Missing, unknown or revoked credentials                                        |
+| 403    | `forbidden`             | Staff endpoint, and your role doesn't allow it                                 |
+| 403    | `outranked`             | Staff action on yourself or on equal or higher staff                           |
+| 404    | `not_found`             | Unknown route or resource (including another user's key)                       |
+| 409    | `already_friends`       | A friend request to someone who's already your friend                          |
+| 409    | `blocked`               | A friend request to someone you've blocked                                     |
+| 410    | `extension_outdated`    | A ForkYou 1.x endpoint. The client must update.                                |
+| 413    | `payload_too_large`     | Body too large (sessions: 512 KB)                                              |
+| 429    | `friend_request_limit`  | Today's friend requests are used up (see Limits)                               |
+| 429    | `too_many_streams`      | Too many live-event streams open for you (see Limits)                          |
+| 503    | `oauth_unconfigured`    | GitHub login isn't configured on this server                                   |
+| 500    | `internal`              | Bug. Logged with a request id.                                                 |
 
 ## Limits
 
-| Limit                           | Value                                                       |
-| ------------------------------- | ----------------------------------------------------------- |
-| Sessions per batch              | 500                                                         |
-| Session length                  | 1 s – 15 min (extensions split longer stretches)            |
-| Session age                     | ≤ 7 days old (older offline-queue entries are rejected)     |
-| Clock skew tolerated            | 60 s                                                        |
-| Lines added/removed per session | ≤ 100,000                                                   |
-| Language / project name         | ≤ 64 / ≤ 128 characters                                     |
-| API key name                    | ≤ 64 characters                                             |
-| Staff hide reason, review note  | ≤ 500 characters                                            |
-| Presence heartbeat              | every 60 s; online window 150 s                             |
-| Friend requests sent            | 20 per UTC day (`FRIEND_REQUESTS_PER_DAY`)                  |
-| Live-event streams              | 5 open per person per server (`MAX_EVENT_STREAMS_PER_USER`) |
+Every constant in `packages/shared/src/constants.ts`. Changing one is a contract change
+([Versioning](#versioning)). Length and range limits on single fields are
+in [Request shapes](#request-shapes).
+
+<!-- generated:api-limits start: run `pnpm docs:gen`, don't edit by hand -->
+
+| Constant                       | Value                                | Meaning                                                                                                                                                                                                                  |
+| ------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LIMITS.maxSessionsPerBatch`   | 500                                  | Max sessions per POST /v1/sessions request.                                                                                                                                                                              |
+| `LIMITS.maxSessionSeconds`     | 900                                  | Max length of a single session. Extensions split longer stretches of work.                                                                                                                                               |
+| `LIMITS.maxSessionAgeDays`     | 7                                    | Sessions older than this are rejected (stale offline queues).                                                                                                                                                            |
+| `LIMITS.clockSkewSeconds`      | 60                                   | Tolerated clock skew between client and server.                                                                                                                                                                          |
+| `LIMITS.maxLinesPerSession`    | 100000                               | Max lines added/removed recorded for one session.                                                                                                                                                                        |
+| `FRIEND_REQUESTS_PER_DAY`      | 20                                   | Friend requests one person can send per UTC day (ADR 0017). There's no cap on friends or on pending requests; this only stops someone flooding strangers.                                                                |
+| `MAX_EVENT_STREAMS_PER_USER`   | 5                                    | Live-event streams (`GET /v1/me/events`) one person may hold open on one API server: a few tabs and devices, not thousands of idle connections from one account (ADR 0017).                                              |
+| `FRIEND_NOTIFICATIONS_PAGE`    | 500                                  | Acceptances one catch-up (`GET /v1/friends/notifications`) lists, and one "seen" call takes. The same number both ways, so whatever one page shows can be marked seen in one call; mark them and ask again for the rest. |
+| `PRESENCE.heartbeatSeconds`    | 60                                   | Clients send a heartbeat this often while the user is active.                                                                                                                                                            |
+| `PRESENCE.onlineWindowSeconds` | 150                                  | A user is online if their last heartbeat is newer than this.                                                                                                                                                             |
+| `EDITORS`                      | ["vscode","jetbrains","vim","other"] |                                                                                                                                                                                                                          |
+| `STATS_RANGES`                 | ["7d","30d","365d"]                  |                                                                                                                                                                                                                          |
+| `LEADERBOARD_RANGES`           | ["day","week","month"]               |                                                                                                                                                                                                                          |
+| `LEADERBOARD_SIZE`             | 100                                  |                                                                                                                                                                                                                          |
+| `RANK_CHANGE_HOURS.day`        | 1                                    | How far back each board looks for rank movement (ADR 0016): the 24-hour board compares with an hour ago, the 7- and 30-day boards with yesterday. The API ranks that moment; the web labels it.                          |
+| `RANK_CHANGE_HOURS.week`       | 24                                   | How far back each board looks for rank movement (ADR 0016): the 24-hour board compares with an hour ago, the 7- and 30-day boards with yesterday. The API ranks that moment; the web labels it.                          |
+| `RANK_CHANGE_HOURS.month`      | 24                                   | How far back each board looks for rank movement (ADR 0016): the 24-hour board compares with an hour ago, the 7- and 30-day boards with yesterday. The API ranks that moment; the web labels it.                          |
+| `STAFF_ROLES`                  | ["moderator","admin","super_admin"]  | Staff roles, least trusted first (ADR 0009). Admins and moderators are appointed; super admins come from the server's configuration and can't be appointed.                                                              |
+| `APPOINTABLE_STAFF_ROLES`      | ["moderator","admin"]                |                                                                                                                                                                                                                          |
+
+<!-- generated:api-limits end -->
+
+## Endpoint index
+
+Every route the API serves, read from `apps/api/src/routes/`. The sections below explain each one.
+
+<!-- generated:api-endpoints start: run `pnpm docs:gen`, don't edit by hand -->
+
+| Method | Path                                           | Auth                 | Validates                                                               |
+| ------ | ---------------------------------------------- | -------------------- | ----------------------------------------------------------------------- |
+| GET    | `/health`                                      | public               | —                                                                       |
+| GET    | `/auth/github`                                 | public               | —                                                                       |
+| GET    | `/auth/github/callback`                        | public               | —                                                                       |
+| POST   | `/auth/logout`                                 | public               | —                                                                       |
+| GET    | `/v1/staff/members`                            | staff: `viewStaff`   | —                                                                       |
+| PUT    | `/v1/staff/members/:username`                  | staff: `manageStaff` | json: [`staffAppointSchema`](#staffappointschema)                       |
+| DELETE | `/v1/staff/members/:username`                  | staff: `manageStaff` | —                                                                       |
+| GET    | `/v1/staff/leaderboard-hidden`                 | staff: `review`      | —                                                                       |
+| PUT    | `/v1/staff/users/:username/leaderboard-hidden` | staff: `moderate`    | json: [`leaderboardHideSchema`](#leaderboardhideschema)                 |
+| DELETE | `/v1/staff/users/:username/leaderboard-hidden` | staff: `moderate`    | —                                                                       |
+| GET    | `/v1/staff/overview`                           | staff: `review`      | —                                                                       |
+| GET    | `/v1/staff/review-queue`                       | staff: `review`      | —                                                                       |
+| POST   | `/v1/staff/users/:username/review-dismiss`     | staff: `moderate`    | json: [`reviewDismissSchema`](#reviewdismissschema)                     |
+| GET    | `/v1/staff/users`                              | staff: `review`      | query: [`staffUserSearchSchema`](#staffusersearchschema)                |
+| GET    | `/v1/staff/users/:username`                    | staff: `review`      | query: [`staffUserQuerySchema`](#staffuserqueryschema)                  |
+| POST   | `/v1/staff/users/:username/revoke-keys`        | staff: `revokeKeys`  | —                                                                       |
+| GET    | `/v1/staff/audit`                              | staff: `readAudit`   | query: [`auditQuerySchema`](#auditqueryschema)                          |
+| POST   | `/v1/sessions`                                 | API key              | json: [`sessionBatchSchema`](#sessionbatchschema)                       |
+| POST   | `/v1/presence`                                 | API key              | json: [`presenceInputSchema`](#presenceinputschema)                     |
+| GET    | `/v1/presence/online`                          | public               | —                                                                       |
+| GET    | `/v1/me`                                       | API key or cookie    | —                                                                       |
+| DELETE | `/v1/me`                                       | cookie               | json: [`accountDeleteSchema`](#accountdeleteschema)                     |
+| GET    | `/v1/me/export`                                | cookie               | —                                                                       |
+| PATCH  | `/v1/me/settings`                              | cookie               | json: [`settingsUpdateSchema`](#settingsupdateschema)                   |
+| PATCH  | `/v1/me/row`                                   | cookie               | json: [`rowUpdateSchema`](#rowupdateschema)                             |
+| GET    | `/v1/me/today`                                 | API key or cookie    | query: [`todayQuerySchema`](#todayqueryschema)                          |
+| GET    | `/v1/me/stats`                                 | API key or cookie    | query: [`statsQuerySchema`](#statsqueryschema)                          |
+| GET    | `/v1/me/badges`                                | API key or cookie    | —                                                                       |
+| POST   | `/v1/me/badges/seen`                           | cookie               | json: [`badgesSeenSchema`](#badgesseenschema)                           |
+| GET    | `/v1/keys`                                     | cookie               | —                                                                       |
+| POST   | `/v1/keys`                                     | cookie               | json: [`apiKeyCreateSchema`](#apikeycreateschema)                       |
+| DELETE | `/v1/keys/:id`                                 | cookie               | param                                                                   |
+| GET    | `/v1/friends`                                  | cookie               | —                                                                       |
+| GET    | `/v1/friends/status/:username`                 | cookie               | —                                                                       |
+| GET    | `/v1/friends/notifications`                    | cookie               | —                                                                       |
+| POST   | `/v1/friends/notifications/seen`               | cookie               | json: [`friendNotificationsSeenSchema`](#friendnotificationsseenschema) |
+| POST   | `/v1/friends/requests`                         | cookie               | json: [`friendRequestSchema`](#friendrequestschema)                     |
+| POST   | `/v1/friends/requests/:username/accept`        | cookie               | —                                                                       |
+| DELETE | `/v1/friends/requests/:username`               | cookie               | —                                                                       |
+| POST   | `/v1/me/friend-link`                           | cookie               | —                                                                       |
+| DELETE | `/v1/me/friend-link`                           | cookie               | —                                                                       |
+| POST   | `/v1/friends/links/resolve`                    | cookie               | json: [`friendLinkResolveSchema`](#friendlinkresolveschema)             |
+| POST   | `/v1/friends/blocks`                           | cookie               | json: [`friendBlockSchema`](#friendblockschema)                         |
+| DELETE | `/v1/friends/blocks/:username`                 | cookie               | —                                                                       |
+| DELETE | `/v1/friends/:username`                        | cookie               | —                                                                       |
+| GET    | `/v1/me/events`                                | cookie               | —                                                                       |
+| GET    | `/v1/leaderboard`                              | public               | query: [`leaderboardQuerySchema`](#leaderboardqueryschema)              |
+| GET    | `/v1/leaderboard/friends`                      | cookie               | query: [`leaderboardQuerySchema`](#leaderboardqueryschema)              |
+| GET    | `/v1/users/:username`                          | public               | param                                                                   |
+| GET    | `/v1/users/:username/private`                  | public               | param                                                                   |
+| GET    | `/activities/sync`                             | public               | —                                                                       |
+| POST   | `/activities/sync`                             | public               | —                                                                       |
+| PUT    | `/activities/sync`                             | public               | —                                                                       |
+| GET    | `/verify-key`                                  | public               | —                                                                       |
+| POST   | `/verify-key`                                  | public               | —                                                                       |
+| PUT    | `/verify-key`                                  | public               | —                                                                       |
+| GET    | `/user/status`                                 | public               | —                                                                       |
+| POST   | `/user/status`                                 | public               | —                                                                       |
+| PUT    | `/user/status`                                 | public               | —                                                                       |
+| GET    | `/ping`                                        | public               | —                                                                       |
+| POST   | `/ping`                                        | public               | —                                                                       |
+| PUT    | `/ping`                                        | public               | —                                                                       |
+
+<!-- generated:api-endpoints end -->
 
 ## Endpoints
 
+Each endpoint's auth and request fields are in the [Endpoint index](#endpoint-index) and
+[Request shapes](#request-shapes); its caching is in [Caching](#caching). Usernames in paths match
+in any case, as on GitHub (`/v1/staff/users/Rook` finds `rook`); responses use the stored spelling.
+
 ### `POST /v1/sessions` (API key)
 
-Upload closed coding sessions.
-
-```json
-{
-  "sessions": [
-    {
-      "id": "0b3f9b9e-6f43-4d6c-9a52-2f1d6f0c8a11",
-      "startedAt": "2026-11-16T10:00:00.000Z",
-      "durationSeconds": 420,
-      "language": "typescript",
-      "project": "forkyou",
-      "editor": "vscode",
-      "linesAdded": 12,
-      "linesRemoved": 3
-    }
-  ]
-}
-```
-
-`project`, `linesAdded` and `linesRemoved` are optional. `editor` is one of `vscode`, `jetbrains`,
-`vim`, `other`.
-
-Response `200`:
+Uploads closed coding sessions. Body: [`sessionBatchSchema`](#sessionbatchschema). Response `200`:
 
 ```json
 { "accepted": 1, "duplicates": 0, "rejected": [{ "id": "…", "reason": "overlaps_existing" }] }
 ```
 
+`accepted` and `duplicates` are counts. One bad session never rejects the batch; only schema errors
+do (`400`). **On `200`, clients drop every session they sent**, and retry only on network errors or
+5xx. Once stored, the sessions earn any badges due ([ADR 0026](adr/0026-badges-rows-and-time-zone.md));
+that never changes the response or fails the upload.
+
 | Rejection reason    | Meaning                                                          | Client action                |
 | ------------------- | ---------------------------------------------------------------- | ---------------------------- |
-| `future_start`      | Session ends after server time + skew                            | Drop; check the device clock |
-| `too_old`           | Started more than 7 days ago                                     | Drop                         |
+| `future_start`      | Session ends after server time + `LIMITS.clockSkewSeconds`       | Drop; check the device clock |
+| `too_old`           | Started more than `LIMITS.maxSessionAgeDays` ago                 | Drop                         |
 | `overlaps_in_batch` | Overlaps an earlier session in the same batch                    | Drop                         |
 | `overlaps_existing` | Overlaps a session already stored (e.g. another editor was open) | Drop                         |
 
-Once the sessions are stored, the API awards any badges they earned ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)).
-That never changes the response or fails the upload.
-
-The whole batch is never rejected for one bad session (apart from schema errors, which are `400`).
-`accepted` and `duplicates` are counts. **On `200`, clients drop every session they sent** and
-retry only on network errors or 5xx.
-
 ### `POST /v1/presence` (API key)
 
-```json
-{ "online": true, "language": "rust", "editor": "vscode" }
-```
-
-`204`. Send `online: true` every 60 s while the user is active and `online: false` on idle, sign-out
-or exit. On blur, stop the heartbeat instead: `online: false` would hide the user whenever they
-switch to the board.
+Body: [`presenceInputSchema`](#presenceinputschema) → `204`. Send `online: true` every
+`PRESENCE.heartbeatSeconds` while the user is active, and `online: false` on idle, sign-out or
+exit. On blur, stop the heartbeat instead: `online: false` would hide the user whenever they switch
+to the board.
 
 ### `GET /v1/presence/online` (public)
+
+Up to 100 users, most recent first, each shown as their privacy settings allow.
 
 ```json
 {
@@ -146,12 +218,10 @@ switch to the board.
 }
 ```
 
-Up to 100 users, most recent first. Respects each user's privacy settings. Cached 15 s.
-
 ### `GET /v1/leaderboard?range=day|week|month` (public)
 
-Rolling 24 h / 7 d / 30 d windows. Top 100, ties broken by username. Cached 30 s. Accounts hidden
-by staff (ADR 0024) are left out.
+Rolling 24 h / 7 d / 30 d windows. Top `LEADERBOARD_SIZE`, ties broken by username. Accounts hidden
+by staff ([ADR 0024](adr/0024-moderation-and-staff.md)) are left out.
 
 ```json
 {
@@ -174,38 +244,17 @@ by staff (ADR 0024) are left out.
 }
 ```
 
-`style`, `title` and `badges` are the row the user chose ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): an id
-from `ROW_STYLES`, one from `TITLES` or `null`, and up to three pinned badges at the user's best tier.
-They never change the ranking. Anything that comes from a moment badge is left out while the user
-doesn't show those, so their row falls back to `plain`, no title and their other pins. These fields
-were added after 2.0; treat missing values as `plain`, `null` and `[]`.
-
-`previousRank` is where the person ranked on the same board at its comparison point
-([ADR 0023](adr/0023-data-and-speed.md)): an hour ago for `day`, 24 hours ago for `week` and `month`
-(`RANK_CHANGE_HOURS`). It's recomputed from the stored sessions, with the same rules, among everyone
-visible, so it can be above 100 for someone who climbed onto the board. Keep its three meanings
-apart:
-
-| Value    | Meaning                                      | Show        |
-| -------- | -------------------------------------------- | ----------- |
-| a number | their rank at the comparison point           | the change  |
-| `null`   | no time in that window, so new to the board  | "new"       |
-| missing  | a server that predates the field, so unknown | no movement |
-
-A late upload (editors may send sessions up to 7 days late) can change a `previousRank` after the
-fact, since it reflects the sessions as stored now.
-
-`hasProfile` says the person's row can link to `/u/<username>`
-([ADR 0025](adr/0025-profiles-and-friends.md)). It's `true` for every row on the public board: the link
-leads to a public profile or a switched-off profile's private page. Treat a missing value as
-`false`: no link.
+| Field                      | Meaning                                                                                                                                                                                                                                                                                                                                                         | Missing (older server) |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `style`, `title`, `badges` | The row the user chose ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): an id from `ROW_STYLES`, one from `TITLES` or `null`, and up to three pinned badges at their best tier. Never changes the ranking. Anything from a moment badge is left out while the user doesn't show those, so the row falls back to `plain`, no title and their other pins.     | `plain`, `null`, `[]`  |
+| `previousRank`             | Rank on the same board at its comparison point, `RANK_CHANGE_HOURS` ago ([ADR 0023](adr/0023-data-and-speed.md)). Recomputed from the stored sessions, by the same rules, among everyone visible, so it can be above 100 for someone who climbed onto the board, and a late upload can change it after the fact. `null`: no time in that window, so show "new". | unknown: no movement   |
+| `hasProfile`               | The row can link to `/u/<username>` ([ADR 0025](adr/0025-profiles-and-friends.md)). Always `true` on the public board: the link leads to a public profile or a switched-off profile's private page.                                                                                                                                                             | `false`: no link       |
 
 ### `GET /v1/users/:username` (public)
 
-Someone's public profile ([ADR 0025](adr/0025-profiles-and-friends.md)): only what's already public on
-the board, plus their current streak. The name matches in any case. Cached 30 s
-(`Cache-Control: public, max-age=30`), and `X-Robots-Tag: noindex`. With a friend's session cookie,
-a switched-off profile answers `200` with the same shape and `Cache-Control: private, no-store`.
+Someone's public profile ([ADR 0025](adr/0025-profiles-and-friends.md)): only what the board already
+shows, plus their current streak. Sent with `X-Robots-Tag: noindex`. With a friend's session
+cookie, a switched-off profile answers `200` with the same shape.
 
 ```json
 {
@@ -227,38 +276,31 @@ a switched-off profile answers `200` with the same shape and `Cache-Control: pri
 }
 ```
 
-- `boards`: each board they're in the top 100 of, exactly as `GET /v1/leaderboard` has them,
-  `previousRank` included.
-- `week`: the last 7 days, the same window as the week's board, whether they're on it or not.
-- `codingNow`: `null` unless they're online and show their presence; `language` is `null` while
-  they hide it.
-- `streak`: consecutive days with any coding, counted in their own saved time zone (UTC until one is
-  known), so it's the same for everyone who looks.
-- `badges`: every badge they've earned, at its highest tier, in catalogue order. Moment badges
-  only while they show them.
-- `row`: their row as the board draws it (see `GET /v1/leaderboard`).
+| Field       | Meaning                                                                                                   |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| `boards`    | Each board they're in the top 100 of, exactly as `GET /v1/leaderboard` has them                           |
+| `week`      | The last 7 days, the week board's window, whether they're on it or not                                    |
+| `codingNow` | `null` unless they're online and show their presence; `language` is `null` while they hide it             |
+| `streak`    | Consecutive days with any coding in their saved time zone (UTC until known), so the same for every viewer |
+| `badges`    | Every badge earned, at its highest tier, in catalogue order; moment badges only while they show them      |
+| `row`       | Their row as the board draws it                                                                           |
 
 Never included: projects, days and hours, lines changed, editors, the name or email from GitHub,
-or the time zone itself.
-
-| Error                 | When                                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `404 not_found`       | No such account, the profile is switched off (unless you're their friend; its private page is below), or staff hid the account. |
-| `400 invalid_request` | The name is longer than 39 characters (GitHub's limit)                                                                          |
+or the time zone itself. `404 not_found` for no such account, a switched-off profile (unless you're
+their friend) and an account hidden by staff, all alike. `400 invalid_request` for a name longer
+than 39 characters (GitHub's limit), here and on `…/private`.
 
 ### `GET /v1/users/:username/private` (public)
 
 The page a switched-off profile shows everyone ([ADR 0025](adr/0025-profiles-and-friends.md)): who
-they are, as the board already shows them, and nothing else. Ask for it after
-`GET /v1/users/:username` answers `404`. The name matches in any case. Cached 30 s
-(`Cache-Control: public, max-age=30`), and `X-Robots-Tag: noindex`.
+they are, as the board shows them, and nothing else. Ask for it after `GET /v1/users/:username`
+answers `404`. Sent with `X-Robots-Tag: noindex`.
 
 ```json
 { "username": "ada", "avatarUrl": "https://avatars.githubusercontent.com/u/1" }
 ```
 
 `404 not_found` for no such account, a public profile and an account hidden by staff, all alike.
-`400 invalid_request` for a name longer than 39 characters.
 
 ### `GET /v1/me` (API key or cookie)
 
@@ -284,46 +326,26 @@ The current user. Extensions use it to check a key during setup.
 }
 ```
 
-`leaderboardHidden` is `true` when staff have kept the account off the public leaderboard
-([ADR 0024](adr/0024-moderation-and-staff.md)); stats and uploads are unaffected.
-`leaderboardHiddenReason` is the reason if staff chose to show it, otherwise `null`. Both were added after the first 2.0
-release, so clients should treat missing values as `false` and `null`.
+`staffRole`, `presenceLanguage` and `timeZone` are only ever returned for you. Fields added after
+the first 2.0 release may be missing from older servers; read a missing one as the last column says.
 
-`staffRole` is the signed-in user's own staff role, `"moderator"`, `"admin"` or `"super_admin"`,
-or `null` ([ADR 0024](adr/0024-moderation-and-staff.md)). It's never returned for anyone else. Treat a
-missing value as `null`.
-
-`showMomentBadges` says whether others may see your moment badges (Night owl, Early bird, Weekend
-warrior, Marathon). It's off by default ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Treat a missing value as
-`false`.
-
-`presenceLanguage` is the language your editor last reported with `POST /v1/presence`, or `null`.
-It's what "Coding right now" shows next to your name while `showLanguage` is on, and it's only
-ever returned for you. Treat a missing value as `null`.
-
-`row` is your row on the board as you chose it ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Others may see
-less of it (see `GET /v1/leaderboard`). Treat a missing value as the plain row.
-
-`profilePublic` says your public profile is on ([ADR 0025](adr/0025-profiles-and-friends.md)). It's on
-by default; off, your friends still get the full profile from `GET /v1/users/:username`, and
-everyone else gets `404` there and your private page from `GET /v1/users/:username/private`.
-Treat a missing value as `true`.
-
-`timeZone` is the zone saved for your badges ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): the last `tz` a
-`GET /v1/me/stats` request sent, or `null` until one has. It's only ever returned for you. The
-profile uses it to draw your first week on the server ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Treat a missing value as `null`.
+| Field                     | Meaning                                                                                                                                                                                                                 | Missing       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `leaderboardHidden`       | Staff keep the account off the public leaderboard ([ADR 0024](adr/0024-moderation-and-staff.md)); stats and uploads are unaffected                                                                                      | `false`       |
+| `leaderboardHiddenReason` | The reason, if staff chose to show it, else `null`                                                                                                                                                                      | `null`        |
+| `staffRole`               | Your staff role: `"moderator"`, `"admin"`, `"super_admin"` or `null` ([ADR 0024](adr/0024-moderation-and-staff.md))                                                                                                     | `null`        |
+| `showMomentBadges`        | Others may see your moment badges (Night owl, Early bird, Weekend warrior, Marathon). Off by default ([ADR 0026](adr/0026-badges-rows-and-time-zone.md))                                                                | `false`       |
+| `presenceLanguage`        | The language your editor last sent to `POST /v1/presence`, or `null`. "Coding right now" shows it next to your name while `showLanguage` is on                                                                          | `null`        |
+| `row`                     | Your row on the board as you chose it ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Others may see less of it (see `GET /v1/leaderboard`)                                                                        | the plain row |
+| `profilePublic`           | Your public profile is on (default; [ADR 0025](adr/0025-profiles-and-friends.md)). Off, friends still get it from `GET /v1/users/:username`; everyone else gets `404` there and your page from `…/private`              | `true`        |
+| `timeZone`                | The zone saved for your badges: the last `tz` a `GET /v1/me/stats` request sent, or `null` until one has. The profile uses it to draw your first week on the server ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)) | `null`        |
 
 ### `PATCH /v1/me/row` (cookie)
 
-Your row on the board: any of `style`, `title` (`null` removes it) and `pinnedBadges` (up to three
-badge ids, each once; `[]` unpins all) → the updated user.
-
-```json
-{ "style": "ember", "title": "streak-keeper", "pinnedBadges": ["kindling", "polyglot"] }
-```
-
-Every choice must be unlocked by a badge you've earned (`ROW_STYLES` and `TITLES` in
-`packages/shared`). Either the whole patch is saved or none of it:
+Sets your row on the board. Body: [`rowUpdateSchema`](#rowupdateschema) → the updated user. A
+`null` title removes it; `pinnedBadges: []` unpins all, and a badge may be pinned once. Every
+choice must be unlocked by a badge you've earned (`ROW_STYLES` and `TITLES` in `packages/shared`).
+Either the whole patch is saved or none of it:
 
 | Error                      | When                                                                                           |
 | -------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -333,15 +355,14 @@ Every choice must be unlocked by a badge you've earned (`ROW_STYLES` and `TITLES
 
 ### `PATCH /v1/me/settings` (cookie)
 
-`{ "showPresence"?: boolean, "showLanguage"?: boolean, "showMomentBadges"?: boolean,
-"profilePublic"?: boolean }` → the updated user. Changes show on the board and on profiles at
-once.
+Body: [`settingsUpdateSchema`](#settingsupdateschema) → the updated user. Changes show on the
+board and on profiles at once.
 
 ### `GET /v1/me/today?tz=<IANA zone>` (API key or cookie)
 
-Seconds coded today, a calendar day in `tz` (default `UTC`; unknown zones are a `400`). It counts
-the same sessions as the last entry of `days` in `/v1/me/stats`, but it's one cheap query. Editors
-show it in the status bar and ask after every upload, so use this rather than the full stats.
+Seconds coded today, a calendar day in `tz`; an unknown zone is a `400`. It counts the same
+sessions as the last entry of `days` in `/v1/me/stats`, in one cheap query. Editors show it in the
+status bar and ask after every upload, so use this rather than the full stats.
 
 ```json
 { "day": "2026-11-20", "seconds": 5400 }
@@ -349,11 +370,11 @@ show it in the status bar and ask after every upload, so use this rather than th
 
 ### `GET /v1/me/stats?range=7d|30d|365d&tz=<IANA zone>[&project=…][&language=…][&streak=false]` (API key or cookie)
 
-`tz` defaults to `UTC`; unknown zones are a `400`. A `tz` the request sends is also saved on the
-account as your time zone for badges ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)); the `UTC` default isn't.
-Everything covers the same calendar days in `tz`:
-today and the 6, 29 or 364 days before it. A session counts toward the day it started. `days` is
-dense (one entry per day, oldest first, zero-filled). Languages and projects return the top 20.
+Query: [`statsQuerySchema`](#statsqueryschema). An unknown `tz` is a `400`. A `tz` the request
+sends is saved as your time zone for badges ([ADR 0026](adr/0026-badges-rows-and-time-zone.md));
+the `UTC` default isn't. Every figure covers the same calendar days in `tz`: today and the 6, 29
+or 364 days before it. A session counts toward the day it started. `days` is dense (one entry per
+day, oldest first, zero-filled). Languages and projects return the top 20.
 
 ```json
 {
@@ -374,37 +395,31 @@ dense (one entry per day, oldest first, zero-filled). Languages and projects ret
 }
 ```
 
-- `heatmap`: seconds per local weekday and hour, 7 rows (Monday first) of 24. A session is split
-  across the hours it spans, so 10:55–11:10 adds 300 to 10:00 and 600 to 11:00. Values are rounded
-  to the second, so the cells can differ from `totalSeconds` by a few seconds. (The example shows
-  one row.)
-- `streak`: consecutive local days with any coding, over **all time**, not just `range`. Today
-  isn't over yet, so a streak that reached yesterday is still `current`.
-- `highlights`: `activeDays` are days in the range with any coding. `dailyAverageSeconds` averages
-  over those days, not every day in the range. `bestDay` is the day with the most time (the
-  earliest on a tie), or `null` if there was none.
-- `editors`: every editor, most time first. `lines`: lines added and removed in the range.
+| Field        | Meaning                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `heatmap`    | Seconds per local weekday and hour: 7 rows (Monday first) of 24; the example shows one. A session is split across the hours it spans: 10:55–11:10 adds 300 to 10:00 and 600 to 11:00. Rounded to the second, so cells can differ from `totalSeconds` by a few seconds. |
+| `streak`     | Consecutive local days with any coding over **all time**, not just `range`. Today isn't over, so a streak that reached yesterday is still `current`.                                                                                                                   |
+| `highlights` | `activeDays`: days in the range with any coding. `dailyAverageSeconds` averages over those days only. `bestDay` has the most time (the earliest on a tie), or is `null`.                                                                                               |
+| `editors`    | Every editor, most time first                                                                                                                                                                                                                                          |
+| `lines`      | Lines added and removed in the range                                                                                                                                                                                                                                   |
 
-**Filters.** `project=<name>` and `language=<id>` narrow every figure, the streak included, to
-sessions with exactly that project or language. Both can be combined, for example
-`/v1/me/stats?range=30d&project=forkyou&language=rust`. Sessions only have a project when the
-editor sends one (`forkyou.sendProjectName`). An empty value is a `400`; a name with no sessions
-returns empty figures. Servers from before the filters ignore them and return unfiltered figures.
+These five fields came after 2.0; `packages/shared` gives them empty defaults for older servers.
 
-These five fields were added after 2.0. `packages/shared` gives them empty defaults, so clients
-also accept responses from older servers.
+**Filters.** `project` and `language` narrow every figure, the streak included, to sessions with
+exactly that value; they combine (`/v1/me/stats?range=30d&project=forkyou&language=rust`). Sessions
+only have a project when the editor sends one (`forkyou.sendProjectName`). An empty value is a
+`400`; a name with no sessions returns empty figures. Older servers ignore filters.
 
-**Skipping the streak.** `streak=false` leaves `streak` out of the answer. It's the one figure that
-reads your whole history, and it's the same for every `range`, so a client that already has it skips
-it: the profile switching tabs, the share dialog's year. Absent or `true`, it's included; a value
-that isn't a yes or a no (`streak=maybe`) is a `400`. Servers from before the parameter ignore it
-and include the streak. Don't parse a `streak=false` answer with `statsResponseSchema`: its default
-would fill in a streak of 0. Its type is `StatsWithoutStreak`.
+**Skipping the streak.** `streak=false` leaves `streak` out. It's the one figure that reads your
+whole history and is the same for every `range`, so a client that has it skips it (the profile
+switching tabs, the share dialog's year). Absent or `true` includes it; any other value
+(`streak=maybe`) is a `400`. Older servers ignore it. Don't parse a `streak=false` answer with
+`statsResponseSchema`, whose default would fill in a streak of 0; its type is `StatsWithoutStreak`.
 
 ### `GET /v1/me/badges` (API key or cookie)
 
-Your badges ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): every tier you've earned, oldest first, and how far
-you are with each of the twenty badges in `BADGES` (`packages/shared/src/badges.ts`).
+Your badges ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): every tier you've earned, oldest
+first, and your progress on each badge in `BADGES` (`packages/shared/src/badges.ts`).
 
 ```json
 {
@@ -419,35 +434,29 @@ you are with each of the twenty badges in `BADGES` (`packages/shared/src/badges.
 }
 ```
 
-- `seen` is `false` until the web has celebrated the tier (`POST /v1/me/badges/seen`).
-- `value` is in the badge's `unit`: days in a row, hours, nights, weeks in the top 10, and so on,
-  rounded down to one decimal. `next` is the threshold of the next tier, or `null` once every tier
-  is earned. Anniversary's `value` is this year's active days, and its `next` is always `100`.
-- Rank progress counts finished UTC calendar weeks, and is at most an hour old.
+`seen` is `false` until the web has celebrated the tier (`POST /v1/me/badges/seen`). `value` is in
+the badge's `unit` (days in a row, hours, nights, weeks in the top 10, …), rounded down to one
+decimal; `next` is the next tier's threshold, or `null` once every tier is earned. Anniversary's
+`value` is this year's active days and its `next` is always `100`. Rank progress counts finished
+UTC calendar weeks, and is at most an hour old.
 
 ### `POST /v1/me/badges/seen` (cookie)
 
-`{ "tiers": [{ "badge": "night-owl", "tier": 2 }] }` (1 to 100 tiers) → `204`. Marks those tiers
-as celebrated, so the web shows each one once. A tier that was already seen keeps its time. An id
-that isn't in `BADGES` is a `400`.
+Body: [`badgesSeenSchema`](#badgesseenschema) → `204`. Marks those tiers celebrated, so the web
+shows each once. A tier already seen keeps its time.
 
 ### `DELETE /v1/me` (cookie)
 
 Deletes the account and everything stored for it: coding sessions, the daily rollup, badges, API
-keys and browser logins. The body must repeat the username exactly, so an account is never deleted by
-accident:
-
-```json
-{ "confirm": "ada" }
-```
-
-`204` and the session cookie is cleared. `400 confirmation_mismatch` if `confirm` isn't the
-username. API keys can't delete accounts (`401`).
+keys and browser logins. Body: [`accountDeleteSchema`](#accountdeleteschema); `confirm` must repeat
+the username exactly, so an account is never deleted by accident. `204` clears the session cookie.
+`400 confirmation_mismatch` if `confirm` isn't the username.
 
 ### `GET /v1/me/export` (cookie)
 
-Everything ForkYou stores about you, as a JSON file download
-(`Content-Disposition: attachment; filename="forkyou-<username>-<date>.json"`):
+Everything ForkYou stores about you, as a JSON download
+(`Content-Disposition: attachment; filename="forkyou-<username>-<date>.json"`). Shape:
+`accountExportSchema` in `packages/shared`.
 
 ```json
 {
@@ -463,21 +472,18 @@ Everything ForkYou stores about you, as a JSON file download
 }
 ```
 
-`user` is the `/v1/me` response plus `githubId`, the rest of the latest presence and the time zone
-saved for badges and the public streak (`null` until a stats request sent one), and
-`friendLinkCreatedAt`, when you made your friend link (`null` without one; treat a missing value as
-`null`). `badges` lists every
-tier you've earned, oldest first. `leaderboardHiddenReason` is always filled in when the account is hidden, even if it isn't
-shown on the dashboard (ADR 0024). `friends` lists your friends and the requests on either side
-(`friends`, `incoming`, `outgoing`) with when, and `blocked` the people you've blocked
-([ADR 0025](adr/0025-profiles-and-friends.md)). Both were added later, so treat a missing value as `[]`. Your
-friend link's token isn't included: only its hash is kept. Never included: API key and login token hashes. Shape:
-`accountExportSchema` in `packages/shared`.
+| Field                | Meaning                                                                                                                                                                                                                                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user`               | The `/v1/me` response plus `githubId`, the rest of the latest presence, the time zone saved for badges and the public streak (`null` until a stats request sent one), and `friendLinkCreatedAt` (`null` without a link or when missing). `leaderboardHiddenReason` is always filled in when hidden, even if the dashboard doesn't show it (ADR 0024). |
+| `badges`             | Every tier you've earned, oldest first                                                                                                                                                                                                                                                                                                                |
+| `friends`, `blocked` | Your friends and requests either way (`friends`, `incoming`, `outgoing`) with when, and the people you've blocked ([ADR 0025](adr/0025-profiles-and-friends.md)). Added later: read missing as `[]`.                                                                                                                                                  |
+
+Never included: your friend link's token (only its hash is kept), API key and login token hashes.
 
 ### Friends (cookie)
 
-Friendships are mutual: one person asks, the other accepts ([ADR 0025](adr/0025-profiles-and-friends.md)).
-Editors have no business here, so API keys get `401`. Usernames match in any case.
+Friendships are mutual: one person asks, the other accepts
+([ADR 0025](adr/0025-profiles-and-friends.md)).
 
 | Endpoint                                     | Body / response                                                                                                                                                                                                                                                       |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -493,51 +499,31 @@ Editors have no business here, so API keys get `401`. Usernames match in any cas
 | `POST /v1/friends/blocks`                    | `{ username }` → `200 { "blocked": true }` once they're blocked: any friendship or request between you ends and they can't ask again. They aren't told. `false` when nothing was stored (see **Blocks** below).                                                       |
 | `DELETE /v1/friends/blocks/:username`        | Unblocks: `204`. Nothing comes back; you'd both have to ask again.                                                                                                                                                                                                    |
 
-Asking again while your request waits changes nothing and isn't counted. A request is refused with
-`404` for an unknown account, `400 cannot_friend_self`, `409 already_friends`, and
-`429 friend_request_limit` once you've sent 20 that UTC day; cancelled requests still count, and
-accepting someone by asking them back doesn't. It's also refused with `409 blocked` when you've
-blocked them: unblock them first.
-
-**Friend links** (`/f/<token>` on the web) send the token only in request bodies. A request by
-link reaches its owner even when their profile is off or hidden, and counts against the daily
-limit. `400 cannot_friend_self` for your own link.
-
-**Blocks** answer like nothing is there. A blocked person asking you, by name or by link, gets the
-same `404` as an unknown name or link, and resolving your link answers `404` too. Your own block is
-always checked first, so someone blocking you back never changes what you see. A block is stored
-only on someone you can already see: a public profile or a switched-off one's private page, anyone
-with a request or friendship with you, or someone you've blocked already. For an unknown name, or
-an account hidden by staff with nothing between you, blocking stores nothing and answers
-`{ "blocked": false }`, the same for both, so neither the answer nor your blocked list can be used
-to find hidden accounts. Block from a request or a friend's row, while something is between you,
-and it always takes. `400 cannot_block_self` for yourself.
-
-**Hidden accounts:** an account hidden by staff answers a request or block by name like an unknown
-one, unless it already asked you: then asking back accepts. It can still send requests and be
-reached through a friend link. Accept, decline and remove answer the same `404` for an unknown name
-as for someone with nothing between you. Who sees what:
-[ADR 0025](adr/0025-profiles-and-friends.md) and [ADR 0024](adr/0024-moderation-and-staff.md).
+| Rule            | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requests        | Asking again while your request waits changes nothing and isn't counted. Refused with `404` for an unknown account, `400 cannot_friend_self`, `409 already_friends`, `409 blocked` when you've blocked them (unblock first), and `429 friend_request_limit` past `FRIEND_REQUESTS_PER_DAY` that UTC day. Cancelled requests still count; accepting someone by asking them back doesn't.                                                                                                                                                                                                                                                                                                                                                                                             |
+| Friend links    | `/f/<token>` on the web; the token goes only in request bodies. A request by link reaches its owner even when their profile is off or hidden, and counts against the daily limit. `400 cannot_friend_self` for your own link.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Blocks          | Answer like nothing is there: a blocked person asking you, by name or link, gets the same `404` as an unknown name or link, and resolving your link answers `404` too. Your own block is checked first, so someone blocking you back never changes what you see. A block is stored only on someone you can already see (a public profile or a switched-off one's private page, anyone with a request or friendship with you, or someone you've already blocked). For an unknown name, or a staff-hidden account with nothing between you, it stores nothing and answers `{ "blocked": false }`, alike for both, so neither the answer nor your blocked list can find hidden accounts. Blocking from a request or a friend's row always takes. `400 cannot_block_self` for yourself. |
+| Hidden accounts | A staff-hidden account answers a request or block by name like an unknown one, unless it already asked you: then asking back accepts. It can still send requests and be reached through a friend link. Accept, decline and remove answer the same `404` for an unknown name as for someone with nothing between you. Who sees what: [ADR 0025](adr/0025-profiles-and-friends.md), [ADR 0024](adr/0024-moderation-and-staff.md).                                                                                                                                                                                                                                                                                                                                                     |
 
 ### `GET /v1/leaderboard/friends?range=day|week|month` (cookie)
 
-Your friends board ([ADR 0025](adr/0025-profiles-and-friends.md)): you and your friends, ranked by the public
-board's rules, so a friend's time is the same number on both. Same shape as `GET /v1/leaderboard`,
-with three differences:
+Your friends board ([ADR 0025](adr/0025-profiles-and-friends.md)): you and your friends, ranked by
+the public board's rules, so a friend's time is the same number on both. Same shape as
+`GET /v1/leaderboard`, except:
 
-- **No top-100 cut:** everyone among you with time in the window is on it, however far down the
-  public board. There's no cap on friends, so neither is there on the entries.
+- **No top-100 cut:** everyone among you with time in the window is on it. There's no cap on
+  friends, so none on the entries.
 - **Hidden accounts are left out,** except you: your own friends board always shows you.
-- **No `previousRank` yet.** Clients read a missing value as unknown and show no movement.
-
-`hasProfile` is `true` for every friend, since friends see each other's profiles even when they're
-switched off, and for your own row unless staff have hidden you (then your profile answers `404`). Per user, so it's never cached
-(`Cache-Control: private, no-store`). `401` without a session; API keys can't read it.
+- **No `previousRank` yet:** clients read it as unknown and show no movement.
+- **`hasProfile`** is `true` for every friend (friends see each other's profiles even when switched
+  off), and for your own row unless staff have hidden you (then your profile answers `404`).
 
 ### Live friend notifications (cookie)
 
 Friend requests and acceptances arrive within a second while the site is open
-([ADR 0025](adr/0025-profiles-and-friends.md)), as [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
+([ADR 0025](adr/0025-profiles-and-friends.md)), as
+[Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
 
 ```text
 GET /v1/me/events
@@ -554,25 +540,18 @@ data: {"username":"linus","avatarUrl":null}
 : keep-alive
 ```
 
-- `ready` comes first, once the stream is subscribed. `friend_request` means someone asked you;
-  `friend_accepted` means someone accepted your request, by accepting or by asking you back. The
-  data is only who, as their profile shows them: `username` and `avatarUrl` (`friendEventDataSchema`
-  in `packages/shared`). `avatarUrl` was added later; treat a missing one as `null`.
-- A comment every 25 s keeps proxies from closing an idle stream. The session is checked once,
-  when it opens, and the server ends the stream after an hour, so a signed-out tab doesn't keep
-  getting events: the browser's `EventSource` reconnects by itself and signs in again. Sent
-  `Cache-Control: private, no-store, no-transform` and `X-Accel-Buffering: no`, so proxies pass
-  each event on at once: one that compressed the stream (the web app's `/api` rewrite would) holds
-  every event until the stream ends.
-- Open it only while the page is visible. Catch up with `GET /v1/friends/notifications` below on
-  every `ready` and whenever the tab comes back: an event sent while no stream was open (or while
-  the server was reconnecting to Postgres) isn't kept.
-- `429 too_many_streams` past `MAX_EVENT_STREAMS_PER_USER` open at once; `401` without a session.
+| Topic       | Behaviour                                                                                                                                                                                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Events      | `ready` comes first, once the stream is subscribed. `friend_request`: someone asked you. `friend_accepted`: someone accepted your request, or asked you back. The data is only who, as their profile shows them (`friendEventDataSchema`); read a missing `avatarUrl` as `null`. |
+| Lifetime    | A comment every 25 s keeps proxies from closing an idle stream. The session is checked once, at open, and the server ends the stream after an hour, so a signed-out tab stops getting events; `EventSource` reconnects and signs in again by itself.                             |
+| Headers     | `Cache-Control: private, no-store, no-transform` and `X-Accel-Buffering: no`, so proxies pass each event on at once: one that compressed the stream (the web app's `/api` rewrite would) holds every event until the stream ends.                                                |
+| Catching up | Open it only while the page is visible. Call `GET /v1/friends/notifications` on every `ready` and whenever the tab comes back: events sent while no stream was open (or while the server was reconnecting to Postgres) aren't kept.                                              |
+| Limit       | `429 too_many_streams` past `MAX_EVENT_STREAMS_PER_USER` open at once                                                                                                                                                                                                            |
 
-| Endpoint                              | Body / response                                                                                                                                                                                 |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/friends/notifications`       | `{ incoming, accepted }`: how many requests wait for you, and `[{ username, avatarUrl }]` who accepted yours since you last saw it, oldest first; at most 500, so mark them seen and ask again. |
-| `POST /v1/friends/notifications/seen` | `{ usernames }`, the acceptances you showed → `204`. Only those are marked seen, so one that arrived after you looked is still listed next time. `400` for anything but 1–500 usernames.        |
+| Endpoint                              | Body / response                                                                                                                                                                              |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends/notifications`       | `{ incoming, accepted }`: how many requests wait for you, and `[{ username, avatarUrl }]` who accepted yours since you last looked, oldest first, one `FRIEND_NOTIFICATIONS_PAGE` at a time. |
+| `POST /v1/friends/notifications/seen` | Body: [`friendNotificationsSeenSchema`](#friendnotificationsseenschema), the acceptances you showed → `204`. Only those are marked seen, so a later one is still listed next time.           |
 
 ### API keys (cookie)
 
@@ -592,59 +571,35 @@ data: {"username":"linus","avatarUrl":null}
 
 ### Staff (cookie, staff only)
 
-Staff tools ([ADR 0024](adr/0024-moderation-and-staff.md)). They take a browser session only: an API key
-gets `401`, even a super admin's. Someone without the right role gets `403 forbidden`, and staff
-can't act on their own account or on staff ranked at or above them (`403 outranked`).
-
-`:username` ignores case everywhere here, as GitHub does: `/v1/staff/users/Rook` finds `rook`.
-Responses always use the stored spelling.
-
-| Endpoint                                              | Role        | Body / response                                                                                                                                                                                                                     |
-| ----------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/staff/members`                               | moderator   | `[{ username, avatarUrl, role }]`, most trusted first: the staff ranked at or below you ([ADR 0024](adr/0024-moderation-and-staff.md)), so admins see admins and moderators and super admins see everyone                           |
-| `PUT /v1/staff/members/:username`                     | super admin | `{ "role": "moderator" \| "admin" }` → `{ username, avatarUrl, role }`. `404` if they've never signed in.                                                                                                                           |
-| `DELETE /v1/staff/members/:username`                  | super admin | `204`, or `404` if they aren't staff                                                                                                                                                                                                |
-| `GET /v1/staff/leaderboard-hidden`                    | moderator   | `[{ username, hiddenAt, reason, reasonVisible }]`, oldest first                                                                                                                                                                     |
-| `PUT /v1/staff/users/:username/leaderboard-hidden`    | moderator   | `{ "reason": "…", "showReason"?: false }` → `204`. Hiding again replaces the reason.                                                                                                                                                |
-| `DELETE /v1/staff/users/:username/leaderboard-hidden` | moderator   | `204`, or `404` if the account isn't hidden                                                                                                                                                                                         |
-| `GET /v1/staff/overview`                              | moderator   | `{ generatedAt, users: { total, staff, hiddenFromLeaderboard }, activeUsers: { today, week, month }, onlineNow, days: [{ day, signups, activeUsers, seconds }], languages, editors }`. Cached for a minute.                         |
-| `GET /v1/staff/review-queue`                          | moderator   | `[{ username, avatarUrl, weekSeconds, flags }]`, most time this week first. Cached for a minute.                                                                                                                                    |
-| `POST /v1/staff/users/:username/review-dismiss`       | moderator   | `{ "note"?: "…" }` → `204`. Takes the account's current flags out of the queue.                                                                                                                                                     |
-| `GET /v1/staff/users?q=<text>&limit=20`               | moderator   | `[{ username, avatarUrl, staffRole, hidden, lastSeenAt }]`. Ignores case; names starting with `q` first, then names containing it, each most recently seen first. Without `q`, the most recently seen accounts. `limit` is 1 to 50. |
-| `GET /v1/staff/users/:username?range=7d&tz=<zone>`    | moderator   | The account for review: profile, `staffRole`, `leaderboard` (hidden, reason, visibility), `apiKeys` (active count, last use), `recent` seconds (24 h / 7 d / 30 d) and `stats` as in `/v1/me/stats`, but `projects` is always `[]`  |
-| `POST /v1/staff/users/:username/revoke-keys`          | admin       | `{ "revoked": 2 }`. Revokes every active key; `0` changes and records nothing.                                                                                                                                                      |
-| `GET /v1/staff/audit?limit=50&before=<cursor>`        | admin       | `{ entries: [{ id, action, actor, target, details, createdAt }], next }`, newest first                                                                                                                                              |
-
-"Role" is the least trusted role allowed; more trusted roles can too. Super admins are set with
+Staff tools ([ADR 0024](adr/0024-moderation-and-staff.md)). An API key gets `401`, even a super
+admin's. Below the "Role" (the least trusted role allowed): `403 forbidden`. Staff can't act on their own
+account or on staff ranked at or above them: `403 outranked`. Super admins are set with
 `SUPER_ADMIN_GITHUB_IDS` and can't be appointed or removed through the API.
 
-The overview uses UTC days (it reads the `daily_stats` rollup): `days` is the last 30, zero-filled;
-`languages` is the top 10 over 30 days; `editors` covers the last 7 days. `onlineNow` only counts
-people who allow being shown online.
+| Endpoint                                              | Role        | Response                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/staff/members`                               | moderator   | `[{ username, avatarUrl, role }]`, most trusted first: staff ranked at or below you, so admins see admins and moderators and super admins see everyone                                                                                                                                                                                                                                                           |
+| `PUT /v1/staff/members/:username`                     | super admin | `{ username, avatarUrl, role }`. `404` if they've never signed in.                                                                                                                                                                                                                                                                                                                                               |
+| `DELETE /v1/staff/members/:username`                  | super admin | `204`, or `404` if they aren't staff                                                                                                                                                                                                                                                                                                                                                                             |
+| `GET /v1/staff/leaderboard-hidden`                    | moderator   | `[{ username, hiddenAt, reason, reasonVisible }]`, oldest first                                                                                                                                                                                                                                                                                                                                                  |
+| `PUT /v1/staff/users/:username/leaderboard-hidden`    | moderator   | `204`. Hiding again replaces the reason. Takes effect on the public board at once, takes the account off the review queue, and follows the CLI's rules ([ADR 0024](adr/0024-moderation-and-staff.md)).                                                                                                                                                                                                           |
+| `DELETE /v1/staff/users/:username/leaderboard-hidden` | moderator   | `204` (takes effect at once), or `404` if the account isn't hidden                                                                                                                                                                                                                                                                                                                                               |
+| `GET /v1/staff/overview`                              | moderator   | `{ generatedAt, users: { total, staff, hiddenFromLeaderboard }, activeUsers: { today, week, month }, onlineNow, days: [{ day, signups, activeUsers, seconds }], languages, editors }`. Cached a minute. UTC days from the `daily_stats` rollup: `days` is the last 30, zero-filled; `languages` the top 10 over 30 days; `editors` the last 7 days. `onlineNow` counts only people who allow being shown online. |
+| `GET /v1/staff/review-queue`                          | moderator   | `[{ username, avatarUrl, weekSeconds, flags }]`, most time this week first. Cached a minute.                                                                                                                                                                                                                                                                                                                     |
+| `POST /v1/staff/users/:username/review-dismiss`       | moderator   | `204`. Records `review.dismiss` and hides the flags whose evidence began before it. A new unbroken stretch after it brings the account back; a jump only if still there once the 7-day window starts after it.                                                                                                                                                                                                   |
+| `GET /v1/staff/users`                                 | moderator   | `[{ username, avatarUrl, staffRole, hidden, lastSeenAt }]`. Names starting with `q` first, then names containing it, each most recently seen first; without `q`, the most recently seen accounts.                                                                                                                                                                                                                |
+| `GET /v1/staff/users/:username`                       | moderator   | Profile, `staffRole`, `leaderboard` (hidden, reason, visibility), `apiKeys` (active count, last use), `recent` seconds (24 h / 7 d / 30 d) and `stats` as in `/v1/me/stats`, with `projects` always `[]`. Never project names (private to their owner), API keys or token hashes. Any staff member can look up any account: looking isn't acting.                                                                |
+| `POST /v1/staff/users/:username/revoke-keys`          | admin       | `{ "revoked": 2 }`. Revokes every active key at once; the user makes a new one in Settings. `0` changes and records nothing.                                                                                                                                                                                                                                                                                     |
+| `GET /v1/staff/audit`                                 | admin       | `{ entries: [{ id, action, actor, target, details, createdAt }], next }`, newest first: every staff write. `actor` and `target` are usernames, or `null` once deleted. Pass `next` back as `before` for older entries; it's `null` on the last page. A `before` the API didn't make is a `400`.                                                                                                                  |
 
-**Review queue.** Accounts with a pattern worth a human look over the last 7 days. Nothing happens
-to a flagged account; staff decide. Accounts already hidden from the leaderboard are left out. The
-thresholds are `REVIEW` in `apps/api/src/services/review.ts`.
+**Review queue:** accounts (not already hidden) with a pattern worth a human look over the last 7
+days. Nothing happens to a flagged account; staff decide. Thresholds: `REVIEW` in
+`apps/api/src/services/review.ts`.
 
 | `kind`        | Flagged when                                                                                        | Fields                               |
 | ------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | `no_breaks`   | 8 hours or more with no gap between sessions longer than 10 minutes                                 | `from`, `to`, `seconds` (the span)   |
 | `sudden_jump` | 20 hours or more in the last 7 UTC days, and at least 5× their average week over the 3 weeks before | `weekSeconds`, `baselineWeekSeconds` |
-
-Dismissing records `review.dismiss` and hides the flags whose evidence began before it. A new
-unbroken stretch after the review brings the account back; a jump comes back only if it's still
-there once the 7-day window starts after the review. Hiding an account also takes it off the queue.
-
-Lookup never returns project names (they're private to their owner), API keys or token hashes.
-Any staff member can look up any account, since looking isn't acting. Revoked keys stop working
-immediately; the user creates a new one in Settings.
-
-Hiding and showing take effect on the public leaderboard immediately. The rules are the same as the
-CLI's ([ADR 0024](adr/0024-moderation-and-staff.md)).
-
-Every write is recorded in the audit log. `actor` and `target` are usernames, or `null` once that
-account has been deleted. `limit` is 1–200 (default 50). To read older entries, pass `next` back as
-`before`; it's `null` on the last page. A `before` value the API didn't produce is a `400`.
 
 ### `GET /health`
 
@@ -655,6 +610,207 @@ unreachable.
 
 `GET`, `POST` and `PUT` on `/activities/sync`, `/verify-key`, `/user/status` and `/ping` answer
 `410 extension_outdated` ([extensions.md → Migrating from 1.x](extensions.md#migrating-from-1x)).
+
+## Request shapes
+
+What each validated body or query accepts, from its Zod schema in `packages/shared/src/schemas.ts`.
+
+<!-- generated:api-requests start: run `pnpm docs:gen`, don't edit by hand -->
+
+### `accountDeleteSchema`
+
+Used by `DELETE /v1/me`.
+
+| Field     | Type   | Required | Rules |
+| --------- | ------ | -------- | ----- |
+| `confirm` | string | yes      |       |
+
+### `apiKeyCreateSchema`
+
+Used by `POST /v1/keys`.
+
+| Field  | Type   | Required | Rules                       |
+| ------ | ------ | -------- | --------------------------- |
+| `name` | string | yes      | min length 1, max length 64 |
+
+### `auditQuerySchema`
+
+Used by `GET /v1/staff/audit`.
+
+| Field    | Type    | Required | Rules                  |
+| -------- | ------- | -------- | ---------------------- |
+| `before` | string  | no       | max length 100         |
+| `limit`  | integer | no       | ≥ 1, ≤ 200, default 50 |
+
+### `badgesSeenSchema`
+
+Used by `POST /v1/me/badges/seen`.
+
+| Field           | Type                     | Required | Rules                                        |
+| --------------- | ------------------------ | -------- | -------------------------------------------- |
+| `tiers`         | object[]                 | yes      | min items 1, max items 100, see fields below |
+| `tiers[].badge` | string, one of 20 values | yes      |                                              |
+| `tiers[].tier`  | integer                  | yes      | > 0                                          |
+
+### `friendBlockSchema`
+
+Used by `POST /v1/friends/blocks`.
+
+| Field      | Type   | Required | Rules                       |
+| ---------- | ------ | -------- | --------------------------- |
+| `username` | string | yes      | min length 1, max length 39 |
+
+### `friendLinkResolveSchema`
+
+Used by `POST /v1/friends/links/resolve`.
+
+| Field   | Type   | Required | Rules                         |
+| ------- | ------ | -------- | ----------------------------- |
+| `token` | string | yes      | min length 20, max length 100 |
+
+### `friendNotificationsSeenSchema`
+
+Used by `POST /v1/friends/notifications/seen`.
+
+| Field       | Type     | Required | Rules                      |
+| ----------- | -------- | -------- | -------------------------- |
+| `usernames` | string[] | yes      | min items 1, max items 500 |
+
+### `friendRequestSchema`
+
+Used by `POST /v1/friends/requests`.
+
+Form 1 of 2:
+
+| Field      | Type   | Required | Rules                       |
+| ---------- | ------ | -------- | --------------------------- |
+| `username` | string | yes      | min length 1, max length 39 |
+
+Form 2 of 2:
+
+| Field   | Type   | Required | Rules                         |
+| ------- | ------ | -------- | ----------------------------- |
+| `token` | string | yes      | min length 20, max length 100 |
+
+### `leaderboardHideSchema`
+
+Used by `PUT /v1/staff/users/:username/leaderboard-hidden`.
+
+| Field        | Type    | Required | Rules                        |
+| ------------ | ------- | -------- | ---------------------------- |
+| `reason`     | string  | yes      | min length 1, max length 500 |
+| `showReason` | boolean | no       | default false                |
+
+### `leaderboardQuerySchema`
+
+Used by `GET /v1/leaderboard`, `GET /v1/leaderboard/friends`.
+
+| Field   | Type                       | Required | Rules          |
+| ------- | -------------------------- | -------- | -------------- |
+| `range` | "day" \| "week" \| "month" | no       | default "week" |
+
+### `presenceInputSchema`
+
+Used by `POST /v1/presence`.
+
+| Field      | Type                                        | Required | Rules                       |
+| ---------- | ------------------------------------------- | -------- | --------------------------- |
+| `online`   | boolean                                     | yes      |                             |
+| `language` | string                                      | no       | min length 1, max length 64 |
+| `editor`   | "vscode" \| "jetbrains" \| "vim" \| "other" | no       |                             |
+
+### `reviewDismissSchema`
+
+Used by `POST /v1/staff/users/:username/review-dismiss`.
+
+| Field  | Type   | Required | Rules          |
+| ------ | ------ | -------- | -------------- |
+| `note` | string | no       | max length 500 |
+
+### `rowUpdateSchema`
+
+Used by `PATCH /v1/me/row`.
+
+| Field          | Type                                                         | Required | Rules       |
+| -------------- | ------------------------------------------------------------ | -------- | ----------- |
+| `style`        | "plain" \| "neon" \| "ember" \| "night" \| "pixel" \| "gold" | no       |             |
+| `title`        | string, one of 17 values \| null                             | no       |             |
+| `pinnedBadges` | string, one of 20 values[]                                   | no       | max items 3 |
+
+### `sessionBatchSchema`
+
+Used by `POST /v1/sessions`.
+
+| Field                        | Type                                        | Required | Rules                                        |
+| ---------------------------- | ------------------------------------------- | -------- | -------------------------------------------- |
+| `sessions`                   | object[]                                    | yes      | min items 1, max items 500, see fields below |
+| `sessions[].id`              | string                                      | yes      | format uuid                                  |
+| `sessions[].startedAt`       | string                                      | yes      | format date-time                             |
+| `sessions[].durationSeconds` | integer                                     | yes      | ≥ 1, ≤ 900                                   |
+| `sessions[].language`        | string                                      | yes      | min length 1, max length 64                  |
+| `sessions[].project`         | string                                      | no       | min length 1, max length 128                 |
+| `sessions[].editor`          | "vscode" \| "jetbrains" \| "vim" \| "other" | yes      |                                              |
+| `sessions[].linesAdded`      | integer                                     | no       | ≥ 0, ≤ 100000, default 0                     |
+| `sessions[].linesRemoved`    | integer                                     | no       | ≥ 0, ≤ 100000, default 0                     |
+
+### `settingsUpdateSchema`
+
+Used by `PATCH /v1/me/settings`.
+
+| Field              | Type    | Required | Rules |
+| ------------------ | ------- | -------- | ----- |
+| `showPresence`     | boolean | no       |       |
+| `showLanguage`     | boolean | no       |       |
+| `showMomentBadges` | boolean | no       |       |
+| `profilePublic`    | boolean | no       |       |
+
+### `staffAppointSchema`
+
+Used by `PUT /v1/staff/members/:username`.
+
+| Field  | Type                   | Required | Rules |
+| ------ | ---------------------- | -------- | ----- |
+| `role` | "moderator" \| "admin" | yes      |       |
+
+### `staffUserQuerySchema`
+
+Used by `GET /v1/staff/users/:username`.
+
+| Field   | Type                    | Required | Rules                        |
+| ------- | ----------------------- | -------- | ---------------------------- |
+| `range` | "7d" \| "30d" \| "365d" | no       | default "7d"                 |
+| `tz`    | string                  | no       | max length 64, default "UTC" |
+
+### `staffUserSearchSchema`
+
+Used by `GET /v1/staff/users`.
+
+| Field   | Type    | Required | Rules                     |
+| ------- | ------- | -------- | ------------------------- |
+| `q`     | string  | no       | max length 39, default "" |
+| `limit` | integer | no       | ≥ 1, ≤ 50, default 20     |
+
+### `statsQuerySchema`
+
+Used by `GET /v1/me/stats`.
+
+| Field      | Type                    | Required | Rules                        |
+| ---------- | ----------------------- | -------- | ---------------------------- |
+| `range`    | "7d" \| "30d" \| "365d" | no       | default "7d"                 |
+| `tz`       | string                  | no       | max length 64, default "UTC" |
+| `project`  | string                  | no       | min length 1, max length 128 |
+| `language` | string                  | no       | min length 1, max length 64  |
+| `streak`   | string                  | no       |                              |
+
+### `todayQuerySchema`
+
+Used by `GET /v1/me/today`.
+
+| Field | Type   | Required | Rules                        |
+| ----- | ------ | -------- | ---------------------------- |
+| `tz`  | string | no       | max length 64, default "UTC" |
+
+<!-- generated:api-requests end -->
 
 ## Versioning
 
