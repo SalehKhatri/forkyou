@@ -41,8 +41,10 @@ one finding and leave it to the user.
 
 Sweep every page that renders it (plus `/dev/ui` for shared components); reuse a sweep's
 `report.json` if the author passes one. Open the changed parts in both themes at 360, 768 and
-1280 px only, then sweep every 40 px from 320 to 1440 (`--widths`): container queries (`@2xs`
-288, `@md` 448, `@lg` 512, `@2xl` 672) break between standard widths. A container query sees its
+1280 px only, then run `--every 40` (320 to 1440, problems only): container queries (`@2xs`
+288, `@md` 448, `@lg` 512, `@2xl` 672) break between standard widths. When the change has states
+(tabs, ranges, toggles), add `--same-size '<box>' --states '<click>|<click>'` for every box that
+should keep its size. A container query sees its
 content box: measure `clientWidth` minus padding before a breakpoint finding.
 
 ## 3. Judge it
@@ -66,13 +68,15 @@ in the same colour, `font-pixel`, reused parts: a second look for something alre
 finding). Matches neighbouring pages (heading sizes, padding, radius, gaps, empty states,
 `27h 42m`). brand.md → Pages: specific, show don't explain, say it once, nothing "soon".
 
-**Layout:** nothing cut off, overlapping or spilling; short labels never wrap (`27h` over `42m`);
-designed (not shrunk) from 320 to 1440 px; 44 px tap targets on phones; shared edges align;
-contrast holds in both themes (text 4.5:1, large text and UI 3:1; measure with `getComputedStyle`
-when unsure).
+**The sweep checks** contrast on solid backgrounds, 44 px tap targets on phones, heading order,
+labels, motion under reduced motion and sizes across states (verify-ui → Read the output). Its
+problems are findings as they stand; judge its `(look)` lines (contrast on gradients, images and
+see-through layers) from the screenshots.
 
-**Accessibility:** named controls, visible labels, `alt` (decorative `alt=""`); headings step one
-level; proper landmarks; `browser_snapshot` shows each thing once in reading order (no width
+**Layout:** nothing cut off, overlapping or spilling; short labels never wrap (`27h` over `42m`);
+designed (not shrunk) from 320 to 1440 px; shared edges align.
+
+**Accessibility:** `alt` that says something (decorative `alt=""`); proper landmarks; `browser_snapshot` shows each thing once in reading order (no width
 duplicates) and no colour- or icon-only meaning; state announced (`aria-expanded`, `-pressed`,
 `-selected`, `-current`, live regions).
 
@@ -82,9 +86,8 @@ and tabs use arrows; `Enter`/`Space` work; new shortcuts don't clash, are ignore
 discoverable (`aria-keyshortcuts`).
 
 **Motion** (brand.md → Motion): feedback under a second, `transform`/`opacity`/colour only, no fade
-on scroll; only brand.md's pops overshoot. Sweep again with `--reduced-motion reduce` and read
-`motion-reduce:` classes: everything stops or becomes instant. Hover effects have a focus
-equivalent; nothing important is hover-only on touch.
+on scroll; only brand.md's pops overshoot. Sweep with `--reduced-motion reduce` too. Hover effects
+have a focus equivalent; nothing important is hover-only on touch.
 
 **Copy** (brand.md → Voice): short, plain, real numbers, verb-and-object buttons. Flag generated
 tells: sentences about the page, virtue words (simply, seamlessly), "not X but Y", two-fragment

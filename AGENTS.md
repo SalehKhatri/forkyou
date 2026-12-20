@@ -30,7 +30,7 @@ pnpm test             # needs Postgres; uses TEST_DATABASE_URL (default forkyou_
 pnpm lint:fix         # Biome: format + safe lint fixes
 pnpm lint:ci          # what CI lints, formatting and Markdown included, and that generated docs are current
 pnpm docs:gen         # regenerate the generated parts of docs/api.md and docs/data-model.md
-pnpm test:scripts     # tests for the repo scripts (the commit hook's check)
+pnpm test:scripts     # tests for the repo scripts (the commit hook's check) and the sweep's rules
 pnpm db:generate      # migration from schema.ts changes (never hand-write migrations)
 pnpm db:migrate       # apply migrations to DATABASE_URL
 pnpm --filter @forkyou/api db:seed             # demo users and agent accounts; prints demo's API key and cookie
@@ -141,6 +141,8 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   (`TabList variant="led"` for tabs on an LED panel).
 - Lists of your friends, requests or blocks are `FriendGroups` (`src/components/friends/`), fed by
   a parent that keeps the lists: your profile's `FriendsDialog` and Settings' `FriendsSettings`.
+- A part that loads data on the client when the page opens holds the page's ready marker until
+  it's in (`holdPageReady`, `src/lib/page-ready.ts`): the `verify-ui` sweep waits for it.
 - Live friend events reach the web through `useFriendNotifications` in the account menu only. Don't
   open another `EventSource`: each tab's streams count against `MAX_EVENT_STREAMS_PER_USER`. A
   page that should follow an event gets it as fresh server data (the hook calls `router.refresh()`).

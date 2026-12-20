@@ -7,6 +7,7 @@ import {
   Instrument_Serif,
 } from "next/font/google";
 import { cookies } from "next/headers";
+import { PageReady } from "@/components/page-ready";
 import { SiteHeader } from "@/components/site-header";
 import { ToastArea } from "@/components/ui";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme";
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteHeader theme={theme} />
         <main className="mx-auto max-w-300 px-6 py-10">{children}</main>
         <ToastArea />
+        <PageReady />
       </body>
     </html>
   );

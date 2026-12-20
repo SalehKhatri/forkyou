@@ -3,6 +3,7 @@
 import type { BadgeId, BadgesSeen, MeBadgesResponse } from "@forkyou/shared";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api.client";
+import { holdPageReady } from "@/lib/page-ready";
 
 /** Tiers earned since the last visit, newest last, for the "earned" toast. */
 export type Unseen = { badge: BadgeId; tier: number }[];
@@ -20,6 +21,7 @@ export function useMyBadges() {
 
   useEffect(() => {
     let cancelled = false;
+    const ready = holdPageReady();
     api<MeBadgesResponse>("/v1/me/badges")
       .then((badges) => {
         if (cancelled) return;
@@ -36,9 +38,11 @@ export function useMyBadges() {
       })
       .catch((e: Error) => {
         if (!cancelled) setError(e.message);
-      });
+      })
+      .finally(ready);
     return () => {
       cancelled = true;
+      ready();
     };
   }, []);
 

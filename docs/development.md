@@ -64,7 +64,8 @@ How to write them: [AGENTS.md → Tests](../AGENTS.md#tests). API tests (`apps/a
 (`apps/api/test/database-url.ts`). Shared (`packages/shared/src/*.test.ts`) tests schema rules; web
 (`apps/web/src/**/*.test.ts(x)`) tests pure helpers and components in jsdom with Testing Library;
 the extension's (`extensions/vscode/src/*.test.ts`) run without VS Code. `pnpm test` runs all of
-those; `pnpm test:scripts` runs the repo scripts' (`scripts/*.test.mjs`, Node's test runner).
+those; `pnpm test:scripts` runs the repo scripts' and the `verify-ui` sweep's rules
+(`scripts/*.test.mjs`, `.claude/skills/*/*.test.mjs`, Node's test runner).
 
 ## Commit hooks
 
@@ -88,7 +89,7 @@ The hooks need `node` on your PATH (git apps that don't load your shell may miss
 
 With `pnpm dev` running, the `verify-ui` sweep loads pages in headless Chrome in both themes at
 phone, tablet and desktop widths, reports what's broken (console errors, sideways scrolling,
-spilling text, unnamed controls…) and screenshots each
+spilling text, unnamed controls, contrast, tap targets…) and screenshots each
 ([`SKILL.md`](../.claude/skills/verify-ui/SKILL.md) has the full checklist):
 
 ```bash
