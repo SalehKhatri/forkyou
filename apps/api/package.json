@@ -18,7 +18,9 @@
     "db:reset-agent": "tsx --env-file-if-exists=.env scripts/reset-agent.ts",
     "db:rebuild-rollups": "tsx --env-file-if-exists=.env scripts/rebuild-daily-stats.ts",
     "db:award-badges": "tsx --env-file-if-exists=.env scripts/award-badges.ts",
-    "leaderboard": "tsx --env-file-if-exists=.env scripts/leaderboard.ts"
+    "leaderboard": "tsx --env-file-if-exists=.env scripts/leaderboard.ts",
+    "docs:gen": "tsx scripts/gen-api-docs.ts",
+    "docs:check": "tsx scripts/gen-api-docs.ts --check"
   },
   "dependencies": {
     "@forkyou/shared": "workspace:^",

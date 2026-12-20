@@ -62,6 +62,7 @@ Full setup, including the GitHub OAuth app: [docs/development.md](docs/developme
 | `pnpm lint` / `pnpm lint:fix` | Biome lint and format check / autofix                                                   |
 | `pnpm db:generate`            | Create a migration from changes to `apps/api/src/db/schema.ts`                          |
 | `pnpm db:migrate`             | Apply migrations to `DATABASE_URL`                                                      |
+| `pnpm docs:gen`               | Regenerate the generated parts of `docs/api.md` and `docs/data-model.md`                |
 
 ## Repository layout
 

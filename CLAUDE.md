@@ -80,8 +80,9 @@ changes, deleting data or migrations, or reversing an ADR.
 
 Docs change in the same change as the code:
 
-- A request/response shape, endpoint, limit or error code → `docs/api.md` (+ `packages/shared`)
-- The database schema → `docs/data-model.md` + a generated migration
+- A request/response shape, endpoint, limit or error code → `docs/api.md` (+ `packages/shared`,
+  then `pnpm docs:gen`)
+- The database schema → `docs/data-model.md` + a generated migration, then `pnpm docs:gen`
 - Extension behaviour or what is collected → `docs/extensions.md` (+ an ADR if collection changes)
 - Setup, scripts or env vars → `docs/development.md`, the relevant `.env.example`, `README.md` if it's in quick start
 - Deployment, CI, secrets, infrastructure → `docs/deployment.md`
@@ -102,6 +103,9 @@ Docs change in the same change as the code:
   `docs/adr/TEMPLATE.md` (Context, Decisions, Why; one page; an Area from the index), is never
   rewritten after acceptance (supersede it with a new one, delete the old one, and add it to the
   index's Replaced table), and gets a row in `docs/adr/README.md`.
+- **Generated docs are never edited by hand.** Text between `<!-- generated:… -->` markers in
+  `docs/api.md` and `docs/data-model.md` comes from the code; change the code and run
+  `pnpm docs:gen`. `pnpm lint:ci` fails while they're out of date.
 - **No dated logs or changelogs in `docs/`.** History lives in PRs and git; docs say what is true
   now (`performance.md` keeps current numbers only). The extension's `CHANGELOG.md` is the
   exception: users read it in the Marketplace.
