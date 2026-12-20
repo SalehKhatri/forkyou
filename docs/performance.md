@@ -51,6 +51,11 @@ has a year at 6 h/day (about 32,850 sessions).
 - **How to run it:** [`apps/api/scripts/load/README.md`](../apps/api/scripts/load/README.md). The
   `perf-bench` agent (`.claude/agents/perf-bench.md`) runs `main` and a branch on the same data
   and drafts the rows to change here.
+- **Query budgets, in CI:** [`apps/api/test/query-budgets.test.ts`](../apps/api/test/query-budgets.test.ts)
+  counts the SQL statements one request sends to the leaderboard, `/v1/me/today`, a public profile
+  and the friends board, with 3 people and with 30, and expects the same exact number. It catches
+  an N+1 or an extra round trip in `pnpm test`, where timings would be noise. A change that adds a
+  query on purpose updates the budget in that file and says why in the PR.
 - **Query timings:** warm, p50 of at least 20 runs. Compare with `jit=off`: with Postgres's default
   `jit=on` the same 30-day stats request read 17 to 63 ms across runs.
 - **Time of day matters:** a board's partial first and last days each read up to half a day of raw

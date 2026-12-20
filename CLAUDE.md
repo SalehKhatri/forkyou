@@ -150,8 +150,8 @@ Docs change in the same change as the code:
   `console.error`/`console.warn` with context and no secrets or personal data.
 - Handle errors at the boundary with the standard envelope; never swallow them.
 - Accessibility and both colour schemes are requirements for any UI change.
-- No N+1 queries; indexes match real queries. Measure before optimising and record it in the PR or
-  ADR.
+- No N+1 queries (`apps/api/test/query-budgets.test.ts` guards the busiest endpoints); indexes
+  match real queries. Measure before optimising and record it in the PR or ADR.
 
 ## Local environment notes
 

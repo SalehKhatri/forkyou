@@ -2,8 +2,16 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema.js";
 
-export function createDb(url: string) {
-  const client = postgres(url, { max: 10, onnotice: () => {} });
+/**
+ * `onQuery` is called once for each statement sent; the query-budget tests count with it
+ * (`test/query-budgets.test.ts`). Leave it out in production: it turns on postgres.js's debug hook.
+ */
+export function createDb(url: string, { onQuery }: { onQuery?: () => void } = {}) {
+  const client = postgres(url, {
+    max: 10,
+    onnotice: () => {},
+    ...(onQuery && { debug: () => onQuery() }),
+  });
   const db = drizzle(client, { schema, casing: "snake_case" });
   return {
     db,
