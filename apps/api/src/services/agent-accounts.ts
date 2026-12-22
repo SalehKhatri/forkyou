@@ -8,9 +8,8 @@ import { createAuthSession, upsertGithubUser } from "./auth.js";
 import { ingestSessions } from "./ingest.js";
 
 /**
- * Made-up accounts that agents sign in as on a development database, one each, so an agent never
- * acts as a person (docs/development.md → Agent logins). The GitHub ids are outside the range
- * GitHub hands out to real accounts this decade and apart from the seed's demo users.
+ * One made-up account per agent on a development database, so an agent never acts as a person.
+ * The GitHub ids are beyond what GitHub hands out this decade and apart from the seed's demo users.
  */
 export const AGENT_ACCOUNTS = {
   "agent-main": 9_100_001,
@@ -50,9 +49,8 @@ export function sampleSessions(variant: number, now: Date): Session[] {
 }
 
 /**
- * Deletes the agent's account if it exists (everything it changed goes with it, through
- * `deleteAccount`) and creates it again with a week of sample coding and a new login session.
- * Returns the session token; the old one stops working. Touches no other account.
+ * Everything the agent changed goes with its old account; the new one has a week of sample coding.
+ * The old session token stops working.
  */
 export async function resetAgentAccount(
   db: Db,

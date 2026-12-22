@@ -1,6 +1,5 @@
 import type { GithubProfile } from "./auth.js";
 
-/** The slice of GitHub OAuth the app needs. */
 export interface GithubOAuth {
   authorizationUrl(state: string): URL;
   exchangeCode(code: string): Promise<GithubProfile>;
@@ -10,9 +9,8 @@ type TokenResponse = { access_token?: string; error?: string };
 type GithubUserResponse = { id: number; login: string; name: string | null; avatar_url: string };
 
 /**
- * GitHub's web application flow (docs.github.com, "Authorizing OAuth apps"), with no scopes: the
- * public profile is all ForkYou reads. Errors never include the code or the access token, because
- * the caller logs them.
+ * No scopes: the public profile is all ForkYou reads. Errors never include the code or the access
+ * token, because the caller logs them.
  */
 export function createGithubOAuth(
   config: { clientId: string; clientSecret: string; redirectUri: string },

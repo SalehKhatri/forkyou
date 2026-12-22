@@ -22,13 +22,18 @@ import { days } from "../lib/time.js";
 import { hideFromLeaderboard, listHiddenFromLeaderboard, showOnLeaderboard } from "./moderation.js";
 import { getUserStats } from "./stats.js";
 
+/**
+ * Staff tools (ADR 0024). Every action locks its target, refuses one the actor doesn't outrank, and
+ * records itself in `admin_actions` in the same transaction. Looking isn't acting: any staff
+ * member may search and look up any account.
+ */
+
 export type Actor = { id: string; role: StaffRole };
 
 export type Refusal = "not_found" | "outranked" | "not_staff" | "not_hidden";
 
 type Outcome = { ok: true } | { ok: false; refusal: Refusal };
 
-/** Locks `username`'s row for the rest of `tx` and checks that `actor` may act on it. */
 async function lockTarget(
   tx: Tx,
   env: Env,
@@ -48,9 +53,8 @@ const toMember = (u: User, env: Env): StaffMember => ({
 });
 
 /**
- * Finds accounts for staff (ADR 0024), ignoring case: usernames that start with `q` first, then
- * ones that contain it, each group most recently seen first. Without `q`, the most recently seen
- * accounts. Any staff member may search, since looking isn't acting.
+ * Usernames starting with `q` (any case) first, then ones containing it, each most recently seen
+ * first. Without `q`, the most recently seen accounts.
  */
 export async function searchUsers(
   db: Db,
@@ -78,10 +82,7 @@ export async function searchUsers(
   }));
 }
 
-/**
- * The staff `viewer` may see, most trusted first: everyone ranked at or below them (ADR 0024), so
- * super admins see everyone and moderators only moderators.
- */
+/** Everyone ranked at or below `viewer`, most trusted first. */
 export async function listStaff(db: Db, env: Env, viewer: StaffRole): Promise<StaffMember[]> {
   const rows = await db
     .select()
@@ -102,9 +103,7 @@ export async function listStaff(db: Db, env: Env, viewer: StaffRole): Promise<St
 }
 
 /**
- * Gives `username` a staff role, or changes it (ADR 0024). The actor must outrank the account's
- * current role, so a super admin's own role can't be changed here. Records the change in
- * `admin_actions`; setting the role someone already has changes and records nothing.
+ * A super admin's role can't be changed here. Setting the role someone already has records nothing.
  */
 export async function appointStaff(
   db: Db,
@@ -136,7 +135,7 @@ export async function appointStaff(
   });
 }
 
-/** Removes `username`'s staff role and records it. Super admins can't be removed here. */
+/** Super admins can't be removed here. */
 export async function removeStaff(
   db: Db,
   env: Env,
@@ -162,10 +161,7 @@ export async function removeStaff(
   });
 }
 
-/**
- * Keeps `username` off the public leaderboard (ADR 0024) and records why. Staff can only
- * hide accounts ranked below them. Hiding an already hidden account replaces the reason.
- */
+/** Hiding an already hidden account replaces the reason. */
 export async function hideAccount(
   db: Db,
   env: Env,
@@ -189,7 +185,6 @@ export async function hideAccount(
   });
 }
 
-/** Puts a hidden account back on the leaderboard and records it. */
 export async function showAccount(
   db: Db,
   env: Env,
@@ -235,10 +230,7 @@ function decodeCursor(cursor: string): { createdAt: Date; id: string } | null {
   return id && uuid.test(id) && !Number.isNaN(createdAt.getTime()) ? { createdAt, id } : null;
 }
 
-/**
- * The audit log, newest first, `limit` entries at a time, older than the `before` cursor. Returns
- * null for a malformed cursor.
- */
+/** Newest first, older than the `before` cursor. Null for a malformed cursor. */
 export async function readAudit(
   db: Db,
   { before, limit }: { before?: string; limit: number },
@@ -275,10 +267,8 @@ export async function readAudit(
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 /**
- * An account as staff see it when reviewing it: profile, moderation state, key activity, recent
- * totals and stats in `tz`. Leaves out project names (private to their owner, ADR 0024), API keys
- * and tokens. Any staff member can look up any account; looking isn't acting. Returns null for an
- * unknown username.
+ * Leaves out project names (private to their owner), API keys and tokens. Null for an unknown
+ * username.
  */
 export async function lookupUser(
   db: Db,
@@ -332,9 +322,8 @@ export async function lookupUser(
 }
 
 /**
- * Revokes every active API key of `username`, for a compromised or abusive account. Their editors
- * stop uploading until they create a new key; nothing else changes. Records how many were revoked.
- * Revoking an account with no active keys changes and records nothing.
+ * Their editors stop uploading until they create a new key; nothing else changes. An account with
+ * no active keys records nothing.
  */
 export async function revokeUserKeys(
   db: Db,
@@ -364,10 +353,7 @@ export async function revokeUserKeys(
   });
 }
 
-/**
- * Marks a flagged account as reviewed and fine. Its current flags leave the review queue; new
- * evidence after this brings it back (see `getReviewQueue`). Recorded as `review.dismiss`.
- */
+/** Its current flags leave the review queue; new evidence brings it back (`getReviewQueue`). */
 export async function dismissReview(
   db: Db,
   env: Env,

@@ -6,12 +6,10 @@ import { BADGES, type BadgeId } from "@forkyou/shared";
 import { days as ms } from "../lib/time.js";
 import { countStreaks } from "./stats.js";
 
-/** Days since the epoch, so neighbouring days differ by exactly 1. */
 const dayNumber = (day: string) => Math.round(Date.parse(day) / ms(1));
 /** 0 = Monday … 6 = Sunday. */
 const weekday = (day: string) => (new Date(day).getUTCDay() + 6) % 7;
 
-/** How many of a badge's tiers `value` reaches: 0 for none. */
 export function tiersReached(badge: BadgeId, value: number): number {
   return BADGES[badge].tiers.filter((threshold) => value >= threshold).length;
 }
@@ -29,13 +27,11 @@ export function perfectWeeks(activeDays: string[]): number {
   return [...perWeek.values()].filter((n) => n === 7).length;
 }
 
-/** Weekends with time coded on both the Saturday and the Sunday. */
 export function fullWeekends(activeDays: string[]): number {
   const active = new Set(activeDays.map(dayNumber));
   return activeDays.filter((day) => weekday(day) === 5 && active.has(dayNumber(day) + 1)).length;
 }
 
-/** Comeback: a run of 7 or more days that starts after 30 or more days without coding. */
 export function hasComeback(activeDays: string[]): boolean {
   let previous: number | undefined;
   let runStart = 0;
@@ -53,15 +49,15 @@ export function hasComeback(activeDays: string[]): boolean {
   return false;
 }
 
-/** `day` moved by whole calendar years (29 February lands on 1 March). */
+/** 29 February lands on 1 March. */
 function addYears(day: string, years: number): string {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number];
   return new Date(Date.UTC(y + years, m - 1, d)).toISOString().slice(0, 10);
 }
 
 /**
- * Anniversary: the years on ForkYou, counted from the day you joined, that are over and had at
- * least 100 active days. Returns their numbers (1 for the first year), which are the tiers.
+ * The finished years since `joined` with enough active days for the badge, numbered from 1; the
+ * numbers are the tiers.
  */
 export function anniversaryYears(activeDays: string[], joined: string, today: string): number[] {
   const years: number[] = [];
@@ -74,7 +70,7 @@ export function anniversaryYears(activeDays: string[], joined: string, today: st
   return years;
 }
 
-/** Active days so far in the current year on ForkYou, the one Anniversary will count next. */
+/** The year counts from `joined`, not 1 January: the one Anniversary will count next. */
 export function activeDaysThisYear(activeDays: string[], joined: string, today: string): number {
   let year = 1;
   while (addYears(joined, year) <= today) year++;

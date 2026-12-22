@@ -20,12 +20,8 @@ export type GithubProfile = {
 };
 
 /**
- * Create or refresh the user for a GitHub account. GitHub ids are stable; usernames are not.
- *
- * If another account still holds this username in any case (they renamed on GitHub and someone
- * else took the old name; GitHub names are unique regardless of case), that stale row is moved to
- * `<username>~<githubId>` first, so a name never finds two accounts. Its real username is
- * restored the next time that person logs in.
+ * Another account still holding this username in any case (renamed on GitHub since) becomes
+ * `<username>~<githubId>` until its owner next logs in, so a name never finds two accounts.
  */
 export async function upsertGithubUser(db: Db, profile: GithubProfile): Promise<User> {
   return db.transaction(async (tx) => {
@@ -85,9 +81,8 @@ export async function validateAuthSession(
 }
 
 /**
- * Deletes every login session that has expired, for all users. Expired sessions are also deleted
- * when presented, but one that's never used again (a cleared browser, a lost laptop) would
- * otherwise stay forever. Safe to run from several API instances at once.
+ * For sessions never presented again (presenting one deletes it once expired). Safe to run from
+ * several API instances at once.
  */
 export async function deleteExpiredAuthSessions(db: Db, now: Date): Promise<number> {
   const deleted = await db

@@ -5,9 +5,13 @@ import { apiKeys, codingSessions, type User, userBadges, users } from "../db/sch
 import { listFriends } from "./friends.js";
 
 /**
- * Deletes a user and everything stored for them: login sessions, API keys, coding sessions, their
- * daily_stats rollup, badges, friendships and blocks, all through `on delete cascade`. Takes the
- * user's ingestion lock so a batch that's being stored finishes first instead of failing halfway.
+ * Account-wide operations. The export includes the moderation reason even when it isn't shown on
+ * the dashboard (ADR 0024).
+ */
+
+/**
+ * Everything stored for them goes through `on delete cascade`. Takes their ingestion lock so a
+ * batch being stored finishes first instead of failing halfway.
  */
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
   await db.transaction(async (tx) => {
@@ -16,20 +20,13 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
   });
 }
 
-/**
- * Keeps the time zone the user's browser last reported, for the badges' local days (ADR 0026).
- * Writes only when it changed, so the stats page doesn't write on every visit.
- */
+/** For the badges' local days. Writes only when it changed, so a visit doesn't always write. */
 export async function saveTimeZone(db: Db, user: User, timeZone: string): Promise<void> {
   if (user.timeZone === timeZone) return;
   await db.update(users).set({ timeZone }).where(eq(users.id, user.id));
 }
 
-/**
- * Everything ForkYou stores about a user, for them to download, including the moderation reason
- * even if it isn't shown on their dashboard (ADR 0024), and their friends, friend requests and
- * blocks (ADR 0027). Leaves out secrets: API key and session token hashes.
- */
+/** Everything stored about a user except secrets: API key and session token hashes. */
 export async function exportAccount(
   db: Db,
   user: User,

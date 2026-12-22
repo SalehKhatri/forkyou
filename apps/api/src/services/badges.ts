@@ -14,6 +14,8 @@ import {
 } from "./badge-rules.js";
 import type { RankStandings } from "./rank-badges.js";
 
+/** Badges (ADR 0026). */
+
 export type EarnedTier = { badge: BadgeId; tier: number };
 
 export type NewSession = { startedAt: Date; durationSeconds: number };
@@ -35,10 +37,7 @@ const FROM_ACTIVE_DAYS = [
 export const dayIn = (date: Date, tz: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(date);
 
-/**
- * Seconds coded per local day, oldest first; only days that start in [from, to) if given. The
- * public profile's streak counts these same days (ADR 0027).
- */
+/** Only days that start in [from, to) if given. The profile's streak counts these same days. */
 export async function dayTotals(
   db: Db,
   userId: string,
@@ -57,9 +56,8 @@ export async function dayTotals(
 }
 
 /**
- * Seconds coded between `fromHour` and `toHour` on each local day, for the days with any; only
- * sessions that start in [from, to) if given. Each session is split across the hours it spans,
- * cut in absolute time, as on the profile's heatmap.
+ * Only sessions that start in [from, to) if given. Each session is split across the hours it
+ * spans, cut in absolute time, as on the profile's heatmap.
  */
 async function windowTotals(
   db: Db,
@@ -86,8 +84,8 @@ async function windowTotals(
 }
 
 /**
- * The most languages with an hour or more each in one UTC calendar week, from the rollup; only
- * the weeks that contain `touched` days (UTC, YYYY-MM-DD) if given.
+ * In UTC calendar weeks, each language needing an hour; only the weeks that contain `touched` days
+ * (UTC, YYYY-MM-DD) if given.
  */
 async function mostLanguagesInAWeek(db: Db, userId: string, touched?: string[]): Promise<number> {
   const mondays = [...new Set((touched ?? []).map(utcMonday))];
@@ -123,7 +121,7 @@ async function hoursCoded(db: Db, userId: string): Promise<number> {
 const upTo = (badge: BadgeId, reached: number): EarnedTier[] =>
   Array.from({ length: reached }, (_, i) => ({ badge, tier: i + 1 }));
 
-/** Whether `badge` still has a tier to earn. Anniversary always does: it comes every year. */
+/** Anniversary is always open: it comes every year. */
 const open = (earned: Map<BadgeId, number>, badge: BadgeId) =>
   badge === "anniversary" || (earned.get(badge) ?? 0) < BADGES[badge].tiers.length;
 
@@ -152,7 +150,7 @@ export type Measures = Partial<{
   activeDaysThisYear: number;
 }>;
 
-/** Which measure each badge counts. Rank badges and Anniversary are handled on their own. */
+/** Rank badges and Anniversary are handled on their own. */
 export const MEASURE_OF = {
   spark: "streak",
   kindling: "streak",
@@ -185,7 +183,6 @@ export function tiersFrom(measures: Measures): EarnedTier[] {
   return tiers;
 }
 
-/** What a user has got to, for the rules in `scope`. Reads only; stores nothing. */
 export async function measure(
   db: Db,
   user: { id: string; tz: string; joined: Date },
@@ -241,7 +238,7 @@ async function touchedDayTotals(
   return new Map(totals.filter((t) => localDays.includes(t.day)).map((t) => [t.day, t.seconds]));
 }
 
-/** Inserts the tiers not yet earned and returns only those. */
+/** Returns only the tiers that weren't stored yet. */
 async function store(
   db: Db,
   userId: string,
@@ -263,11 +260,10 @@ export async function loadUser(db: Db, userId: string) {
     .from(users)
     .where(eq(users.id, userId));
   if (!row) return null;
-  // Until the web has told us the user's zone, local rules use UTC (ADR 0026).
+  // Until the web has told us the user's zone, local rules use UTC.
   return { id: row.id, tz: row.timeZone ?? "UTC", joined: row.createdAt };
 }
 
-/** Your best tier of each badge earned so far. */
 export async function earnedSoFar(db: Db, userId: string): Promise<Map<BadgeId, number>> {
   const rows = await db
     .select({ badge: userBadges.badge, tier: sql<number>`max(${userBadges.tier})::int` })
@@ -278,20 +274,8 @@ export async function earnedSoFar(db: Db, userId: string): Promise<Map<BadgeId, 
 }
 
 /**
- * Awards the badges an upload may have earned (ADR 0026), for the sessions it just stored. Call
- * it after `ingestSessions` has committed.
- *
- * Guarantees:
- * - Idempotent: a tier is stored once (`on conflict do nothing`), so retries and concurrent
- *   uploads are safe. Rows are only added, never removed.
- * - Cheap when nothing can change: each rule runs only if these sessions could move it, and not
- *   once its top tier is earned. Hours and Polyglot read the `daily_stats` rollup; Marathon reads
- *   the local days the sessions touch; Night owl and Early bird run only when a session overlaps
- *   their hours; the streak, Perfect week, Weekend warrior, Comeback and Anniversary rules read
- *   the user's active local days, and only when the upload brought a day with no earlier coding.
- * - Rank badges aren't awarded here; they're awarded when a week ends.
- *
- * Returns only the tiers newly earned.
+ * Call after `ingestSessions` commits. Add-only and idempotent, so retries and
+ * concurrent uploads are safe; returns only new tiers. Rank badges are awarded when a week ends.
  */
 export async function awardBadgesForUpload(
   db: Db,
@@ -337,10 +321,7 @@ export async function awardBadgesForUpload(
   return store(db, userId, tiersFrom(await measure(db, user, scope, now)), now);
 }
 
-/**
- * The local day whose night (or morning) a session has time in, or null if it has none. Sessions
- * are at most 15 minutes long, so their first and last moments cover every hour in them.
- */
+/** Sessions are at most 15 minutes long, so their first and last moments cover every hour. */
 function windowDay(s: NewSession, tz: string, badge: keyof typeof WINDOWS): string | null {
   const [fromHour, toHour] = WINDOWS[badge];
   const hourOf = (d: Date) =>
@@ -354,11 +335,7 @@ function windowDay(s: NewSession, tz: string, badge: keyof typeof WINDOWS): stri
   return inside ? dayIn(inside, tz) : null;
 }
 
-/**
- * Whether these sessions took a night (or morning) past the hour it needs, so the count of such
- * days may have grown. Reads only the days they touch, so a night coder's uploads don't recount
- * every night each time.
- */
+/** Reads only the days they touch, so a night coder's uploads don't recount every night. */
 async function crossedTheHour(
   db: Db,
   user: { id: string; tz: string },
@@ -384,17 +361,13 @@ async function crossedTheHour(
   );
 }
 
-/**
- * Every badge a user has earned from their whole history, except the rank badges, for the
- * backfill (`db:award-badges`). Safe to run again: it only adds tiers not yet stored.
- */
+/** Except the rank badges. Safe to run again: it only adds tiers not yet stored. */
 export async function awardAllBadges(db: Db, userId: string, now: Date): Promise<EarnedTier[]> {
   const user = await loadUser(db, userId);
   if (!user) return [];
   return store(db, userId, tiersFrom(await measure(db, user, ALL, now)), now);
 }
 
-/** Every rule at once: the backfill and the badges page need all of them. */
 const ALL: Scope = {
   hours: true,
   polyglot: "all",
@@ -403,10 +376,6 @@ const ALL: Scope = {
   windows: WINDOW_BADGES,
 };
 
-/**
- * Your badges (`GET /v1/me/badges`): every tier earned, and progress on every badge in the
- * catalogue. Rank progress comes from `standings`, the weekly ranking. Reads only.
- */
 export async function getMyBadges(
   db: Db,
   userId: string,
@@ -449,7 +418,7 @@ export async function getMyBadges(
   };
 }
 
-/** Marks tiers as celebrated (`POST /v1/me/badges/seen`). Already-seen tiers keep their time. */
+/** Already-seen tiers keep their time. */
 export async function markBadgesSeen(
   db: Db,
   userId: string,

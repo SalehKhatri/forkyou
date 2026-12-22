@@ -14,6 +14,14 @@ import { days } from "../lib/time.js";
 import { isOnline } from "./presence.js";
 import { utcDay } from "./rollups.js";
 
+/**
+ * The public and friends leaderboards (ADR 0023). Totals are exact, read mostly from daily_stats so
+ * the work grows with users × days, not sessions (#19); that relies on daily_stats equalling the
+ * sum of its sessions (if it drifts, run `db:rebuild-rollups`). Accounts hidden by staff are left
+ * out before the top-100 cut, except a friends board's owner. Nobody with no time in the window
+ * is on a board, the owner included.
+ */
+
 /** Rolling windows, so the board never "resets" to empty at midnight UTC. */
 const RANGE_DAYS: Record<LeaderboardRange, number> = { day: 1, week: 7, month: 30 };
 
@@ -46,12 +54,10 @@ type RawPart = { from: Date; to: Date; sign: 1 | -1 };
 /*
  * A window's partial first and last days are read from raw sessions, on whichever side of the cut
  * is shorter: the part inside the window, or the day's daily_stats total minus the part outside
- * it. daily_stats always equals the sum of its sessions (ADR 0023), so both give the same answer,
- * and a raw read is never more than half a day. Windows are at least a day long, so their first
- * and last days are never the same day.
+ * it. Both give the same answer, and a raw read is never more than half a day. Windows are at
+ * least a day long, so their first and last days are never the same day.
  */
 
-/** Where a window starting at `since` begins in daily_stats, and the raw part that corrects it. */
 function firstDay(since: Date): { fromDay: Date; raw: RawPart } {
   const start = utcMidnight(since);
   const end = new Date(start.getTime() + days(1));
@@ -60,7 +66,6 @@ function firstDay(since: Date): { fromDay: Date; raw: RawPart } {
     : { fromDay: end, raw: { from: since, to: end, sign: 1 } }; // only what came after
 }
 
-/** Where a window ending at `until` stops in daily_stats, and the raw part that corrects it. */
 function lastDay(until: Date): { toDay: Date; raw: RawPart } {
   const start = utcMidnight(until);
   const end = new Date(start.getTime() + days(1));
@@ -81,10 +86,9 @@ function windowRows(
   earlier: { since: Date; until: Date },
   members?: readonly string[],
 ): SQL {
-  // One array parameter, however many members: a list of ids would hit Postgres's limit on
-  // parameters at about 16,000 friends, and change the SQL with every friend count. It's passed as
-  // an array literal ('{…}', ids from our own database) because Drizzle spreads a JS array into a
-  // list; the cast checks every element is a uuid.
+  // An array literal ('{…}', ids from our own database), because Drizzle spreads a JS array into
+  // a list of parameters, which hits Postgres's cap and changes the SQL with every friend count.
+  // The cast checks every element is a uuid.
   const ids = members ? `{${members.join(",")}}` : null;
   const only = (column: SQL) => (ids ? sql` and ${column} = any(${ids}::uuid[])` : sql``);
   const live = firstDay(liveSince);
@@ -93,7 +97,7 @@ function windowRows(
   const first = new Date(Math.min(live.fromDay.getTime(), from.fromDay.getTime()));
   // Grouped here, before the raw rows join it: grouped together with them, Postgres sorts every
   // daily_stats row instead of hashing them, and the sort spills to disk. Summing the int column
-  // (not a bigint cast) keeps the sums in fast 64-bit integers (docs/performance.md).
+  // (not a bigint cast) keeps the sums in fast 64-bit integers.
   const stats = sql`
     select ds.user_id, ds.language,
            sum(case when ds.day >= ${utcDay(live.fromDay)}::date
@@ -122,13 +126,6 @@ function windowRows(
 
 type Members = { ids: readonly string[]; me: string };
 
-/**
- * The rows of a board for `range` at `now`, ranked: everyone visible (the top 100), or just
- * `members`. Both windows are read in one pass, mostly from daily_stats, so correctness depends on
- * daily_stats equalling the sum of the sessions (ADR 0023): if it ever drifts, run
- * `db:rebuild-rollups`. Hidden accounts (ADR 0024) are left out, except the board's own owner on a
- * friends board, who always sees themselves. Users with no time in the window aren't on it.
- */
 async function rankedRows(
   db: Db,
   range: LeaderboardRange,
@@ -136,18 +133,15 @@ async function rankedRows(
   members: Members | null,
 ): Promise<Row[]> {
   const liveSince = new Date(now.getTime() - days(RANGE_DAYS[range]));
-  // The same board at its comparison point, for each entry's previousRank (ADR 0023).
+  // The same board at its comparison point, for each entry's previousRank.
   const then = new Date(now.getTime() - RANK_CHANGE_HOURS[range] * 3_600_000);
   const earlier = { since: new Date(then.getTime() - days(RANGE_DAYS[range])), until: then };
   const visible = members
     ? sql`(u.leaderboard_hidden_at is null or u.id = ${members.me}::uuid)`
     : sql`u.leaderboard_hidden_at is null`;
-  // A friends board has no top-100 cut: there's no cap on friends (ADR 0027).
+  // A friends board has no top-100 cut: there's no cap on friends.
   const limit = members ? sql`` : sql`limit ${LEADERBOARD_SIZE}`;
 
-  // Exact totals for both windows in one pass, mostly from the daily_stats rollup (see
-  // `windowRows`): the work grows with users × days instead of with sessions (ADR 0023,
-  // docs/performance.md, measured in #19).
   return db.execute<Row>(sql`
     with windowed as (${windowRows(liveSince, earlier, members?.ids)}),
     per_language as (
@@ -155,8 +149,8 @@ async function rankedRows(
       from windowed group by 1, 2
     ),
     totals as (
-      -- Hidden accounts (ADR 0024) are dropped before the limit, so they can't take a slot. Rows
-      -- can net to 0 for a language with no time in the window (see windowRows), so it's left out.
+      -- Rows can net to 0 for a language with no time in the window (see windowRows), so it's left
+      -- out.
       select pl.user_id, sum(pl.s)::int as total
       from per_language pl
       join users u on u.id = pl.user_id and ${visible}
@@ -175,7 +169,7 @@ async function rankedRows(
     ),
     earlier_ranks as (${
       members
-        ? // No movement on a friends board yet (ADR 0027), so the earlier window isn't ranked.
+        ? // No movement on a friends board yet, so the earlier window isn't ranked.
           sql`select null::uuid as user_id, null::int as rank where false`
         : sql`
       -- Everyone visible, not just the top 100, so a climber from off the board gets a number.
@@ -221,10 +215,8 @@ function toEntry(r: Row, i: number, tiers: Map<string, Map<BadgeId, number>>, no
 }
 
 /**
- * The board for `range` at `now`: the top 100 visible users by exact time in the rolling window,
- * ties broken by username, each with `previousRank`, their place among everyone visible on the
- * same board at its comparison point (`RANK_CHANGE_HOURS` earlier; null if they had no time then).
- * See `rankedRows` for how it's read. Hidden accounts (ADR 0024) are left out of both rankings.
+ * The top 100, ties broken by username. `previousRank` is the place among everyone visible
+ * `RANK_CHANGE_HOURS` earlier, or null with no time then.
  */
 export async function getLeaderboard(
   db: Db,
@@ -241,21 +233,15 @@ export async function getLeaderboard(
     entries: rows.map((r, i) => ({
       ...toEntry(r, i, tiers, now),
       previousRank: r.previous_rank,
-      // Every row leads somewhere: a public profile, or a switched-off one's private page (ADR
-      // 0027). Accounts hidden by staff aren't on the board.
+      // Every row leads somewhere: a public profile, or a switched-off one's private page.
       hasProfile: true,
     })),
   };
 }
 
 /**
- * `me`'s friends board for `range` (ADR 0027): `me` and their friends, ranked by the public board's
- * rules, so a friend's time is the same number on both. Anyone with time in the window is on it,
- * however far down the public board. Hidden friends are left out; `me` always sees themselves.
- * Every friend's row links to their profile, which friends can see even when it's switched off;
- * your own links unless staff have hidden you (it answers 404 then); switched off, it leads to your
- * private page (ADR 0027). No movement yet: `previousRank` is left out, which clients read as
- * unknown (ADR 0023).
+ * Ranked by the public board's rules but with no top-100 cut. `previousRank` is left out, which
+ * clients read as unknown.
  */
 export async function getFriendsBoard(
   db: Db,

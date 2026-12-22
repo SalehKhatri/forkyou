@@ -4,7 +4,6 @@ import type { Db } from "../db/client.js";
 import { users } from "../db/schema.js";
 import { seconds } from "../lib/time.js";
 
-/** Record a heartbeat (`online: true`) or an explicit sign-off (`online: false`). */
 export async function recordPresence(
   db: Db,
   userId: string,
@@ -26,7 +25,7 @@ export async function recordPresence(
   }
 }
 
-/** SQL condition: user is online right now and allows their presence to be shown. */
+/** Leaves out anyone who hides their presence. */
 export function isOnlineSql(now: Date = new Date()) {
   const since = new Date(now.getTime() - seconds(PRESENCE.onlineWindowSeconds));
   return and(
