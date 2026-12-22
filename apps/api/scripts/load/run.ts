@@ -10,13 +10,21 @@
  * The web side requests the leaderboard and the online list at fixed rates, and, signed in as a
  * random user, friends boards and profiles (ADR 0027): half of the profiles are a friend's, which
  * for a switched-off profile is the uncached friend's view. Prints latency per endpoint every 30 s
- * and a summary at the end.
+ * and a summary at the end; with REPORT_JSON, also writes the summary there as JSON (perf-bench
+ * reads it).
  */
 import { randomInt, randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4100";
 const CLIENTS = Number(process.env.CLIENTS ?? 800);
 const DURATION_MS = Number(process.env.DURATION_S ?? 600) * 1000;
+/**
+ * Runs this long before DURATION_S starts, with latencies not recorded, so the summary leaves out
+ * the start (empty caches, streams still opening). Status codes are counted throughout.
+ */
+const WARMUP_MS = Number(process.env.WARMUP_S ?? 0) * 1000;
+const REPORT_JSON = process.env.REPORT_JSON;
 /** Multiplies every client's request rate, to simulate more users than CLIENTS. */
 const SPEED = Number(process.env.SPEED ?? 1);
 const LEADERBOARD_RPS = Number(process.env.LEADERBOARD_RPS ?? 2);
@@ -33,14 +41,23 @@ const USERS = 2000;
 const LANGUAGES = ["typescript", "python", "rust", "go", "java"];
 const latencies = new Map<string, number[]>();
 const statuses = new Map<string, number>();
+/** The same counts by endpoint, then status (error messages can contain spaces). */
+const statusesByEndpoint = new Map<string, Record<string, number>>();
 let stopping = false;
+let warmingUp = WARMUP_MS > 0;
 
-function record(endpoint: string, ms: number, status: string) {
-  const list = latencies.get(endpoint) ?? [];
-  list.push(ms);
-  latencies.set(endpoint, list);
+/** `always` records the latency during the warm-up too: a stream's time to `ready` happens once. */
+function record(endpoint: string, ms: number, status: string, always = false) {
+  if (!warmingUp || always) {
+    const list = latencies.get(endpoint) ?? [];
+    list.push(ms);
+    latencies.set(endpoint, list);
+  }
   const key = `${endpoint} ${status}`;
   statuses.set(key, (statuses.get(key) ?? 0) + 1);
+  const counts = statusesByEndpoint.get(endpoint) ?? {};
+  counts[status] = (counts[status] ?? 0) + 1;
+  statusesByEndpoint.set(endpoint, counts);
 }
 
 async function call(endpoint: string, path: string, init: RequestInit = {}) {
@@ -140,6 +157,26 @@ const signedIn = (n: number): RequestInit => ({
   headers: { cookie: `fy_session=fy_load_session_${n}; __Host-fy_session=fy_load_session_${n}` },
 });
 
+/**
+ * Seed friends (seed.sql) are: N and N+1 … N+5; every hundredth user and the next 200; load1 and
+ * everyone. A request between them is a 409 (already friends), so pairs come from outside that.
+ */
+const seedFriends = (x: number, y: number) =>
+  x === 1 ||
+  y === 1 ||
+  Math.abs(x - y) <= 5 ||
+  (x % 100 === 0 && y > x && y <= x + 200) ||
+  (y % 100 === 0 && x > y && x <= y + 200);
+
+/** Two different users who aren't friends in the seed, so a request between them is a 2xx. */
+function strangers(): [number, number] {
+  for (;;) {
+    const from = randomUser();
+    const to = randomUser();
+    if (from !== to && !seedFriends(from, to)) return [from, to];
+  }
+}
+
 const streamsDone = new AbortController();
 let eventsReceived = 0;
 
@@ -161,7 +198,7 @@ async function eventStream(n: number) {
       signal: streamsDone.signal,
     });
     if (!res.ok || !res.body) {
-      record(endpoint, performance.now() - opened, String(res.status));
+      record(endpoint, performance.now() - opened, String(res.status), true);
       return;
     }
     const reader = res.body.getReader();
@@ -174,7 +211,7 @@ async function eventStream(n: number) {
       text += decoder.decode(value, { stream: true });
       if (!ready && text.includes("event: ready")) {
         ready = true;
-        record(endpoint, performance.now() - opened, "200");
+        record(endpoint, performance.now() - opened, "200", true);
       }
       // Count only complete events (ended by a blank line); keep the unfinished rest for later, so
       // an event split across two reads is counted once.
@@ -185,7 +222,7 @@ async function eventStream(n: number) {
     }
   } catch (error) {
     if (!stopping)
-      record(endpoint, performance.now() - opened, `error:${(error as Error).message}`);
+      record(endpoint, performance.now() - opened, `error:${(error as Error).message}`, true);
   }
 }
 
@@ -211,7 +248,9 @@ function report(label: string, since: Map<string, number>) {
 }
 
 const started = Date.now();
-console.log(`${CLIENTS} clients × speed ${SPEED} for ${DURATION_MS / 1000}s against ${BASE_URL}`);
+console.log(
+  `${CLIENTS} clients × speed ${SPEED} for ${DURATION_MS / 1000}s (after ${WARMUP_MS / 1000}s warm-up) against ${BASE_URL}`,
+);
 const window = new Map<string, number>();
 const ticker = setInterval(
   () => report(`${Math.round((Date.now() - started) / 1000)}s (last 30s)`, window),
@@ -238,9 +277,7 @@ const work = [
   // Streams for the first EVENT_STREAMS users, then requests between random users to wake them.
   ...Array.from({ length: Math.min(EVENT_STREAMS, USERS) }, (_, i) => eventStream(i + 1)),
   fixedRate("POST /v1/friends/requests", REQUEST_RPS, () => {
-    const from = randomUser();
-    // Never yourself (a 400 that would wake no stream): step 1 to USERS - 1 places on, wrapping.
-    const to = ((from - 1 + randomInt(1, USERS)) % USERS) + 1;
+    const [from, to] = strangers();
     return [
       "/v1/friends/requests",
       {
@@ -254,6 +291,10 @@ const work = [
     ];
   }),
 ];
+if (warmingUp) {
+  await sleep(WARMUP_MS);
+  warmingUp = false;
+}
 await sleep(DURATION_MS);
 stopping = true;
 streamsDone.abort();
@@ -262,5 +303,26 @@ report("whole run", new Map());
 console.log(`--- friend events received by the streams: ${eventsReceived}`);
 console.log("--- status codes");
 for (const [key, count] of [...statuses].sort()) console.log(`${key.padEnd(40)} ${count}`);
+if (REPORT_JSON) {
+  const endpoints = Object.fromEntries(
+    [...latencies].map(([endpoint, list]) => {
+      const sorted = [...list].sort((a, b) => a - b);
+      const at = (p: number) => percentile(sorted, p);
+      return [endpoint, { n: sorted.length, p50: at(50), p95: at(95), p99: at(99) }];
+    }),
+  );
+  writeFileSync(
+    REPORT_JSON,
+    JSON.stringify({
+      clients: CLIENTS,
+      speed: SPEED,
+      warmupS: WARMUP_MS / 1000,
+      durationS: DURATION_MS / 1000,
+      endpoints,
+      statuses: Object.fromEntries(statusesByEndpoint),
+      friendEvents: eventsReceived,
+    }),
+  );
+}
 process.exit(0);
 void work;
