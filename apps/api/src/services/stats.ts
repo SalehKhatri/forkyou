@@ -21,8 +21,8 @@ function daysBetween(a: string, b: string): number {
 }
 
 /**
- * The longest run of consecutive days in `activeDays` (YYYY-MM-DD, ascending, distinct), and the
- * run that's still going: one that includes today, or yesterday, since today isn't over yet.
+ * `activeDays` is ascending and distinct. A run still counts as current if it ends yesterday, since
+ * today isn't over yet.
  */
 export function countStreaks(
   activeDays: string[],
@@ -41,11 +41,8 @@ export function countStreaks(
 }
 
 /**
- * A user's own stats for the last N days, bucketed by calendar day in their time zone. Every
- * figure covers the same days, except the streak, which is all-time. `project` and `language`
- * narrow every figure, the streak included. `streak: false` leaves the streak out, and skips the
- * only query that reads the user's whole history. Projects are private, so this is only ever
- * served to the owner.
+ * The streak is all-time (still narrowed by `project` and `language`); `streak: false` skips the
+ * only whole-history query. Includes project names, so serve it only to its owner.
  */
 export async function getUserStats(
   db: Db,
@@ -161,8 +158,8 @@ export async function getUserStats(
 }
 
 /**
- * Seconds coded today, a calendar day in `tz`. Counts the same sessions as today's entry in
- * getUserStats (by start time), with one indexed query, because editors ask after every upload.
+ * Counts the same sessions as today's entry in getUserStats (by start time), in one indexed query
+ * because editors ask after every upload.
  */
 export async function getTodaySeconds(
   db: Db,

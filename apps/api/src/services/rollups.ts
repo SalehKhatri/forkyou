@@ -8,8 +8,8 @@ type Transaction = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 
 /**
- * Adds newly stored sessions to `daily_stats`. Call inside the transaction that inserted them,
- * with only the rows actually inserted, so the rollup always equals the sum of `coding_sessions`.
+ * Call inside the transaction that inserted them, with only the rows actually inserted, so the
+ * rollup always equals the sum of `coding_sessions`.
  */
 export async function addToDailyStats(
   tx: Transaction,
@@ -35,10 +35,8 @@ export async function addToDailyStats(
 }
 
 /**
- * Recomputes `daily_stats` from `coding_sessions`. Needed only if the two drifted apart, e.g.
- * after rolling back to an API version that predates the rollup and then forward again
- * (docs/deployment.md → Rolling back). Safe to run while the API is up: uploads wait for it to
- * finish (a few seconds per million sessions).
+ * Safe to run while the API is up: uploads wait for it to finish (a few seconds per million
+ * sessions). Returns the number of rows written.
  */
 export async function rebuildDailyStats(db: Db): Promise<number> {
   return db.transaction(async (tx) => {

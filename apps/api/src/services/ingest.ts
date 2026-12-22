@@ -5,7 +5,6 @@ import { codingSessions } from "../db/schema.js";
 import { days, seconds } from "../lib/time.js";
 import { addToDailyStats } from "./rollups.js";
 
-/** Sessions may touch at their edges by this much without counting as overlapping. */
 const OVERLAP_TOLERANCE_MS = seconds(2);
 
 type Interval = { id: string; start: number; end: number };
@@ -14,17 +13,8 @@ const overlaps = (a: Interval, b: Interval) =>
   a.start < b.end - OVERLAP_TOLERANCE_MS && b.start < a.end - OVERLAP_TOLERANCE_MS;
 
 /**
- * Store a batch of sessions for one user.
- *
- * Guarantees:
- * - Idempotent: re-sending a session id is reported as a duplicate, never double-counted.
- * - Plausible: a user's sessions never overlap, so recorded time can't exceed wall-clock time.
- * - Serialised per user: concurrent batches for the same user take an advisory lock, so two
- *   overlapping uploads can't both pass the overlap check.
- * - Rolled up: `daily_stats` is updated in the same transaction from the rows actually inserted,
- *   so it always equals the sum of `coding_sessions` (ADR 0023).
- *
- * Rejected sessions are reported back by id so clients can drop them instead of retrying forever.
+ * Idempotent per session id; a user's sessions never overlap, even across concurrent batches.
+ * Rejected ids are reported so clients drop them; `daily_stats` always equals the sessions' sum.
  */
 export async function ingestSessions(
   db: Db,
@@ -38,7 +28,7 @@ export async function ingestSessions(
     const rejected: IngestResult["rejected"] = [];
     const reject = (id: string, reason: RejectionReason) => rejected.push({ id, reason });
 
-    // 1. Duplicates (already stored). Checked first: a retried session must never be "rejected".
+    // Duplicates first: a retried session must never be "rejected".
     const ids = sessions.map((s) => s.id);
     const existing = await tx
       .select({ id: codingSessions.id })
@@ -48,7 +38,6 @@ export async function ingestSessions(
     const seen = new Set<string>();
     let duplicates = 0;
 
-    // 2. Time-window checks.
     const nowMs = now.getTime();
     const candidates: (Interval & { session: Session })[] = [];
     for (const session of sessions) {
@@ -64,7 +53,7 @@ export async function ingestSessions(
       else candidates.push({ id: session.id, start, end, session });
     }
 
-    // 3. Overlaps within the batch: keep the earlier session.
+    // Within the batch, the earlier of two overlapping sessions wins.
     candidates.sort((a, b) => a.start - b.start);
     const inBatch: typeof candidates = [];
     for (const c of candidates) {
@@ -73,7 +62,6 @@ export async function ingestSessions(
       else inBatch.push(c);
     }
 
-    // 4. Overlaps with sessions already stored.
     let accepted = inBatch;
     const first = inBatch[0];
     const last = inBatch.at(-1);
@@ -104,7 +92,7 @@ export async function ingestSessions(
       });
     }
 
-    // 5. Insert. ON CONFLICT covers an id stored by another user (ids are global).
+    // ON CONFLICT covers an id stored by another user (ids are global).
     let inserted = 0;
     if (accepted.length > 0) {
       const rows = await tx

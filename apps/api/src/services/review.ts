@@ -5,9 +5,10 @@ import { users } from "../db/schema.js";
 import { days } from "../lib/time.js";
 
 /**
- * What puts an account in the review queue (ADR 0024). Tune these here; they only decide what a
- * human is asked to look at, never what happens to the account.
+ * The staff review queue (ADR 0024). Flags only decide what a human is asked to look at, never what
+ * happens to the account.
  */
+
 export const REVIEW = {
   /** Both flags look at the last 7 days, like the weekly leaderboard. */
   windowDays: 7,
@@ -25,11 +26,8 @@ export const REVIEW = {
 const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * Accounts with patterns worth a human look, most time this week first. Leaves out accounts
- * already hidden from the leaderboard. A dismissal (`review.dismiss` in the audit log) hides the
- * flags whose evidence began before it: a new unbroken stretch after the review flags the account
- * again, and a jump returns only if it's still there once the 7-day window starts after the
- * review. Reads every session of the last week, so callers should cache the result.
+ * A dismissal hides only the flags whose evidence began before it; hidden accounts are left out.
+ * Reads every session of the last week, so callers should cache the result.
  */
 export async function getReviewQueue(db: Db, now: Date): Promise<ReviewQueueEntry[]> {
   const since = new Date(now.getTime() - days(REVIEW.windowDays));
@@ -110,10 +108,8 @@ export async function getReviewQueue(db: Db, now: Date): Promise<ReviewQueueEntr
 }
 
 /**
- * The accounts among `ids` that aren't hidden from the leaderboard yet. Takes any number of ids:
- * they go as one array parameter, since a list would hit Postgres's limit of 65,535 parameters and
- * change the SQL with every length. It's an array literal ('{…}', ids from our own database)
- * because Drizzle spreads a JS array into a list; the cast checks every element is a uuid.
+ * Leaves out hidden accounts. Ids go as one array literal, not Drizzle's spread list, so the SQL
+ * never varies or hits Postgres's 65,535-parameter cap; the cast checks each is a uuid.
  */
 export async function accountsToReview(db: Db, ids: readonly string[]) {
   return db

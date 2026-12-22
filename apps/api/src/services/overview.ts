@@ -11,11 +11,11 @@ const TOP_LANGUAGES = 10;
 
 const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
+/** The staff overview (ADR 0024). */
+
 /**
- * The service at a glance for staff (ADR 0024). Daily figures come from the `daily_stats` rollup
- * (UTC days), so they stay cheap as sessions pile up; only the editor mix reads raw sessions, over
- * 7 days rather than 30, because the rollup has no editor column. Measured in #35; current
- * numbers in docs/performance.md. Callers should cache the result.
+ * Daily figures are UTC days from the `daily_stats` rollup; only the editor mix reads raw sessions,
+ * over 7 days not 30, as the rollup has no editor column (#35). Callers should cache the result.
  */
 export async function getOverview(db: Db, env: Env, now: Date): Promise<StaffOverview> {
   const today = utcDay(now);

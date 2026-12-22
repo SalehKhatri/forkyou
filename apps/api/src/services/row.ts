@@ -14,10 +14,11 @@ import { type User, users } from "../db/schema.js";
 import { AppError, notFound } from "../lib/errors.js";
 import { earnedSoFar } from "./badges.js";
 
+/** Row styles, titles and pins (ADR 0026). */
+
 /**
- * Why an unlock isn't available to this user, or null if it is. `saved` means the choice is already
- * on their row: hiding moment badges keeps it without showing it (ADR 0026), so saving it again
- * isn't choosing it.
+ * `saved` means the choice is already on their row: hiding moment badges keeps it without showing
+ * it, so saving it again isn't choosing it.
  */
 function blocked(
   unlock: Unlock | null,
@@ -42,12 +43,8 @@ function blocked(
 }
 
 /**
- * Saves the parts of a user's row in `patch` (ADR 0026).
- *
- * Guarantees: every style, title and pin is one the user has earned, and nothing that comes from
- * a moment badge is newly chosen while they keep those private; one already on their row may be
- * saved again, so editing the rest of the row keeps it. Either the whole patch is saved or none
- * of it. Ranking is never touched.
+ * Only what the user earned, and nothing newly chosen from a moment badge while those are private
+ * (one already on the row may be saved again). All of the patch or none of it.
  */
 export async function saveRow(db: Db, user: User, patch: RowUpdate): Promise<User> {
   const earned = await earnedSoFar(db, user.id);

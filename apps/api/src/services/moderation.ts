@@ -4,10 +4,14 @@ import { users } from "../db/schema.js";
 import { usernameIs } from "../db/username.js";
 
 /**
- * Keeps an account off the public leaderboard (ADR 0024). Its owner keeps their dashboard,
- * stats and uploads, and sees that they're hidden. The reason is always in their data export;
- * with `showReason` it's also shown on their dashboard. Takes effect when the
- * leaderboard cache next refreshes (under a minute). Returns false if no user has that username.
+ * Hiding accounts from the public leaderboard (ADR 0024). The owner keeps their dashboard, stats
+ * and uploads, and sees that they're hidden. Hiding and showing return false if no user has that
+ * name.
+ */
+
+/**
+ * Takes effect when the leaderboard cache next refreshes (under a minute). The reason is always in
+ * their export; with `showReason` it's also on their dashboard.
  */
 export async function hideFromLeaderboard(
   db: Db | Tx,
@@ -28,7 +32,6 @@ export async function hideFromLeaderboard(
   return rows.length > 0;
 }
 
-/** Undoes `hideFromLeaderboard`. Returns false if no user has that username. */
 export async function showOnLeaderboard(db: Db | Tx, username: string): Promise<boolean> {
   const rows = await db
     .update(users)

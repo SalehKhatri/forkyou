@@ -7,10 +7,10 @@ import { days } from "../lib/time.js";
 import { tiersReached } from "./badge-rules.js";
 import type { EarnedTier } from "./badges.js";
 
-/** Finished weeks a user ended in the top 10, the top 3 and at #1. */
+/** Rank badges (ADR 0026), from every finished UTC calendar week, Monday to Sunday. */
+
 export type RankWeeks = { top10: number; podium: number; champion: number };
 
-/** Every ranked user's weeks, by user id, and the week they were counted up to. */
 export type RankStandings = { before: string; weeks: Record<string, RankWeeks> };
 
 /** The Monday (YYYY-MM-DD) that starts the UTC calendar week containing `now`. */
@@ -21,17 +21,8 @@ export function weekStart(now: Date): string {
 }
 
 /**
- * Ranks every finished UTC calendar week, Monday to Sunday, from the `daily_stats` rollup, and
- * awards the rank badges (ADR 0026): Top 10's tiers by the number of weeks in the top 10, Podium
- * for a week in the top 3, Champion for a week at #1.
- *
- * Guarantees:
- * - Ranked like the leaderboard: most time first, ties by username, hidden accounts (ADR 0024)
- *   left out before ranking, so they take no place and earn nothing.
- * - Idempotent: every week is recomputed and tiers are inserted if missing, so no snapshot table
- *   is needed (ADR 0023), and running it again, or on several API instances, changes nothing.
- *
- * Returns the standings, which also give each user's progress, and the tiers newly earned.
+ * Ranked like the leaderboard (ties by username; hidden accounts take no place). Idempotent, so
+ * running it again, or on several API instances, changes nothing.
  */
 export async function awardRankBadges(
   db: Db,
@@ -82,15 +73,14 @@ export async function awardRankBadges(
 }
 
 /**
- * How the standings are cached: refreshed in the background once they're an hour old, and the
- * old ones served meanwhile for up to 8 days, so no request waits for the ranking (about 3 s at
- * 10,000 users, measured in #108, docs/performance.md).
+ * Refreshed in the background once an hour old, the old standings served meanwhile for up to 8
+ * days, so no request waits for the ranking (about 3 s at 10,000 users, #108).
  */
 export const RANK_CACHE = { ttlMs: 60 * 60_000, maxStaleMs: days(8) };
 
 /**
- * The latest standings. Each refresh ranks every finished week and awards the rank badges, so a
- * week's badges arrive within an hour of Monday 00:00 UTC (the API also refreshes hourly).
+ * Each refresh also awards the rank badges, so a week's badges arrive within an hour of Monday
+ * 00:00 UTC (the API also refreshes hourly).
  */
 export function getRankStandings(
   cache: TtlCache<RankStandings>,

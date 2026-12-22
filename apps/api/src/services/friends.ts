@@ -19,27 +19,25 @@ import { notifyFriend } from "../lib/events.js";
 
 /**
  * Friends and friend requests (ADR 0027). A friendship is mutual: one person asks, the other
- * accepts. Each pair has at most one row, stored with the smaller id as `user_a`. Sending takes a
- * lock on the pair, so two people asking each other at once end up friends rather than with two
- * requests; accepting, declining and removing are single conditional statements.
+ * accepts. Each pair has at most one row, stored with the smaller id as `user_a`. Sending and
+ * blocking take a lock on the pair, so two people asking each other at once end up friends rather
+ * than with two requests; accepting, declining and removing are single conditional statements.
  *
  * A block ends anything between two people and stops the blocked one asking again, by name or by
- * friend link, and it tells them so (`blocked_you`, ADR 0027). Nothing here tells someone they were
- * declined, or whether a username exists or was hidden by staff: those answer like nothing is
- * there.
+ * friend link, and they're told (`blocked_you`). Your own block is checked before theirs, so their
+ * blocking you back never changes what you see.
+ *
+ * Nothing here tells someone they were declined, cancelled or unfriended, or whether a username
+ * exists: an unknown name and an account hidden by staff answer like nothing is there. A hidden
+ * account can still be reached by its friend link (the owner's consent) or once there's a request
+ * between you. A switched-off profile is reachable by name like a public one.
  */
 
 const ordered = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);
 
-/** Serialises sending and blocking for one pair, whichever of the two does it. */
 const lockPair = (tx: Tx, a: string, b: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`friends:${a}:${b}`}))`);
 
-/**
- * The other person, by username in any case, or null if there's no such account. Callers answer a
- * null with the same 404 they give when there's nothing between you, so these endpoints never
- * say whether a username exists.
- */
 async function findOther(db: Db | Tx, me: User, username: string): Promise<User | null> {
   const [other] = await db.select().from(users).where(usernameIs(username)).limit(1);
   if (other?.id === me.id) {
@@ -48,23 +46,12 @@ async function findOther(db: Db | Tx, me: User, username: string): Promise<User 
   return other ?? null;
 }
 
-/**
- * Whether a request or block by username can reach them. An account hidden by staff answers exactly
- * like a username that doesn't exist (ADR 0024), so naming one mustn't tell you it's there; they
- * can still ask you, or be asked through a friend link. A switched-off profile shows a private page
- * to everyone (ADR 0027), so it's reachable by name like a public one.
- */
 const askableByName = (u: User) => u.leaderboardHiddenAt === null;
 
 const blockedYou = (username: string) =>
   new AppError(403, "blocked_you", `${username} has blocked you`);
 
-/**
- * Whether the account named `username` has blocked `viewer`, for its profile and private page
- * (ADR 0027). False for an unknown name, for a staff-hidden account (which must look unknown even
- * to someone it blocked), and whenever `viewer` blocked them too: your own block comes first and
- * never hides them from you, so their blocking you back changes nothing you see. One query.
- */
+/** False for an unknown or staff-hidden name, and whenever `viewer` has blocked them too. */
 export async function blockedByName(db: Db, username: string, viewer: string): Promise<boolean> {
   const [row] = await db
     .select({ id: friendBlocks.blockerId })
@@ -93,9 +80,8 @@ async function hasBlocked(db: Db | Tx, blocker: string, blocked: string): Promis
 }
 
 /**
- * The owner of a friend link, found by the token's hash; null for an unknown or replaced link. Not
- * locked: a request that read the old link a moment before it was replaced still lands, which is
- * fine, since the owner had just shared that link.
+ * Not locked: a request that read the old link a moment before it was replaced still lands, which
+ * is fine, since the owner had just shared that link.
  */
 async function linkOwner(db: Db | Tx, token: string): Promise<User | null> {
   const [owner] = await db
@@ -115,10 +101,7 @@ async function pairRow(db: Db | Tx, me: string, other: string) {
   return row;
 }
 
-/**
- * Counts one request against today's FRIEND_REQUESTS_PER_DAY, a UTC day. The counter resets on the
- * first request of a new day.
- */
+/** Per UTC day: the counter resets on the first request of a new day. */
 async function countRequest(tx: Tx, me: User, now: Date): Promise<void> {
   const today = now.toISOString().slice(0, 10);
   const [counted] = await tx
@@ -145,10 +128,7 @@ async function countRequest(tx: Tx, me: User, now: Date): Promise<void> {
   }
 }
 
-/**
- * Your friends and the requests waiting on either side, newest first. Hidden accounts stay in the
- * list (ADR 0027): moderation keeps them off boards, not out of your friends.
- */
+/** Staff-hidden accounts stay in: moderation keeps them off boards, not out of your friends. */
 export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
   const otherId = sql<string>`case when ${friendships.userA} = ${me.id}
     then ${friendships.userB} else ${friendships.userA} end`;
@@ -197,13 +177,8 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
 }
 
 /**
- * Asks someone to be your friend, by username or with their friend link's token. If they had
- * already asked you, this accepts theirs instead (`friends`). Asking again while your request
- * waits changes nothing and isn't counted.
- *
- * Refuses with 404 when there's nobody to ask: an unknown name or link, or, by name, someone hidden
- * by staff (a link is its owner's consent, so it reaches them anyway), even if they blocked you.
- * A switched-off profile is reached by name like a public one (ADR 0027).
+ * If they had already asked you, this accepts theirs instead (`friends`). Asking again while your
+ * request waits changes nothing and isn't counted.
  */
 export async function sendFriendRequest(
   db: Db,
@@ -232,14 +207,10 @@ export async function sendFriendRequest(
       .from(friendships)
       .where(and(eq(friendships.userA, a), eq(friendships.userB, b)))
       .for("update");
-    // Your own block first: you know you blocked them, so it reveals nothing, and checking it
-    // before theirs means their blocking you back never changes what you see.
     if (await hasBlocked(tx, me.id, other.id)) {
       throw new AppError(409, "blocked", `You've blocked ${other.username}. Unblock them first.`);
     }
-    // With nothing between you yet, someone hidden by staff looks like an unknown name. Once
-    // they've asked you, their name is already in your list, so asking back works. Checked before
-    // their block, so a block never reveals a hidden account.
+    // Before their block, so a block never reveals a hidden account.
     if (!existing && !viaLink && !askableByName(other)) throw nobody();
     if (await hasBlocked(tx, other.id, me.id)) throw blockedYou(other.username);
 
@@ -278,7 +249,6 @@ export async function sendFriendRequest(
   });
 }
 
-/** Accepts the request `username` sent you, and tells them live (ADR 0027). */
 export async function acceptFriendRequest(
   db: Db,
   me: User,
@@ -312,10 +282,7 @@ export async function acceptFriendRequest(
   });
 }
 
-/**
- * Declines the request `username` sent you, or cancels the one you sent them. Quiet either way
- * (ADR 0027): the row goes, and nobody is told.
- */
+/** Declines the request `username` sent you, or cancels the one you sent them. */
 export async function deleteFriendRequest(db: Db, me: User, username: string): Promise<void> {
   const other = await findOther(db, me, username);
   if (!other) throw notFound("Friend request");
@@ -329,7 +296,6 @@ export async function deleteFriendRequest(db: Db, me: User, username: string): P
   if (!deleted) throw notFound("Friend request");
 }
 
-/** Ends a friendship, from either side, quietly. */
 export async function removeFriend(db: Db, me: User, username: string): Promise<void> {
   const other = await findOther(db, me, username);
   if (!other) throw notFound("Friend");
@@ -343,11 +309,6 @@ export async function removeFriend(db: Db, me: User, username: string): Promise<
   if (!deleted) throw notFound("Friend");
 }
 
-/**
- * Whose friend link this is, and how you're connected already, for the page a link opens:
- * `blocked` if you've blocked them, `blocked_you` if they blocked you (ADR 0027). Your own block
- * is checked first, as when sending.
- */
 export async function resolveFriendLink(db: Db, me: User, token: string): Promise<FriendLinkOwner> {
   const owner = await linkOwner(db, token);
   if (!owner) throw notFound("Friend link");
@@ -361,10 +322,7 @@ export async function resolveFriendLink(db: Db, me: User, token: string): Promis
   return { ...person, status: row.requestedBy === me.id ? "outgoing" : "incoming" };
 }
 
-/**
- * Makes you a new friend link, replacing the old one, which stops working. Returns the token once:
- * only its SHA-256 is stored (ADR 0027), like every other token.
- */
+/** The old link stops working. The token is returned only here: just its hash is stored. */
 export async function createFriendLink(db: Db, me: User, now: Date): Promise<{ token: string }> {
   const token = generateToken();
   await db
@@ -374,7 +332,6 @@ export async function createFriendLink(db: Db, me: User, now: Date): Promise<{ t
   return { token };
 }
 
-/** Turns your friend link off. Doing it with no link changes nothing. */
 export async function deleteFriendLink(db: Db, me: User): Promise<void> {
   await db
     .update(users)
@@ -383,15 +340,8 @@ export async function deleteFriendLink(db: Db, me: User): Promise<void> {
 }
 
 /**
- * Blocks `username`: ends any friendship or request between you, and stops them asking you again,
- * by name or by link. They're told when they next act: their requests and your profile say so
- * (ADR 0027). Blocking again changes nothing.
- *
- * It only stores a block on someone you can already see: a public profile or a switched-off one's
- * private page (ADR 0027), anyone with a request or friendship with you, or someone you've blocked
- * already. For an unknown name, or someone hidden by staff with nothing between you, it stores
- * nothing and answers `false`, the same either way, so neither the answer nor your blocked list
- * can tell you whether such an account exists (ADR 0024). `true` once they're blocked.
+ * Stores nothing and answers `false` for an unknown name, or a staff-hidden account with nothing
+ * between you; `true` once they're blocked. Blocking again changes nothing.
  */
 export async function blockUser(
   db: Db,
@@ -422,7 +372,7 @@ export async function blockUser(
   });
 }
 
-/** Unblocks `username`. Nothing comes back: you'd both have to ask again. Unknown names are OK. */
+/** A friendship the block ended doesn't come back: you'd both have to ask again. */
 export async function unblockUser(db: Db, me: User, username: string): Promise<void> {
   const [other] = await db.select().from(users).where(usernameIs(username)).limit(1);
   if (!other) return;
@@ -431,7 +381,6 @@ export async function unblockUser(db: Db, me: User, username: string): Promise<v
     .where(and(eq(friendBlocks.blockerId, me.id), eq(friendBlocks.blockedId, other.id)));
 }
 
-/** The ids of `me`'s friends: accepted friendships only, never pending requests. */
 export async function friendIds(db: Db, me: string): Promise<string[]> {
   const rows = await db
     .select({
@@ -448,25 +397,18 @@ export async function friendIds(db: Db, me: string): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-/** Whether two people are friends (an accepted friendship, not a request). */
 export async function areFriends(db: Db, x: string, y: string): Promise<boolean> {
   const row = await pairRow(db, x, y);
   return row?.status === "accepted";
 }
 
-/**
- * How you're connected to `username`, for their profile's "Add friend" button. Answers `none` for
- * anyone you have nothing with, unknown names and staff-hidden accounts included, so it never says
- * whether an account exists. Your own block shows as `blocked`; theirs on you as `blocked_you`
- * (ADR 0027).
- */
 export async function friendStatus(db: Db, me: User, username: string): Promise<FriendStatus> {
   const [other] = await db.select().from(users).where(usernameIs(username)).limit(1);
   if (!other) return { status: "none" };
   if (other.id === me.id) return { status: "self" };
   if (await hasBlocked(db, me.id, other.id)) return { status: "blocked" };
   const row = await pairRow(db, me.id, other.id);
-  // A block ends any friendship, so a block on you means no row. A hidden account stays unknown.
+  // A block ends any friendship, so a block on you means no row; a hidden account stays unknown.
   if (!row && askableByName(other) && (await hasBlocked(db, other.id, me.id)))
     return { status: "blocked_you" };
   if (!row) return { status: "none" };
@@ -475,12 +417,11 @@ export async function friendStatus(db: Db, me: User, username: string): Promise<
 }
 
 /**
- * What a returning tab missed (ADR 0027): how many requests wait for `me`, and who accepted
- * `me`'s requests since `me` last saw it, oldest first and at most `FRIEND_NOTIFICATIONS_PAGE`:
- * as many as one "seen" call takes, so a client marks those and asks again for the rest. Both
- * read through the indexes on the pair (`user_a`, and `user_b`): `requested_by` alone has none.
+ * `accepted` is oldest first and at most as many as one "seen" call takes, so a client marks those
+ * and asks again for the rest.
  */
 export async function friendNotifications(db: Db, me: User): Promise<FriendNotifications> {
+  // Both queries filter on the pair to use its indexes: `requested_by` alone has none.
   const mine = or(eq(friendships.userA, me.id), eq(friendships.userB, me.id));
   const [waiting] = await db
     .select({ n: count() })
@@ -508,9 +449,8 @@ export async function friendNotifications(db: Db, me: User): Promise<FriendNotif
 }
 
 /**
- * Marks the acceptances of `me`'s requests by `usernames` as seen: the ones the web showed. Only
- * those, so an acceptance that arrived after the tab last looked is still shown next time.
- * Usernames match in any case; ones that aren't an unseen acceptance are ignored.
+ * Only the names given, so an acceptance that arrived after the tab last looked is still shown
+ * next time. Names match in any case; ones that aren't an unseen acceptance are ignored.
  */
 export async function markAcceptancesSeen(
   db: Db,
@@ -518,9 +458,10 @@ export async function markAcceptancesSeen(
   usernames: readonly string[],
   now: Date,
 ): Promise<void> {
-  // One parameter however many names (AGENTS.md → API). Each name is quoted: Postgres reads a
-  // bare `null` in an array literal as SQL NULL, and "null" is a valid username. The schema's
-  // username pattern means a name never holds a quote or a backslash.
+  // One parameter however many names, so the SQL never varies or hits Postgres's parameter cap.
+  // Each name is quoted: Postgres reads a bare `null` in an array literal as SQL NULL, and "null"
+  // is a valid username. The schema's username pattern means a name never holds a quote or a
+  // backslash.
   const names = `{${usernames.map((u) => `"${u.toLowerCase()}"`).join(",")}}`;
   await db
     .update(friendships)
