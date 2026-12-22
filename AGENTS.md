@@ -28,7 +28,7 @@ pnpm dev              # api :4000 + web :3000
 pnpm check            # lint + typecheck + test (+ scripts) + build: CI. Not in a checkout running pnpm dev
 pnpm test             # needs Postgres; uses TEST_DATABASE_URL (default forkyou_v2_test)
 pnpm lint:fix         # Biome: format + safe lint fixes
-pnpm lint:ci          # what CI lints, formatting and Markdown included, and that generated docs are current
+pnpm lint:ci          # what CI lints: formatting and Markdown, generated docs current, workflows pinned
 pnpm docs:gen         # regenerate the generated parts of docs/api.md and docs/data-model.md
 pnpm test:scripts     # tests for the repo scripts (the commit hook's check) and the sweep's rules
 pnpm db:generate      # migration from schema.ts changes (never hand-write migrations)
