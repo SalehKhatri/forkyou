@@ -156,12 +156,13 @@ Docs change in the same change as the code:
 - `.github/workflows/ci.yml` (lint:ci, build, typecheck, tests on Postgres, scripts' tests, the
   `.vsix` package and check, the API Docker image) and `pr.yml` (title, branch, nothing private in
   the diff, a size warning) must stay green; local-only passes are bugs.
-- Never bypass checks: no `--no-verify`, disabled jobs or tests, or `continue-on-error` on required
-  steps.
-- Workflow changes need the user's approval. Minimal `permissions:`; pin actions to a major
-  version (a commit SHA outside `actions/*` and `docker/*`); never echo secrets.
-- Secrets live in GitHub Environments; each new one is documented in `docs/deployment.md` (name,
-  purpose, where set).
+- Never bypass checks: no `--no-verify`, or disabled jobs or tests.
+- Workflow changes need the user's approval, and never echo secrets. `scripts/check-workflows.mjs`
+  (in `lint:ci`) checks the rest: `permissions:`, pinned actions, no `continue-on-error`, and every
+  secret documented in `docs/deployment.md`.
+- Grant only the permissions a job needs (the checker refuses only a missing block or
+  `write-all`). Secrets live in GitHub Environments; each has its purpose and where it's set next
+  to its name in `docs/deployment.md`.
 - Deploys only from `main` after CI (`deploy-api.yml` for the API image, Vercel for web). No manual
   or branch deploys.
 - Migrations are rollback-safe: the previous API must work on the new schema (expand → migrate →
