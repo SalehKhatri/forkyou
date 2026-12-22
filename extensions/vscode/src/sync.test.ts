@@ -15,7 +15,6 @@ function session(n: number): SessionInput {
   };
 }
 
-/** An in-memory queue with the SessionQueue methods the syncer uses. */
 function memoryQueue(initial: SessionInput[], batchSize = 500) {
   let sessions = [...initial];
   return {

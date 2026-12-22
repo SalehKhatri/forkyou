@@ -12,13 +12,13 @@ export interface PresenceOptions {
 
 /**
  * Tells the server whether the user is coding right now (docs/extensions.md → Presence). While
- * the user is active it sends `online` with the current language, at most once a minute unless
- * the language changes. It sends `offline` once when they go idle, sign out or close VS Code.
- * Leaving the window only stops the heartbeat: see `leftWindow`.
- * The server also times out a client that stops sending, so a crash needs no cleanup.
+ * the user is active it sends `online` with the current language, at most every
+ * `PRESENCE.heartbeatSeconds` unless the language changes, and `offline` once when they go idle,
+ * sign out or close VS Code (leaving the window only stops the heartbeat). The server times out a
+ * client that stops sending, so a crash needs no cleanup.
  */
 export class Presence {
-  /** The server was last told `online`. */
+  /** The server was last told `online` (not whether the user is active). */
   private online = false;
   /** The window lost focus since the last activity: no heartbeats, but no `offline` either. */
   private away = false;
@@ -60,8 +60,8 @@ export class Presence {
   }
 
   /**
-   * The user left: idle, signed out or VS Code closing. Resolves once pending
-   * updates have been sent (or failed), so callers can wait for `offline` before signing out.
+   * The user left: idle, signed out or VS Code closing. Resolves once pending updates have been
+   * sent (or failed), so callers can wait for `offline` before signing out.
    */
   inactive(): Promise<void> {
     if (!this.online) return this.sending;

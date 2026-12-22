@@ -2,7 +2,7 @@ import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:
 import { join } from "node:path";
 import { LIMITS, type SessionInput, sessionInputSchema } from "@forkyou/shared";
 
-/** A queue file not written for this long belongs to a window that's gone; another window adopts it. */
+/** A queue file unwritten for this long belongs to a closed window, so another one adopts it. */
 export const STALE_MS = 5 * 60_000;
 const MAX_AGE_MS = LIMITS.maxSessionAgeDays * 24 * 60 * 60_000;
 const FILE_PATTERN = /^queue-[\w-]+\.json$/;
@@ -10,11 +10,11 @@ const FILE_PATTERN = /^queue-[\w-]+\.json$/;
 /**
  * Closed sessions waiting to be uploaded, persisted so they survive restarts and offline periods.
  *
- * Every VS Code window runs its own copy of the extension. Each window writes only its own file
- * (`queue-<windowId>.json`) so concurrent windows can't overwrite each other's sessions, and
- * `touch()` refreshes the file while the window is alive. Files from windows that stopped
- * refreshing them are adopted. Two windows adopting the same file at once upload some sessions
- * twice; the server recognises those as duplicates by id. Sessions are never lost this way.
+ * Every VS Code window runs its own copy of the extension and writes only its own file
+ * (`queue-<windowId>.json`), so concurrent windows can't overwrite each other's sessions.
+ * `refresh()` rewrites it every minute (`Syncer.tick()`); a file left unwritten for STALE_MS is
+ * adopted by another window. Two windows adopting the same file at once upload some sessions
+ * twice; the server recognises those as duplicates by id, so no session is lost.
  */
 export class SessionQueue {
   private sessions: SessionInput[] = [];

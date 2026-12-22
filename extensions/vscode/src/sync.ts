@@ -24,7 +24,7 @@ export interface SyncerOptions {
   /** Returns a number in [0, 1). Defaults to Math.random; injected so tests are deterministic. */
   random?: () => number;
   log: { info(message: string): void; warn(message: string): void };
-  /** Called when the server stops accepting the key (401) or this extension version (410). */
+  /** Called when the server stops accepting the key or this extension version. */
   onStopped: (reason: StopReason) => void;
   /** Called after each batch the server processed. */
   onUploaded?: () => void;
@@ -34,8 +34,7 @@ export interface SyncerOptions {
  * Uploads queued sessions (docs/extensions.md → Sync). Sessions leave the queue only after the
  * server has processed them: accepted, duplicate or rejected alike, since a rejected session
  * would be rejected again forever. Network and server errors back off from 1 to 15 minutes, with
- * jitter. A 401
- * or 410 stops uploads until `resume()`; sessions keep queueing meanwhile.
+ * jitter. `unauthorized` or `outdated` stops uploads until `resume()`; sessions keep queueing.
  */
 export class Syncer {
   private failures = 0;

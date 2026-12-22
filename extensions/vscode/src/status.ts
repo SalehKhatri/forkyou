@@ -8,7 +8,6 @@ export type StatusState =
   | { kind: "today"; seconds: number }
   | { kind: "stopped"; reason: StopReason };
 
-/** The ForkYou item in the status bar: today's coding time, or what needs the user's attention. */
 export class StatusBar implements vscode.Disposable {
   private readonly item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
 

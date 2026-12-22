@@ -4,7 +4,6 @@ import { LIMITS, type SessionInput } from "@forkyou/shared";
 export const IDLE_MS = 2 * 60_000;
 const MAX_SESSION_MS = LIMITS.maxSessionSeconds * 1000;
 
-/** What the user is working on. A change of language or project starts a new session. */
 export interface WorkContext {
   language: string;
   project?: string;
@@ -24,27 +23,24 @@ export interface TrackerOptions {
 interface OpenSession {
   context: WorkContext;
   startMs: number;
-  /** Time of the latest activity. A session never extends past it by more than IDLE_MS. */
+  /** The latest activity. A session never extends past it by more than IDLE_MS. */
   lastMs: number;
   linesAdded: number;
   linesRemoved: number;
 }
 
 /**
- * Turns editor activity into coding sessions (docs/extensions.md → Sessions).
- *
- * A session is a continuous stretch of work in one language and project. It ends when the user
- * goes idle (at their last activity, so idle time is never counted), when `end()` is called (blur,
- * sign-out, exit), or when the language or project changes. Sessions are split at the server's
- * maximum length and ones under a second are dropped. Sessions emitted by one tracker never
- * overlap, which is what the server's plausibility rules require.
+ * Turns editor activity into coding sessions (docs/extensions.md → Sessions): continuous work in
+ * one language and project. A session ends at the last activity once the user goes idle (idle time
+ * never counts), on `end()`, or when the language or project changes. Sessions are split at the
+ * server's maximum length and ones under a second are dropped. One tracker's sessions never
+ * overlap, as the server's plausibility rules require.
  */
 export class SessionTracker {
   private open: OpenSession | null = null;
 
   constructor(private readonly options: TrackerOptions) {}
 
-  /** An edit (with its line counts), selection change or scroll. */
   activity(context: WorkContext, lines: LineCounts = { added: 0, removed: 0 }): void {
     const now = this.options.now();
     if (this.open && now - this.open.lastMs > IDLE_MS) {
@@ -84,7 +80,7 @@ export class SessionTracker {
     if (this.open && this.options.now() - this.open.lastMs > IDLE_MS) this.close(this.open.lastMs);
   }
 
-  /** Closes the current session now: the window lost focus, the user signed out, or VS Code is closing. */
+  /** Closes the open session now, or at the last activity if already idle. */
   end(): void {
     if (this.open) this.close(this.options.now());
   }
@@ -98,7 +94,6 @@ export class SessionTracker {
     this.open = null;
   }
 
-  /** Emits full-length pieces until the open session is no longer than the server allows. */
   private splitLongSession(): void {
     while (this.open && this.open.lastMs - this.open.startMs > MAX_SESSION_MS) {
       const boundary = this.open.startMs + MAX_SESSION_MS;

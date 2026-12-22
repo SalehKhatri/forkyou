@@ -22,7 +22,6 @@ const ME = {
 const OK = { ok: true, data: ME } as const;
 const UNAUTHORIZED = { ok: false, failure: "unauthorized", status: 401, message: "no" } as const;
 
-/** An in-memory stand-in for `vscode.SecretStorage`. */
 function secretStore() {
   const values = new Map<string, string>();
   return {
