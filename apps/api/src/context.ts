@@ -20,9 +20,9 @@ export type Deps = {
    * keys. Cleared with the leaderboard's, whenever what a profile shows can change at once.
    */
   profileCache: TtlCache<PublicProfile | null>;
-  /** The staff overview, cached for a minute: it aggregates the whole service. */
+  /** The staff overview, fresh for a minute: it aggregates the whole service. */
   overviewCache: TtlCache<StaffOverview>;
-  /** The staff review queue, cached for a minute: it reads every session of the last week. */
+  /** The staff review queue, fresh for a minute: it reads every session of the last week. */
   reviewQueueCache: TtlCache<ReviewQueueEntry[]>;
   /**
    * The ranking of every finished week behind the rank badges. Refreshing it awards them. Read
