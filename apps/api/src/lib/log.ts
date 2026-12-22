@@ -4,7 +4,7 @@
  * readable lines. See docs/deployment.md → Logs.
  *
  * Never log personal data or secrets: no API keys, cookies, request bodies, query strings, IP
- * addresses, usernames or user ids (CLAUDE.md → privacy).
+ * addresses, usernames or user ids.
  */
 export type LogValue = string | number | boolean | null | Record<string, number>;
 export type LogFields = Record<string, LogValue>;
@@ -35,7 +35,6 @@ export function createLogger(
   };
 }
 
-/** A logger that keeps lines in memory, for tests. */
 export function memoryLogger(): Logger & { lines: Record<string, unknown>[] } {
   const lines: Record<string, unknown>[] = [];
   const logger = createLogger("json", (line) => lines.push(JSON.parse(line)));

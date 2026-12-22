@@ -1,4 +1,3 @@
-/** True if `tz` is an IANA zone the runtime understands (e.g. "America/New_York"). */
 export function isValidTimeZone(tz: string): boolean {
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: tz });

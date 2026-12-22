@@ -5,7 +5,7 @@ import { errorBody } from "../lib/errors.js";
 /**
  * Endpoints called by ForkYou 1.x extensions. Their data and API keys did not survive the
  * rewrite, so answer fast with 410 instead of letting old installs hang or retry blindly.
- * Remove once traffic to these paths stops (watch the access logs).
+ * Remove once traffic to these paths stops (#218).
  */
 const gone = errorBody(
   "extension_outdated",

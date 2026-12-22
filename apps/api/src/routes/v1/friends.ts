@@ -35,7 +35,7 @@ export const friendRoutes = new Hono<AppEnv>()
   .get("/friends/status/:username", requireAuth("session"), async (c) =>
     c.json(await friendStatus(c.var.deps.db, c.var.user, c.req.param("username"))),
   )
-  // What a returning tab missed while its event stream was closed (ADR 0027).
+  // What a returning tab missed while its event stream was closed.
   .get("/friends/notifications", requireAuth("session"), async (c) =>
     c.json(await friendNotifications(c.var.deps.db, c.var.user)),
   )

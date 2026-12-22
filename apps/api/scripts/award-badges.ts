@@ -1,9 +1,8 @@
 /**
  * Awards everyone the badges their history has already earned (ADR 0026), except the rank badges,
- * which the API awards itself every hour (`awardRankBadges`).
+ * which the API awards itself every hour.
  *   pnpm --filter @forkyou/api db:award-badges
- * Run it once when badges launch. Safe to run again, and while the API is running: it only adds
- * tiers that aren't stored yet.
+ * Safe to run again, and while the API is running: it only adds tiers that aren't stored yet.
  */
 import { asc } from "drizzle-orm";
 import { createDb } from "../src/db/client.js";

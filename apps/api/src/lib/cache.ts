@@ -14,15 +14,14 @@ export interface TtlCacheOptions {
 }
 
 /**
- * Tiny in-process cache for expensive reads (the leaderboard). Callers never wait for a refresh
- * once a value exists, and the work behind a key never runs twice at once:
+ * Tiny in-process cache for expensive reads (the leaderboard, #18). Callers never wait for a
+ * refresh once a value exists, and the work behind a key never runs twice at once:
  *
  * - fresh (within the TTL): returned as is;
  * - stale: returned immediately, and one background refresh starts;
  * - missing or too stale: the first caller loads it and concurrent callers share that load.
  *
- * Load-tested in #18 (docs/performance.md). Per instance only: with several API instances each keeps
- * its own copy (see ADR 0023).
+ * Per instance only: with several API instances each keeps its own copy (ADR 0023).
  */
 export class TtlCache<T> {
   private entries = new Map<string, { value: T; freshUntil: number }>();

@@ -12,9 +12,8 @@ import { staffRoutes } from "./routes/staff.js";
 import { v1Routes } from "./routes/v1.js";
 
 /**
- * Build the HTTP app. No CORS on purpose: browsers reach the API through the web app's
- * same-origin /api proxy, and editor extensions aren't browsers. That also makes the cookie
- * endpoints immune to cross-site JSON requests.
+ * No CORS on purpose: browsers reach the API through the web app's same-origin /api proxy, and
+ * editor extensions aren't browsers. That also makes cookie endpoints immune to cross-site JSON.
  */
 export function createApp(deps: Deps) {
   const app = new Hono<AppEnv>();

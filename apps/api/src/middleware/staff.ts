@@ -4,9 +4,8 @@ import { AppError } from "../lib/errors.js";
 import { type Capability, can, staffRoleOf } from "../lib/staff.js";
 
 /**
- * Lets the request through only if the signed-in user's role has `capability` (ADR 0024), and
- * sets `c.var.staffRole`. Mount it after `requireAuth("session")`. The role is re-read on every
- * request, so removing someone's role takes effect immediately.
+ * Mount after `requireAuth("session")`; sets `c.var.staffRole` (ADR 0024). The role is re-read on
+ * every request, so removing someone's role takes effect immediately.
  */
 export const requireStaff = (capability: Capability) =>
   createMiddleware<AppEnv>(async (c, next) => {

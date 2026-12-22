@@ -57,7 +57,7 @@ function refused(refusal: Refusal): never {
 export const staffRoutes = new Hono<AppEnv>()
   .use(requireAuth("session"))
 
-  // Every staff member sees the staff at or below their rank (ADR 0024); managing stays below.
+  // Every staff member sees the staff at or below their rank; managing stays below.
   .get("/members", requireStaff("viewStaff"), async (c) =>
     c.json(await listStaff(c.var.deps.db, c.var.deps.env, actor(c).role)),
   )
@@ -86,7 +86,6 @@ export const staffRoutes = new Hono<AppEnv>()
     return c.body(null, 204);
   })
 
-  // ------------------------------------------------------------ leaderboard moderation
   .get("/leaderboard-hidden", requireStaff("review"), async (c) =>
     c.json(await listHiddenAccounts(c.var.deps.db)),
   )
@@ -114,13 +113,11 @@ export const staffRoutes = new Hono<AppEnv>()
     return c.body(null, 204);
   })
 
-  // ------------------------------------------------------------ overview
   .get("/overview", requireStaff("review"), async (c) => {
     const { db, env, now, overviewCache } = c.var.deps;
     return c.json(await overviewCache.getOrSet("overview", () => getOverview(db, env, now())));
   })
 
-  // ------------------------------------------------------------ review queue
   .get("/review-queue", requireStaff("review"), async (c) => {
     const { db, now, reviewQueueCache } = c.var.deps;
     return c.json(await reviewQueueCache.getOrSet("queue", () => getReviewQueue(db, now())));
@@ -139,7 +136,6 @@ export const staffRoutes = new Hono<AppEnv>()
     },
   )
 
-  // ------------------------------------------------------------ accounts
   .get("/users", requireStaff("review"), validate("query", staffUserSearchSchema), async (c) => {
     const { db, env } = c.var.deps;
     return c.json(await searchUsers(db, env, c.req.valid("query")));
@@ -165,7 +161,6 @@ export const staffRoutes = new Hono<AppEnv>()
     return c.json({ revoked: result.revoked });
   })
 
-  // ------------------------------------------------------------ audit log
   .get("/audit", requireStaff("readAudit"), validate("query", auditQuerySchema), async (c) => {
     const page = await readAudit(c.var.deps.db, c.req.valid("query"));
     if (!page) throw new AppError(400, "invalid_request", "Unknown audit cursor");
