@@ -7,7 +7,6 @@ import { api } from "@/lib/api.client";
 // One shared empty list: a fresh `[]` default would change on every render and re-run the search.
 const NONE: StaffUserListItem[] = [];
 
-/** How long to wait after the last keystroke before searching. */
 export const SEARCH_DELAY_MS = 250;
 
 /**

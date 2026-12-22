@@ -18,7 +18,6 @@ function Tile({ label, value, note }: { label: string; value: number; note: stri
   );
 }
 
-/** The service at a glance: accounts, who coded, the last 30 days, languages and editors. */
 export function Overview({ data }: { data: StaffOverview }) {
   const topLanguage = data.languages[0]?.seconds ?? 0;
   return (

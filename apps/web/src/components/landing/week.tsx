@@ -4,10 +4,7 @@ import { StreakPreview } from "../charts/streak-track";
 import { WhenYouCodePreview } from "../charts/when-you-code";
 import { ButtonLink } from "../ui";
 
-/**
- * "Your week, at a glance": the profile's three charts with a made-up week, so visitors see what
- * they'll get. The charts are the profile's own components, drawn read-only.
- */
+/** The profile's own charts, read-only, with a made-up week, so visitors see what they'll get. */
 export function Week() {
   return (
     <section aria-labelledby="week-h" className="flex flex-col gap-6">

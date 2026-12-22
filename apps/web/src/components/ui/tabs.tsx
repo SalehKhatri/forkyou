@@ -5,11 +5,8 @@ import type { ComponentProps } from "react";
 import { cx } from "@/lib/cx";
 
 /**
- * Tabs. Radix handles the roles, arrow keys and focus; this only styles them. Put a `TabPanel` per
+ * Radix handles the roles, arrow keys and focus; this only styles them. Put a `TabPanel` per
  * value, or one that you re-render, after the list.
- *
- * - `segmented` (the default): a pill switch, like the profile's 7 days / 30 days / Year.
- * - `led`: underlined words on an LED panel, like the board's Everyone / Friends.
  */
 export const Tabs = RadixTabs.Root;
 
@@ -51,7 +48,6 @@ export function Tab({
   );
 }
 
-/** `led` rings focus in the LED accent, like the tabs on an LED panel. */
 export function TabPanel({
   variant = "plain",
   className,

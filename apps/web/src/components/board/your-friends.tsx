@@ -8,11 +8,7 @@ import { boardHref } from "./window-select";
 
 const SHOWN = 5;
 
-/**
- * The top of your friends board, beside the leaderboard (ADR 0027): rank, name and time for the
- * first few, your own row tinted, and a way to invite someone. The full list is the board's
- * Friends tab.
- */
+/** Beside the leaderboard (ADR 0027); the full list is the board's Friends tab. */
 export function YourFriends({
   entries,
   count,
@@ -76,7 +72,6 @@ export function TopOfTheBoard({
   );
 }
 
-/** The first few rows of a board as a light card, with a link to the rest on its tab. */
 function Peek({
   id,
   title,

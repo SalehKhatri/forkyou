@@ -40,9 +40,8 @@ const TIME: Record<DayRow["tone"], string> = {
 };
 
 /**
- * "Day by day": one row of lights per day (per month over a year), today in cyan and the best in
- * amber, seven rows a page with Earlier and Later buttons. Picking a row has Ember compare it
- * with your average.
+ * One row of lights per day (per month over a year), seven rows a page. Picking a row has Ember
+ * compare it with your average.
  */
 export function DayByDay({
   days,

@@ -29,10 +29,8 @@ const boardIn = (params: URLSearchParams | null): WhoseBoard =>
   params?.get("board") === "friends" ? "friends" : "everyone";
 
 /**
- * The leaderboard's Everyone / Friends tabs (ADR 0027), with Your spot above them following the
- * tab you're on. Both boards come from the server, so switching is instant. The address
- * (`?board=friends`) is the tab's source of truth: a reload, a shared link, Back or a link to the
- * other tab opens the tab it names, and the time window keeps it.
+ * Everyone / Friends tabs (ADR 0027). Both boards come from the server, so switching is instant;
+ * `?board=friends` is the source of truth, so a reload, a link or Back opens the tab it names.
  */
 export function LeaderboardView({
   range,
@@ -150,7 +148,6 @@ export function LeaderboardView({
 const ledLink =
   "font-semibold text-led-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent";
 
-/** You and your friends, with a nudge to add some while it's only you. */
 function FriendsBoard({
   friends,
   you,

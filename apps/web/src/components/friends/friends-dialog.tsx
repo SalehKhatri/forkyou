@@ -9,14 +9,8 @@ import { FriendGroups, type FriendPeople } from "./friend-groups";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
- * "3 friends" in your profile's header, opening your requests and friends (ADR 0027). Requests
- * waiting for you show as a win-coloured count on the button, so you see them without opening it.
- * The lists live here, not in the dialog, so the count follows every change and reopening shows
- * the latest. Your friend link and the people you blocked stay in Settings.
- *
- * `?friends` in the address opens it (the account menu's Friends links there), and closing it
- * takes that back off, so reloading doesn't open it again. When the page's data is refreshed (a
- * live friend event, or a change saved here), the lists start again from it.
+ * "3 friends" in your profile's header (ADR 0027). It keeps the lists, so the count follows every
+ * change. `?friends` opens it; closing takes that off, so a reload doesn't reopen it.
  */
 export function FriendsDialog({ initial }: { initial: FriendPeople }) {
   const [people, setPeople] = useState(initial);

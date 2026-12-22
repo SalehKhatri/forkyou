@@ -35,7 +35,6 @@ const PART_STYLE: Record<DayPart, { bg: string; icon: string }> = {
 
 const GRID = "grid grid-cols-[44px_repeat(24,minmax(0,1fr))] items-center gap-1";
 
-/** A cell's colour: unlit, or cyan from 20% to full as the hour fills. */
 function cellStyle(level: number) {
   if (level === 0) return undefined;
   return {
@@ -44,8 +43,8 @@ function cellStyle(level: number) {
 }
 
 /**
- * "When you code": a week of hours in the user's time zone, banded into night, morning,
- * afternoon and evening. Picking a cell reads out its time; arrow keys move between cells.
+ * A week of hours in the user's time zone. Picking a cell reads out its time; arrow keys move
+ * between cells.
  */
 export function WhenYouCode({ heatmap, range }: WhenYouCodeProps) {
   const cells = buildHeatmap(heatmap, range);

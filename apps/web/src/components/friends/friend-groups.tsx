@@ -17,21 +17,12 @@ import { announceFriendsChanged } from "@/lib/friend-events";
 import { Avatar, Button, Notice } from "../ui";
 
 type Person = FriendsResponse["friends"][number];
-/** Your people, without the friend link. */
 export type FriendPeople = Omit<FriendsResponse, "link">;
 export type FriendGroup = "incoming" | "outgoing" | "friends" | "blocked";
 
 /**
- * The people side of friends (ADR 0027), in whichever groups you ask for: requests for you,
- * requests you sent, your friends, the people you blocked. Your profile's friends dialog shows the
- * first three; Settings shows Blocked. Every change saves at once, one at a time.
- *
- * The parent keeps `people`, so a count elsewhere follows each change, and a dialog that unmounts
- * this list when it closes shows the latest lists when it opens again.
- *
- * The button you press is usually replaced (a row leaves, a confirm opens), so each change names
- * the control to focus next (`data-focus`), falling back to this list itself, and says what
- * happened in a live region for screen readers.
+ * Your friends, requests and blocks (ADR 0027), in the groups asked for. The parent keeps `people`,
+ * so a count elsewhere follows each change and a reopened dialog shows the latest lists.
  */
 export function FriendGroups({
   people: lists,
@@ -45,7 +36,6 @@ export function FriendGroups({
   groups: FriendGroup[];
   /** Names the list for screen readers, and the place focus lands when a row leaves. */
   label: string;
-  /** Shown when every group asked for is empty. */
   empty?: ReactNode;
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -57,6 +47,8 @@ export function FriendGroups({
   const root = useRef<HTMLElement>(null);
   const router = useRouter();
 
+  // The pressed button is usually replaced (a row leaves, a confirm opens): focus the control the
+  // change named (`data-focus`), or this list.
   useEffect(() => {
     if (focusNext === null) return;
     const target =
@@ -66,10 +58,8 @@ export function FriendGroups({
   }, [focusNext]);
 
   /**
-   * Runs one change, keyed so only its own button shows as busy; the rest wait for it. After it
-   * saves, the page's server data is refreshed: Back and Forward reuse it, and would otherwise
-   * start these lists (and a count beside them) from before the change. The header's count hears
-   * about it too, since no live event comes back for your own changes.
+   * Refreshes the page's server data after a change: Back and Forward reuse it, and would start
+   * these lists from before it. The header's count is told too: your own changes send no event.
    */
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key);
@@ -85,7 +75,6 @@ export function FriendGroups({
       setBusy(null);
     }
   }
-  /** After a change: what screen readers hear, and what to focus (this list if it's gone). */
   function done(message: string, focus = "list") {
     setAnnounce(message);
     setFocusNext(focus);
@@ -334,11 +323,8 @@ export function FriendGroups({
 }
 
 /**
- * One group of people with their avatar, when it started, and what you can do. Friends link to
- * their profile, which friends can see even when it's switched off (unless staff hid the account).
- * Anyone else's rows aren't links: the page would show them less than this row does (a private
- * page, ADR 0027), or a 404 if staff hid them. The row named by `confirming` shows
- * `confirm` across its full width instead of its actions.
+ * Only friends' rows link to their profile, which friends see even when it's switched off (unless
+ * staff hid it). Anyone else's page would show less than the row does, or a 404 if staff hid them.
  */
 function PeopleList({
   title,

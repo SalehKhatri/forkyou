@@ -5,8 +5,8 @@ import { Avatar, Card, LanguageLogo, OnlineDot } from "../ui";
 const SHOWN = 8;
 
 /**
- * Who's coding right now: only people who choose to show it, with their language only if they
- * allow that too (the API already leaves the rest out).
+ * Only people who choose to show it, with their language only if they allow that too: the API
+ * already leaves the rest out.
  */
 export function CodingNow({ count, users }: { count: number; users: OnlineUser[] }) {
   const more = count - Math.min(users.length, SHOWN);
@@ -38,7 +38,6 @@ export function CodingNow({ count, users }: { count: number; users: OnlineUser[]
   );
 }
 
-/** One person on the "Coding right now" list. Their language only appears if they allow it. */
 export function CodingNowRow({
   username,
   avatarUrl,

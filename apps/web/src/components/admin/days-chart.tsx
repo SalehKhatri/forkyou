@@ -10,10 +10,7 @@ type Day = StaffOverview["days"][number];
 
 const short = (day: string) => formatDate(`${day}T00:00:00Z`).replace(/ \d{4}$/, "");
 
-/**
- * "People coding, last 30 days": a bar per UTC day of how many people coded. Pick a bar to read
- * that day's numbers underneath.
- */
+/** A bar per UTC day of how many people coded; pick one to read that day's numbers. */
 export function DaysChart({ days }: { days: Day[] }) {
   const heading = useId();
   const [picked, setPicked] = useState(days.length - 1);

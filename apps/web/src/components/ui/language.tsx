@@ -5,7 +5,6 @@ type LogoProps = {
   language: string | null | undefined;
   /** Width and height in pixels. */
   size?: number;
-  /** On a dark LED panel, so the neutral icon uses the panel's text colour. */
   onDark?: boolean;
   /**
    * Leave it false when the language's name is written next to the logo, so screen readers
@@ -16,9 +15,8 @@ type LogoProps = {
 };
 
 /**
- * A language's official logo (docs/brand.md → Motifs), or a neutral code icon for languages
- * without one. Logos are never recoloured. Mostly black ones are inverted wherever the surface is
- * dark (dark mode and LED panels), through the `logo-dark` utility in globals.css.
+ * Official logos are never recoloured: mostly black ones are inverted on dark surfaces (dark mode
+ * and LED panels) by the `logo-dark` utility in globals.css.
  */
 export function LanguageLogo({
   language,
@@ -63,7 +61,7 @@ export function LanguageLogo({
   );
 }
 
-/** The top four languages as logos, then "+3" for the rest. Each logo is named for screen readers. */
+/** Each logo is named for screen readers. */
 export function LanguageLogos({
   languages,
   max = 4,

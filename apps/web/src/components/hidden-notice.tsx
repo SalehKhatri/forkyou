@@ -1,8 +1,8 @@
 import { Notice } from "./ui";
 
 /**
- * Shown to someone hidden from the leaderboard (ADR 0024), with the reason when staff chose to
- * show it (ADR 0024). Their own stats are unaffected.
+ * Shown to someone staff hid from the leaderboard (ADR 0024), with the reason if staff chose to
+ * show it.
  */
 export function HiddenNotice({ reason }: { reason: string | null }) {
   return (

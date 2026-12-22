@@ -1,3 +1,5 @@
+// Someone's public profile (ADR 0027). A profile never disagrees with a board.
+
 import type { PublicProfile as Profile } from "@forkyou/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -15,17 +17,15 @@ import { Avatar, Card, LanguageLogo, LedPanel, OnlineDot } from "../ui";
 const TILTS = ["-rotate-[5deg]", "rotate-[4deg]", "rotate-[5deg]", "-rotate-[4deg]"];
 
 /**
- * Someone's public profile (ADR 0027), built from the parts of your own: the header with Ember,
- * their row on each board, the streak and the badges they've earned. Each fact is said once.
- * Everything here is from `GET /v1/users/:username`, which only has what's public: never
- * projects, days, hours, lines, editors, or their name.
+ * Built from the parts of your own, each fact said once. Only what `GET /v1/users/:username`
+ * sends: never projects, days, hours, lines, editors, or their name.
  */
 export function PublicProfile({
   profile,
   action,
 }: {
   profile: Profile;
-  /** Under the name: what you can do about this person, like Add friend (ADR 0027). */
+  /** Under the name: what you can do about this person, like Add friend. */
   action?: ReactNode;
 }) {
   const { username, week, codingNow } = profile;
@@ -35,8 +35,8 @@ export function PublicProfile({
     username,
     avatarUrl: profile.avatarUrl,
     // The header names the week's top language. The rows leave it out: the API sends only the
-    // week's, which could differ on the other boards (a profile never disagrees with a board, ADR
-    // 0027), and a language on one row in three looks like missing data.
+    // week's, which could differ on the other boards, and a language on one row in three looks
+    // like missing data.
     topLanguage: null,
     online: codingNow !== null,
     style: profile.row.style,

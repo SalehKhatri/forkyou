@@ -17,7 +17,6 @@ import {
 } from "@/lib/share-cards";
 import { Button, Checkbox, Dialog, Notice, Skeleton, TextArea } from "../ui";
 
-/** The cards, with Ember's mood (or the flame) as each one's icon, from the Share design. */
 const CARDS: { id: CardKind; name: string; hint: string; icon: string }[] = [
   { id: "week", name: "This week", hint: "Time, rank, each day", icon: "/brand/ember-shades.svg" },
   { id: "rank", name: "Rank", hint: "Your spot on the board", icon: "/brand/ember-happy.svg" },
@@ -25,7 +24,6 @@ const CARDS: { id: CardKind; name: string; hint: string; icon: string }[] = [
   { id: "best", name: "Longest day", hint: "Your best this year", icon: "/brand/ember-party.svg" },
 ];
 
-/** Why a card can't be made yet, said plainly. */
 const UNAVAILABLE: Record<CardKind, string> = {
   week: "",
   rank: "Get on this week's board",
@@ -51,18 +49,13 @@ const STYLES: { id: CardStyle; name: string; hint: string; swatch: string }[] = 
 ];
 
 type ShareDialogProps = {
-  /** The control that opens it, like the profile's Share button. */
   trigger: ReactNode;
-  /** The card it opens on. */
   initialCard?: CardKind;
 };
 
 /**
- * "Share your stats" (ADR 0010): pick a card, a size and a style, and the preview is the real PNG
- * the route renders, so it's exactly what you'll post. Then download it, copy it, hand it to the
- * system share sheet, or open a post on X, LinkedIn or Bluesky with the caption filled in. Which
- * cards it offers, and their captions, come from `/share/card/options`, which reads what the image
- * is drawn from (#122).
+ * The preview is the real PNG the route renders, so it's exactly what you'll post (ADR 0010). Its
+ * cards and captions come from `/share/card/options`, which reads what the image is drawn from.
  */
 export function ShareDialog({ trigger, initialCard = "week" }: ShareDialogProps) {
   const [open, setOpen] = useState(false);
@@ -80,7 +73,7 @@ export function ShareDialog({ trigger, initialCard = "week" }: ShareDialogProps)
   );
 }
 
-/** The cards you can make now, from `/share/card/options`; throws with the route's message. */
+/** Throws with the route's error message. */
 async function fetchChoices(url: string): Promise<CardChoice[]> {
   const res = await fetch(url);
   if (!res.ok) {
@@ -261,7 +254,6 @@ function Share({ initialCard }: { initialCard: CardKind }) {
   );
 }
 
-/** The real PNG, redrawn as the options change, with "Drawing your card…" while it's made. */
 function Preview({ url, size, label }: { url: string; size: CardSize; label: string }) {
   const [loaded, setLoaded] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -307,7 +299,7 @@ function Preview({ url, size, label }: { url: string; size: CardSize; label: str
   );
 }
 
-/** Download, copy and share the PNG; the caption links open a post to attach it to. */
+/** The caption links only open a post: the PNG is attached by hand. */
 function Actions({ url, fileName, caption }: { url: string; fileName: string; caption: string }) {
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

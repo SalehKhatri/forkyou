@@ -25,7 +25,6 @@ const ME: MeResponse = {
   createdAt: "2026-03-01T00:00:00.000Z",
 };
 
-/** ada's row on this week's board. */
 const ENTRY: LeaderboardEntry = {
   rank: 4,
   username: "ada",
@@ -195,7 +194,7 @@ describe("PrivacySettings", () => {
       body: JSON.stringify({ profilePublic: false }),
     });
     expect(profile.getAttribute("aria-checked")).toBe("false");
-    // Off, friends still see it and everyone else its private page (ADR 0027): the address works.
+    // Off, friends still see it and everyone else its private page: the address works.
     expect(screen.getByRole("link", { name: "localhost:3000/u/ada" }).getAttribute("href")).toBe(
       "/u/ada",
     );

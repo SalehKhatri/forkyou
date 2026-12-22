@@ -14,18 +14,15 @@ const path = (username: string) => `/v1/staff/members/${encodeURIComponent(usern
 const aRole = (role: Appointable) => (role === "admin" ? "an admin" : "a moderator");
 
 type StaffMembersProps = {
-  /** The staff you may see: everyone ranked at or below you (ADR 0024). */
   members: StaffMember[];
-  /** Super admins appoint, change and remove staff; everyone else only sees the list. */
   canManage: boolean;
   /** The server's clock for this render, so "5 minutes ago" matches after hydration. */
   now: string;
 };
 
 /**
- * Who's on staff (ADR 0024). Everyone sees the staff ranked at or below them; super admins
- * also appoint, change and remove them. Super admins come from the server's config, so nobody can
- * grant or remove them here.
+ * Who's on staff (ADR 0024): you see those ranked at or below you. Super admins come from the
+ * server's config, so nobody can grant or remove them here.
  */
 export function StaffMembers({ members, canManage, now }: StaffMembersProps) {
   const [list, setList] = useState(members);
@@ -157,10 +154,7 @@ export function StaffMembers({ members, canManage, now }: StaffMembersProps) {
   );
 }
 
-/**
- * Appointing someone: find them with the account search, check it's the right account, then pick
- * the role. Nothing is saved until "Appoint".
- */
+/** Nothing is saved until "Appoint": the picked account is shown first, to check. */
 function AppointForm({
   busy,
   now,
@@ -239,7 +233,6 @@ function AppointForm({
         </>
       ) : (
         <>
-          {/* The account to appoint, to check before anything is saved. */}
           <div
             aria-live="polite"
             className="flex flex-wrap items-center gap-3 rounded-2xl bg-bg px-4 py-3"

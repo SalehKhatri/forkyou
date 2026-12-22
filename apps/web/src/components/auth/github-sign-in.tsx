@@ -1,9 +1,8 @@
 import { cx } from "@/lib/cx";
 
 /**
- * "Continue with GitHub", the one way to sign in. A plain link, not fetch or next/link: OAuth needs
- * a full-page redirect, and a prefetch would start a second round. `next` is where to come back
- * to, if sign-in allows it (`signInReturnSchema`).
+ * A plain link, not fetch or next/link: OAuth needs a full-page redirect, and a prefetch would
+ * start a second round. `next` is used only if `signInReturnSchema` allows it.
  */
 export function GitHubSignIn({ next, className }: { next?: string; className?: string }) {
   return (

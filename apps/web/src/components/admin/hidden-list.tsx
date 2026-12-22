@@ -7,7 +7,7 @@ import { api } from "@/lib/api.client";
 import { formatDate } from "@/lib/format";
 import { Button, Card, Notice } from "../ui";
 
-/** Accounts staff took off the public board, with "Show again". Their stats still count for them. */
+/** Accounts staff took off the public board. Their stats still count for them. */
 export function HiddenList({ accounts }: { accounts: HiddenAccount[] }) {
   const [left, setLeft] = useState(accounts);
   const [busy, setBusy] = useState<string | null>(null);

@@ -4,10 +4,7 @@ import { useState } from "react";
 import { INSTALL_COMMAND } from "@/lib/install";
 import { InToastArea, Toast } from "../ui";
 
-/**
- * The install command on the LED footer, with a copy button that says when it worked, and a
- * toast to confirm it. The button is always as wide as "Copied", so the command never shifts.
- */
+/** The copy button is always as wide as "Copied", so the command never shifts. */
 export function InstallCommand() {
   const [copied, setCopied] = useState(false);
   // Each copy gets a fresh toast, so copying again restarts its timer.

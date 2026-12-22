@@ -19,7 +19,6 @@ const sizes: Record<ButtonSize, string> = {
   sm: "min-h-9 px-3.5 text-sm",
 };
 
-// Buttons lift a pixel on hover and press on click (docs/brand.md → Motion).
 const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition hover:-translate-y-px active:translate-y-px motion-reduce:transform-none motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -36,8 +35,8 @@ type ButtonProps = ComponentProps<"button"> & {
 };
 
 /**
- * A button. It's `type="button"` unless you say otherwise, so one inside a form never submits it
- * by accident; give the form's own submit button `type="submit"`.
+ * `type="button"` unless you say otherwise, so one inside a form never submits it by accident;
+ * give the form's own submit button `type="submit"`.
  */
 export function Button({
   type = "button",

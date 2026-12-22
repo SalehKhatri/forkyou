@@ -81,13 +81,8 @@ const tileValue =
   "m-0 font-display text-[46px] leading-none font-bold tracking-[-0.03em] tabular-nums";
 
 /**
- * Your profile: who you are, then your stats for the chosen range, bucketed by day in your time
- * zone. The server draws the first week in the zone saved for your badges (`firstWeek`); every
- * other range, and the week when there's no saved zone, is fetched here in the browser's zone,
- * and each range is kept once loaded. The all-time streak is the same for every range and costs a scan of your whole history, so it's
- * asked for until one answer brings it, and kept for the visit like the ranges are: code or pass
- * midnight with the page open, and a range fetched later shows a newer today than the streak.
- * Reloading brings both up to date.
+ * Your stats for the chosen range, by day in your time zone. Every range but the server's first
+ * week is fetched in the browser's zone and kept for the visit; reloading brings it up to date.
  */
 export function Profile({ me, rank, entry, board, friends, firstWeek = null }: ProfileProps) {
   const [range, setRange] = useState<StatsRange>("7d");
@@ -134,6 +129,9 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     setTimeZone(tz);
     setError(null);
+    // The all-time streak is the same for every range and scans your whole history, so it's asked
+    // for until one answer brings it, then kept: past midnight, a range fetched later can show a
+    // newer today than the streak.
     const skip = streak ? "&streak=false" : "";
     api<StatsWithoutStreak & Partial<Pick<StatsResponse, "streak">>>(
       `/v1/me/stats?range=${range}&tz=${encodeURIComponent(tz)}${skip}`,
@@ -329,7 +327,6 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
   );
 }
 
-/** A light tile: its label, then the value and a note once stats have loaded. */
 function Tile({
   label,
   value,
@@ -369,7 +366,6 @@ function TileSkeleton({ dark = false }: { dark?: boolean }) {
   );
 }
 
-/** The share arrow from the Share design. */
 function ShareIcon() {
   return (
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">

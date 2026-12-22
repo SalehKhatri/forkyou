@@ -32,9 +32,8 @@ const STEPS = [
 ];
 
 /**
- * Connecting editors: the setup steps, your API keys (a new one is shown once), and revoking one
- * after an inline confirmation. `now` comes from the server so "used 4 minutes ago" renders the
- * same on both sides.
+ * A new key is shown once. `now` comes from the server so "used 4 minutes ago" renders the same on
+ * the server and in the browser.
  */
 export function ApiKeys({ initial, now }: { initial: ApiKey[]; now: string }) {
   const [keys, setKeys] = useState(initial);

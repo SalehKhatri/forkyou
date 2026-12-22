@@ -9,13 +9,8 @@ import { Avatar } from "../ui";
 import { FriendButton } from "./friend-button";
 
 /**
- * The signed-in half of the page a friend link opens: whose link it is, where you stand with them
- * (updated as you act), and the button for the next step.
- *
- * - `card`: a centred card with their avatar and name, and Ember saying where you stand, when
- *   that's all you may see of them.
- * - `banner`: a strip above their profile, which already shows who they are and has Ember, so
- *   where you stand is a plain line.
+ * The signed-in half of the page a friend link opens: `card` when that's all you may see of them,
+ * `banner` above their profile, which already shows who they are.
  */
 export function FriendLinkInvite({
   owner,

@@ -7,7 +7,6 @@ import { api } from "@/lib/api.client";
 import { acceptedLine, onFriendsChanged, watchFriendEvents } from "@/lib/friend-events";
 import { holdPageReady } from "@/lib/page-ready";
 
-/** One toast to show: what happened, and whose avatar goes with it. */
 export type FriendToast = {
   key: string;
   text: string;
@@ -16,12 +15,8 @@ export type FriendToast = {
 };
 
 /**
- * Live friend notifications for the signed-in header (ADR 0027): how many requests wait for you,
- * and the toasts to show, one at a time. A request shows as soon as it's sent; acceptances come
- * from the catch-up (`GET /v1/friends/notifications`), which runs whenever the stream is ready,
- * after each event and after you change your friends on this page. Catch-ups run one at a time,
- * each after the last has marked its acceptances seen, so each acceptance shows once. Every event
- * also refreshes the page's server data, so a friends list or board on screen follows it.
+ * Live friend notifications for the header (ADR 0027): requests waiting, and toasts one at a time.
+ * Every event also refreshes the page's server data.
  */
 export function useFriendNotifications() {
   const [incoming, setIncoming] = useState(0);
@@ -48,6 +43,9 @@ export function useFriendNotifications() {
         body: JSON.stringify({ usernames }),
       }).catch(() => {});
     }
+    // Acceptances come only from catch-ups: when the stream is ready, after each event and after
+    // your own changes. One at a time, each after the last marked its own seen, so a race never
+    // shows one twice.
     const catchUpInTurn = () => {
       queue = queue.then(catchUp).finally(ready);
     };

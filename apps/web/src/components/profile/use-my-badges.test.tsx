@@ -8,7 +8,6 @@ const api = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api.client", () => ({ api }));
 
 const ready = () => document.documentElement.dataset.ready;
-/** Lets the hook's request settle. */
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 beforeEach(() => {

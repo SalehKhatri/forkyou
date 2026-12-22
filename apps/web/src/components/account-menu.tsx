@@ -10,10 +10,8 @@ const item =
   "flex min-h-10 cursor-pointer items-center rounded-[10px] px-3 text-[15px] text-fg outline-none select-none data-[highlighted]:bg-surface-2";
 
 /**
- * The signed-in user's menu, opened from their avatar. Radix handles focus, arrow keys and
- * Escape; the styling is ours. It's on every signed-in page, so it also carries live friend
- * notifications (ADR 0027): requests waiting for you as a count on the avatar and on Friends, and
- * a toast when someone asks you or accepts your request.
+ * On every signed-in page, so it also carries live friend notifications (ADR 0027): a count of
+ * waiting requests on the avatar and on Friends, and a toast when someone asks or accepts.
  */
 export function AccountMenu({
   username,

@@ -11,7 +11,6 @@ export function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** The header's main links, with the current page marked for screen readers and by weight. */
 export function NavLinks({ links }: { links: NavLink[] }) {
   const pathname = usePathname();
   return (

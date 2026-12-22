@@ -12,10 +12,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const YOU = { username: "you", avatarUrl: null };
-/**
- * The sample board as an API from before rank movement (now ADR 0023) sends it: no earlier ranks,
- * so no movement.
- */
+/** No earlier ranks, so no movement. */
 const STILL = SAMPLE_BOARD.map(({ previousRank: _, ...entry }) => entry);
 
 describe("YourSpot", () => {

@@ -13,7 +13,7 @@ type Sticker = {
 const chip =
   "inline-flex items-center gap-2 rounded-full border-[3px] border-sticker-edge px-4 py-2.5 text-[15px] font-bold whitespace-nowrap";
 
-/** The hero's stickers, from the design: the moments ForkYou is about. Decorative only. */
+/** The moments ForkYou is about. */
 const STICKERS: Sticker[] = [
   {
     id: "kindling",
@@ -120,10 +120,8 @@ function StickerItem({ sticker, rotate }: { sticker: Sticker; rotate: number }) 
 }
 
 /**
- * The hero's stickers, spread over its free space in the same arrangement for everyone
- * (`PLACEMENTS`). They never cover the headline, the buttons or the board's numbers, are hidden
- * from screen readers and only appear on wide screens (one that hangs off the hero's edge, only
- * where the window has room for it). Place it inside the hero, which must be `relative`.
+ * Wide screens only, never over the headline, the buttons or the board's numbers. Place it inside
+ * the hero, which must be `relative`.
  */
 export function HeroStickers() {
   return (
