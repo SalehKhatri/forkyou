@@ -10,7 +10,7 @@ import { getFriendStatus, getMe, getPrivateProfile, getPublicProfile } from "@/l
 type Props = { params: Promise<{ username: string }> };
 
 // Profiles stay out of search engines, so searching someone's name doesn't turn up their coding
-// hours (ADR 0012). A shared link still works.
+// hours (ADR 0027). A shared link still works.
 const robots: Metadata["robots"] = { index: false };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

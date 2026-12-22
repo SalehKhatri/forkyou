@@ -18,7 +18,7 @@ import { AppError, notFound } from "../lib/errors.js";
 import { notifyFriend } from "../lib/events.js";
 
 /**
- * Friends and friend requests (ADR 0017). A friendship is mutual: one person asks, the other
+ * Friends and friend requests (ADR 0027). A friendship is mutual: one person asks, the other
  * accepts. Each pair has at most one row, stored with the smaller id as `user_a`. Sending takes a
  * lock on the pair, so two people asking each other at once end up friends rather than with two
  * requests; accepting, declining and removing are single conditional statements.
@@ -51,9 +51,9 @@ async function findOther(db: Db | Tx, me: User, username: string): Promise<User 
 
 /**
  * Whether a request or block by username can reach them. An account hidden by staff answers exactly
- * like a username that doesn't exist (ADR 0007), so naming one mustn't tell you it's there; they
+ * like a username that doesn't exist (ADR 0024), so naming one mustn't tell you it's there; they
  * can still ask you, or be asked through a friend link. A switched-off profile shows a private page
- * to everyone (ADR 0019), so it's reachable by name like a public one.
+ * to everyone (ADR 0027), so it's reachable by name like a public one.
  */
 const askableByName = (u: User) => u.leaderboardHiddenAt === null;
 
@@ -151,7 +151,7 @@ async function countRequest(tx: Tx, me: User, now: Date): Promise<void> {
 
 /**
  * Your friends and the requests waiting on either side, newest first. Hidden accounts stay in the
- * list (ADR 0017): moderation keeps them off boards, not out of your friends.
+ * list (ADR 0027): moderation keeps them off boards, not out of your friends.
  */
 export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
   const otherId = sql<string>`case when ${friendships.userA} = ${me.id}
@@ -288,7 +288,7 @@ export async function sendFriendRequest(
 }
 
 /**
- * Accepts the request `username` sent you, and tells them live (ADR 0017); 404 if there isn't one
+ * Accepts the request `username` sent you, and tells them live (ADR 0027); 404 if there isn't one
  * waiting.
  */
 export async function acceptFriendRequest(
@@ -326,7 +326,7 @@ export async function acceptFriendRequest(
 
 /**
  * Declines the request `username` sent you, or cancels the one you sent them. Quiet either way
- * (ADR 0017): the row goes, and nobody is told. 404 if no request is waiting between you.
+ * (ADR 0027): the row goes, and nobody is told. 404 if no request is waiting between you.
  */
 export async function deleteFriendRequest(db: Db, me: User, username: string): Promise<void> {
   const other = await findOther(db, me, username);
@@ -375,7 +375,7 @@ export async function resolveFriendLink(db: Db, me: User, token: string): Promis
 
 /**
  * Makes you a new friend link, replacing the old one, which stops working. Returns the token once:
- * only its SHA-256 is stored (ADR 0017), like every other token.
+ * only its SHA-256 is stored (ADR 0027), like every other token.
  */
 export async function createFriendLink(db: Db, me: User, now: Date): Promise<{ token: string }> {
   const token = generateToken();
@@ -400,10 +400,10 @@ export async function deleteFriendLink(db: Db, me: User): Promise<void> {
  * your profile says so (ADR 0027). Blocking again changes nothing.
  *
  * It only stores a block on someone you can already see: a public profile or a switched-off one's
- * private page (ADR 0019), anyone with a request or friendship with you, or someone you've blocked
+ * private page (ADR 0027), anyone with a request or friendship with you, or someone you've blocked
  * already. For an unknown name, or someone hidden by staff with nothing between you, it stores
  * nothing and answers `false`, the same either way, so neither the answer nor your blocked list
- * can tell you whether such an account exists (ADR 0007). `true` once they're blocked.
+ * can tell you whether such an account exists (ADR 0024). `true` once they're blocked.
  */
 export async function blockUser(
   db: Db,
@@ -487,7 +487,7 @@ export async function friendStatus(db: Db, me: User, username: string): Promise<
 }
 
 /**
- * What a returning tab missed (ADR 0017): how many requests wait for `me`, and who accepted
+ * What a returning tab missed (ADR 0027): how many requests wait for `me`, and who accepted
  * `me`'s requests since `me` last saw it, oldest first and at most `FRIEND_NOTIFICATIONS_PAGE`:
  * as many as one "seen" call takes, so a client marks those and asks again for the rest. Both
  * read through the indexes on the pair (`user_a`, and `user_b`): `requested_by` alone has none.

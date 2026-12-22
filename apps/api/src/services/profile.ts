@@ -47,9 +47,9 @@ export async function getPrivateProfile(
 }
 
 /**
- * Someone's public profile (ADR 0012), or null when there's no page to show: no account by that
+ * Someone's public profile (ADR 0027), or null when there's no page to show: no account by that
  * name in any case, the profile switched off (its private page is `getPrivateProfile`), or the
- * account hidden from the board (ADR 0007), so a 404 never says someone was moderated.
+ * account hidden from the board (ADR 0024), so a 404 never says someone was moderated.
  *
  * Guarantees:
  * - Only what's already public, plus the current streak: never projects, days, hours, lines,
@@ -74,7 +74,7 @@ export async function getPublicProfile(
 
 /**
  * The same profile for `viewer` when `username` has switched theirs off and they're friends
- * (ADR 0017): friends see it anyway, and nobody else does. Null otherwise, including for an
+ * (ADR 0027): friends see it anyway, and nobody else does. Null otherwise, including for an
  * account hidden by staff, which stays hidden from friends too. It's one person's view, so the
  * caller must never put it in a shared cache. `boards` is a loader, called only once the viewer
  * turns out to be a friend, so a 404 costs nothing extra.

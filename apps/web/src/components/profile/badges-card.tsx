@@ -18,7 +18,7 @@ const TILTS = [
 const PIN = 60;
 
 /**
- * Your badges on the profile (ADR 0014): every badge, earned ones in colour at their highest tier,
+ * Your badges on the profile (ADR 0026): every badge, earned ones in colour at their highest tier,
  * the rest greyed out with your progress, and the one you're closest to next. `data` is null while
  * it loads.
  */
@@ -147,7 +147,7 @@ export function BadgesCard({
 }
 
 /**
- * "You earned Bonfire!" with the badge itself, once per tier (ADR 0014). Sits at the bottom of the
+ * "You earned Bonfire!" with the badge itself, once per tier (ADR 0026). Sits at the bottom of the
  * screen and leaves by itself.
  */
 export function EarnedToast({ unseen, onDismiss }: { unseen: Unseen; onDismiss: () => void }) {

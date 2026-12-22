@@ -39,7 +39,7 @@ type YourRowProps = {
 };
 
 /**
- * "Your row on the board" (ADR 0015): your row as everyone sees it, what that is in words, and
+ * "Your row on the board" (ADR 0026): your row as everyone sees it, what that is in words, and
  * "Customise your row", which opens the editor.
  */
 export function YourRow({ me, entry, board, tiers }: YourRowProps) {

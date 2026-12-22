@@ -1,5 +1,5 @@
 /**
- * The badge rules of ADR 0014 that work on a user's active local days, as pure functions so each
+ * The badge rules of ADR 0026 that work on a user's active local days, as pure functions so each
  * one is tested on its own. Days are local calendar days (YYYY-MM-DD), ascending and distinct.
  */
 import { BADGES, type BadgeId } from "@forkyou/shared";

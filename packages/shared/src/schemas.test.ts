@@ -149,7 +149,7 @@ describe("staffUserSearchSchema", () => {
   });
 });
 
-describe("leaderboardEntrySchema: previousRank (ADR 0016)", () => {
+describe("leaderboardEntrySchema: previousRank (ADR 0023)", () => {
   const entry = {
     rank: 3,
     username: "ada",

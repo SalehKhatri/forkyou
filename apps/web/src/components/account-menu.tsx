@@ -12,7 +12,7 @@ const item =
 /**
  * The signed-in user's menu, opened from their avatar. Radix handles focus, arrow keys and
  * Escape; the styling is ours. It's on every signed-in page, so it also carries live friend
- * notifications (ADR 0017): requests waiting for you as a count on the avatar and on Friends, and
+ * notifications (ADR 0027): requests waiting for you as a count on the avatar and on Friends, and
  * a toast when someone asks you or accepts your request.
  */
 export function AccountMenu({

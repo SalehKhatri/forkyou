@@ -20,8 +20,8 @@
     "lint:ci": "biome ci . && pnpm docs:check && node scripts/check-workflows.mjs",
     "test:scripts": "node --test \"scripts/*.test.mjs\" \".claude/skills/*/*.test.mjs\"",
     "prepare": "git config core.hooksPath .githooks || true",
-    "docs:gen": "node scripts/gen-data-model.mjs && pnpm --filter @forkyou/api docs:gen",
-    "docs:check": "node scripts/gen-data-model.mjs --check && pnpm --filter @forkyou/api docs:check"
+    "docs:gen": "node scripts/gen-data-model.mjs && node scripts/adr.mjs && pnpm --filter @forkyou/api docs:gen",
+    "docs:check": "node scripts/gen-data-model.mjs --check && node scripts/adr.mjs --check && pnpm --filter @forkyou/api docs:check"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6",

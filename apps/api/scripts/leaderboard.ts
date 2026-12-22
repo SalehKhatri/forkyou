@@ -1,5 +1,5 @@
 /**
- * Maintainer tool: keep accounts off the public leaderboard (ADR 0007).
+ * Maintainer tool: keep accounts off the public leaderboard (ADR 0024).
  *
  *   pnpm --filter @forkyou/api leaderboard list
  *   pnpm --filter @forkyou/api leaderboard hide <username> --reason "<why>" [--show-reason]
@@ -7,7 +7,7 @@
  *
  * Runs against DATABASE_URL. Changes appear on the leaderboard within about a minute (the API's
  * cache). The user always sees that they're hidden; `--show-reason` also shows them why on their
- * dashboard. Their data export includes the reason either way (ADR 0008).
+ * dashboard. Their data export includes the reason either way (ADR 0024).
  */
 import { parseArgs } from "node:util";
 import { createDb } from "../src/db/client.js";

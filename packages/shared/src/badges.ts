@@ -1,5 +1,5 @@
 /**
- * The badge catalogue (ADR 0014): every badge, its family and the thresholds of its tiers, so the
+ * The badge catalogue (ADR 0026): every badge, its family and the thresholds of its tiers, so the
  * API awards exactly what the web shows. An id is also the artwork's file name
  * (`apps/web/public/brand/badge-<id>.svg`). Ids are stored in `user_badges`: never rename one.
  */

@@ -16,7 +16,7 @@ import { earnedSoFar } from "./badges.js";
 
 /**
  * Why an unlock isn't available to this user, or null if it is. `saved` means the choice is already
- * on their row: hiding moment badges keeps it without showing it (ADR 0015), so saving it again
+ * on their row: hiding moment badges keeps it without showing it (ADR 0026), so saving it again
  * isn't choosing it.
  */
 function blocked(
@@ -42,7 +42,7 @@ function blocked(
 }
 
 /**
- * Saves the parts of a user's row in `patch` (ADR 0015).
+ * Saves the parts of a user's row in `patch` (ADR 0026).
  *
  * Guarantees: every style, title and pin is one the user has earned, and nothing that comes from
  * a moment badge is newly chosen while they keep those private; one already on their row may be

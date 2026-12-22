@@ -54,7 +54,7 @@ export type BoardRowEntry = Omit<
  * One person on the board, on the LED panel. Ranks 1 to 3 get their medal. Your own row is
  * unmistakable whatever happens around it: a cyan ring and glow, a "YOU" tag on its top edge, and
  * Ember peeking over the corner (docs/brand.md → The board). The time is the pixel font, as on
- * every LED panel. When the person has a public profile (ADR 0012), the name is a link to it that
+ * every LED panel. When the person has a public profile (ADR 0027), the name is a link to it that
  * covers the whole row, so the row is one link and nothing in it is a second control.
  */
 export function BoardRow({
@@ -73,7 +73,7 @@ export function BoardRow({
   anchor?: boolean;
   /**
    * The board this row is on, so it can show how the person moved since that board's comparison
-   * point (ADR 0016). Rows shown outside a board, like previews, leave it out and show none.
+   * point (ADR 0023). Rows shown outside a board, like previews, leave it out and show none.
    */
   range?: LeaderboardRange;
   /** Link to their profile if they have one. Off for copies of a row, like previews. */
@@ -267,7 +267,7 @@ function Moon() {
 }
 
 /**
- * How someone moved since the board's comparison point (ADR 0016), after their name with the
+ * How someone moved since the board's comparison point (ADR 0023), after their name with the
  * other markers (the online dot, Ember's flame, Night's moon), or under it on a narrow board, so
  * the rank column stays clean: an arrow and the places, or "NEW", all three in the board's pixel
  * font at its 14 px floor so they read as one family. Amber going up (a win) or new, muted going

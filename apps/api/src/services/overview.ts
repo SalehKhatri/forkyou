@@ -12,7 +12,7 @@ const TOP_LANGUAGES = 10;
 const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * The service at a glance for staff (ADR 0009). Daily figures come from the `daily_stats` rollup
+ * The service at a glance for staff (ADR 0024). Daily figures come from the `daily_stats` rollup
  * (UTC days), so they stay cheap as sessions pile up; only the editor mix reads raw sessions, over
  * 7 days rather than 30, because the rollup has no editor column. Measured in #35; current
  * numbers in docs/performance.md. Callers should cache the result.

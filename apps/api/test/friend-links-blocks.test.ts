@@ -346,7 +346,7 @@ describe("blocking", () => {
     expect((await friendsOf(ada.cookie)).blocked).toEqual([]);
   });
 
-  it("blocks someone whose profile is off, as their private page shows they're there (ADR 0019)", async () => {
+  it("blocks someone whose profile is off, as their private page shows they're there (ADR 0027)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const ken = await createUser(db, "ken");
     await setUser(ken.id, { profilePublic: false });

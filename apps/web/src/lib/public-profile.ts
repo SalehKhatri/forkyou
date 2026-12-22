@@ -4,7 +4,7 @@ import { formatDuration } from "./format";
 import { languageName } from "./languages";
 
 /**
- * What someone's public profile (ADR 0012) says, from `GET /v1/users/:username`. Every line comes
+ * What someone's public profile (ADR 0027) says, from `GET /v1/users/:username`. Every line comes
  * from that response, so it never says more than the board already does, plus the streak.
  */
 
@@ -15,7 +15,7 @@ const BOARD: Record<LeaderboardRange, string> = {
   month: "this month's",
 };
 
-/** Where they are on one board, `previousRank` as on the board's entry (ADR 0016). */
+/** Where they are on one board, `previousRank` as on the board's entry (ADR 0023). */
 export type PublicBoard = PublicProfile["boards"][number];
 
 const ORDER: LeaderboardRange[] = ["day", "week", "month"];

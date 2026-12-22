@@ -15,7 +15,7 @@ type Props = { params: Promise<{ token: string }> };
 export const metadata: Metadata = { title: "Friend link", robots: { index: false } };
 
 /**
- * The page a friend link opens (`/f/<token>`, ADR 0017): whose link it is and a button to send them
+ * The page a friend link opens (`/f/<token>`, ADR 0027): whose link it is and a button to send them
  * a request, which reaches them even if their profile is off. When you may see their profile, it
  * follows, so you know who you're adding. Signed out, it asks you to sign in and brings you back
  * here. An unknown, replaced or turned-off link gets the "doesn't work any more" page

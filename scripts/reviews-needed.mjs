@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Which reviews a change needs, from the paths it touches: CLAUDE.md → Agents points here, and
- * these rules are the only copy, so it's decided the same way every time. With `--body`, it also
+ * these rules are the only copy, so it's decided the same way every time. A file whose diff only
+ * changes comments needs the reviewer, never the design critic or perf-bench. With `--body`, it also
  * checks a PR description's Review section gives every agent a line, and doesn't call a needed one
  * "not needed". The ship-check skill runs both.
  *
@@ -9,8 +10,12 @@
  *   node scripts/reviews-needed.mjs --base origin/main --body <pr-body.md>
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import ts from "typescript";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 export const AGENTS = ["reviewer", "design-critic", "perf-bench", "ship-check"];
 
@@ -64,8 +69,74 @@ export function reviewProblems(body, needed) {
   return problems;
 }
 
+/**
+ * `text` with each SQL line comment (`-- …`) inside a `sql`-tagged template turned into spaces:
+ * part of a string to TypeScript, but a comment to Postgres, so it can't change a query.
+ */
+function blankSqlComments(file, text) {
+  const chars = [...text];
+  /** Blanks `-- …` comments in chars[from, to), skipping SQL strings ('…', '' escapes included). */
+  const blank = (from, to) => {
+    let quoted = false;
+    for (let i = from; i < to; i++) {
+      if (chars[i] === "'") quoted = !quoted;
+      else if (!quoted && chars[i] === "-" && chars[i + 1] === "-") {
+        while (i < to && chars[i] !== "\n") chars[i++] = " ";
+      }
+    }
+  };
+  const visit = (node) => {
+    if (ts.isTaggedTemplateExpression(node) && node.tag.getText(file) === "sql") {
+      const t = node.template;
+      // Only the template's own text, never a `${…}` expression: "`…${", "}…${", "}…`".
+      const parts = ts.isNoSubstitutionTemplateLiteral(t)
+        ? [t]
+        : [t.head, ...t.templateSpans.map((s) => s.literal)];
+      for (const part of parts) {
+        const end = part.getEnd() - (ts.isTemplateHead(part) || ts.isTemplateMiddle(part) ? 2 : 1);
+        blank(part.getStart(file) + 1, end);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return chars.join("");
+}
+
+/** A file parsed by TypeScript and printed back without comments, or null if it can't be read. */
+function withoutComments(path, text) {
+  const kind = path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const parse = (t) => ts.createSourceFile(path, t, ts.ScriptTarget.Latest, true, kind);
+  const first = parse(text);
+  // A file that doesn't parse can't be compared: treat it as changed.
+  if (first.parseDiagnostics?.length) return null;
+  const file = parse(blankSqlComments(first, text));
+  if (file.parseDiagnostics?.length) return null;
+  return ts.createPrinter({ removeComments: true }).printFile(file);
+}
+
+/**
+ * Whether a change to a TypeScript or JavaScript file is only to its comments (or layout), so it
+ * needs no review beyond the reviewer's: a comment can't change what a page looks like or how fast
+ * a query runs. Both versions are parsed and printed without comments, and must be identical, so
+ * strings, JSX text, private fields and moved lines all count as code. Any other kind of file
+ * (CSS, SQL, Markdown) always counts as changed. `before` or `after` is null for an added or
+ * deleted file, which is a change. Directive comments (`@ts-expect-error`, `biome-ignore`) count
+ * as comments too: the reviewer still reads them.
+ */
+export function commentOnly(path, before, after) {
+  if (!/\.(ts|tsx|js|mjs)$/.test(path) || before === null || after === null) return false;
+  if (before === after) return false;
+  const old = withoutComments(path, before);
+  return old !== null && old === withoutComments(path, after);
+}
+
 function git(...args) {
-  return execFileSync("git", args, { encoding: "utf8" });
+  return execFileSync("git", args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "pipe"],
+  });
 }
 
 function main(argv) {
@@ -80,7 +151,18 @@ function main(argv) {
   // gets its review.
   const paths = git("diff", "--name-only", "--no-renames", base).split("\n").filter(Boolean);
   const schemaDiff = git("diff", base, "--", "apps/api/src/db/schema.ts");
-  const needed = agentsNeeded(paths, schemaDiff);
+  // A file whose diff is only comments still needs the reviewer, never the design critic or
+  // perf-bench: count it as a change outside their folders.
+  const read = (p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), "utf8") : null);
+  const atBase = (p) => {
+    try {
+      return git("show", `${base}:${p}`);
+    } catch {
+      return null; // added since the base
+    }
+  };
+  const watched = paths.map((p) => (commentOnly(p, atBase(p), read(p)) ? `comment-only:${p}` : p));
+  const needed = agentsNeeded(watched, schemaDiff);
   console.log(needed.join("\n"));
   const bodyFile = value("--body");
   if (!bodyFile) return 0;

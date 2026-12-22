@@ -5,7 +5,7 @@ import { users } from "../src/db/schema.js";
 import { getLeaderboard } from "../src/services/leaderboard.js";
 import { codedAt, createUser, makeApp, NOW, setupTestDb } from "./helpers.js";
 
-// Rank movement (ADR 0016): each entry's previousRank is its place at the board's comparison
+// Rank movement (ADR 0023): each entry's previousRank is its place at the board's comparison
 // point, 1 hour ago on the 24-hour board and 24 hours ago on the 7- and 30-day boards.
 
 const db = setupTestDb();

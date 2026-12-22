@@ -1,5 +1,5 @@
 /**
- * Recomputes the daily_stats rollup from coding_sessions (ADR 0006).
+ * Recomputes the daily_stats rollup from coding_sessions (ADR 0023).
  *   pnpm --filter @forkyou/api db:rebuild-rollups
  * Run it if the two might have drifted, e.g. after rolling back to an API version older than the
  * rollup and forward again (docs/deployment.md → Rolling back). Safe while the API is running.

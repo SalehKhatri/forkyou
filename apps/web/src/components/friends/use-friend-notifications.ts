@@ -16,7 +16,7 @@ export type FriendToast = {
 };
 
 /**
- * Live friend notifications for the signed-in header (ADR 0017): how many requests wait for you,
+ * Live friend notifications for the signed-in header (ADR 0027): how many requests wait for you,
  * and the toasts to show, one at a time. A request shows as soon as it's sent; acceptances come
  * from the catch-up (`GET /v1/friends/notifications`), which runs whenever the stream is ready,
  * after each event and after you change your friends on this page. Catch-ups run one at a time,

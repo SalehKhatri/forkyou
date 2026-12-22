@@ -23,7 +23,7 @@ const overlaps = (a: Interval, b: Interval) =>
  * - Serialised per user: concurrent batches for the same user take an advisory lock, so two
  *   overlapping uploads can't both pass the overlap check.
  * - Rolled up: `daily_stats` is updated in the same transaction from the rows actually inserted,
- *   so it always equals the sum of `coding_sessions` (ADR 0006).
+ *   so it always equals the sum of `coding_sessions` (ADR 0023).
  *
  * Rejected sessions are reported back by id so clients can drop them instead of retrying forever.
  */

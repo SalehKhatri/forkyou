@@ -34,7 +34,7 @@ const ROWS: Record<string, Row> = {
 const PLAIN: Row = { style: "plain", title: null, badges: [] };
 
 /**
- * Where a few of them were at the comparison point (ADR 0016), so every kind of movement shows:
+ * Where a few of them were at the comparison point (ADR 0023), so every kind of movement shows:
  * linus up one, grace down one, demo new, and "you" up from #14 past ken. Everyone else is where
  * they were.
  */

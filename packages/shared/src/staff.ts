@@ -1,7 +1,7 @@
 import { STAFF_ROLES, type StaffRole } from "./constants.js";
 
 /**
- * What each role may do (ADR 0009). Fixed in code on purpose: permissions aren't configurable, so
+ * What each role may do (ADR 0024). Fixed in code on purpose: permissions aren't configurable, so
  * there's nothing to misconfigure or escalate. Each capability names the least trusted role that
  * has it; every more trusted role has it too.
  */
@@ -14,7 +14,7 @@ const CAPABILITIES = {
   revokeKeys: "admin",
   /** Read the audit log. */
   readAudit: "admin",
-  /** See the staff ranked at or below you (ADR 0013). */
+  /** See the staff ranked at or below you (ADR 0024). */
   viewStaff: "moderator",
   /** Appoint or remove admins and moderators. */
   manageStaff: "super_admin",
@@ -33,7 +33,7 @@ export function outranks(actor: StaffRole | null, target: StaffRole | null): boo
   return actor !== null && rank(actor) > rank(target);
 }
 
-/** Whether `viewer` sees `member` in the staff list: members ranked at or below them (ADR 0013). */
+/** Whether `viewer` sees `member` in the staff list: members ranked at or below them (ADR 0024). */
 export function seesStaff(viewer: StaffRole | null, member: StaffRole): boolean {
   return viewer !== null && rank(member) <= rank(viewer);
 }

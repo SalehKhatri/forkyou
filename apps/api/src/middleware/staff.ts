@@ -4,7 +4,7 @@ import { AppError } from "../lib/errors.js";
 import { type Capability, can, staffRoleOf } from "../lib/staff.js";
 
 /**
- * Lets the request through only if the signed-in user's role has `capability` (ADR 0009), and
+ * Lets the request through only if the signed-in user's role has `capability` (ADR 0024), and
  * sets `c.var.staffRole`. Mount it after `requireAuth("session")`. The role is re-read on every
  * request, so removing someone's role takes effect immediately.
  */

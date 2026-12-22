@@ -51,7 +51,7 @@ const toMember = (u: User, env: Env): StaffMember => ({
 });
 
 /**
- * Finds accounts for staff (ADR 0009), ignoring case: usernames that start with `q` first, then
+ * Finds accounts for staff (ADR 0024), ignoring case: usernames that start with `q` first, then
  * ones that contain it, each group most recently seen first. Without `q`, the most recently seen
  * accounts. Any staff member may search, since looking isn't acting.
  */
@@ -82,7 +82,7 @@ export async function searchUsers(
 }
 
 /**
- * The staff `viewer` may see, most trusted first: everyone ranked at or below them (ADR 0013), so
+ * The staff `viewer` may see, most trusted first: everyone ranked at or below them (ADR 0024), so
  * super admins see everyone and moderators only moderators.
  */
 export async function listStaff(db: Db, env: Env, viewer: StaffRole): Promise<StaffMember[]> {
@@ -105,7 +105,7 @@ export async function listStaff(db: Db, env: Env, viewer: StaffRole): Promise<St
 }
 
 /**
- * Gives `username` a staff role, or changes it (ADR 0009). The actor must outrank the account's
+ * Gives `username` a staff role, or changes it (ADR 0024). The actor must outrank the account's
  * current role, so a super admin's own role can't be changed here. Records the change in
  * `admin_actions`; setting the role someone already has changes and records nothing.
  */
@@ -166,7 +166,7 @@ export async function removeStaff(
 }
 
 /**
- * Keeps `username` off the public leaderboard (ADR 0007, 0008) and records why. Staff can only
+ * Keeps `username` off the public leaderboard (ADR 0024) and records why. Staff can only
  * hide accounts ranked below them. Hiding an already hidden account replaces the reason.
  */
 export async function hideAccount(
@@ -280,7 +280,7 @@ const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 /**
  * An account as staff see it when reviewing it: profile, moderation state, key activity, recent
- * totals and stats in `tz`. Leaves out project names (private to their owner, ADR 0009), API keys
+ * totals and stats in `tz`. Leaves out project names (private to their owner, ADR 0024), API keys
  * and tokens. Any staff member can look up any account; looking isn't acting. Returns null for an
  * unknown username.
  */

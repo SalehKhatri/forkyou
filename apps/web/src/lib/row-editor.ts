@@ -19,7 +19,7 @@ import type { BoardRowEntry } from "@/components/board/board-row";
 import { tierName } from "./badges";
 
 /**
- * The rules behind "Customise your row" (ADR 0015): what you may pick, why the rest is locked,
+ * The rules behind "Customise your row" (ADR 0026): what you may pick, why the rest is locked,
  * the preview around you and the line under it. The API checks the same rules when you save.
  */
 
@@ -41,7 +41,7 @@ export type Option<Id> = {
 
 /**
  * `saved` is the choice already on your row: hiding moment badges keeps it without showing it
- * (ADR 0015), so it stays pickable rather than locked once you look at something else.
+ * (ADR 0026), so it stays pickable rather than locked once you look at something else.
  */
 function lockOf(
   unlock: Unlock | null,
@@ -100,7 +100,7 @@ export type PinOption = {
   pinned: boolean;
   /** Why it can't be pinned. Never set on a pinned badge: you can always unpin. */
   locked: string | null;
-  /** Pinned, but not on your public row while your moment badges are hidden (ADR 0015). */
+  /** Pinned, but not on your public row while your moment badges are hidden (ADR 0026). */
   hidden: boolean;
 };
 

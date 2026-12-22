@@ -22,14 +22,14 @@ export function weekStart(now: Date): string {
 
 /**
  * Ranks every finished UTC calendar week, Monday to Sunday, from the `daily_stats` rollup, and
- * awards the rank badges (ADR 0014): Top 10's tiers by the number of weeks in the top 10, Podium
+ * awards the rank badges (ADR 0026): Top 10's tiers by the number of weeks in the top 10, Podium
  * for a week in the top 3, Champion for a week at #1.
  *
  * Guarantees:
- * - Ranked like the leaderboard: most time first, ties by username, hidden accounts (ADR 0007)
+ * - Ranked like the leaderboard: most time first, ties by username, hidden accounts (ADR 0024)
  *   left out before ranking, so they take no place and earn nothing.
  * - Idempotent: every week is recomputed and tiers are inserted if missing, so no snapshot table
- *   is needed (ADR 0006), and running it again, or on several API instances, changes nothing.
+ *   is needed (ADR 0023), and running it again, or on several API instances, changes nothing.
  *
  * Returns the standings, which also give each user's progress, and the tiers newly earned.
  */

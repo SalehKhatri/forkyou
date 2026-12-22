@@ -22,7 +22,7 @@ export type FriendPeople = Omit<FriendsResponse, "link">;
 export type FriendGroup = "incoming" | "outgoing" | "friends" | "blocked";
 
 /**
- * The people side of friends (ADR 0017), in whichever groups you ask for: requests for you,
+ * The people side of friends (ADR 0027), in whichever groups you ask for: requests for you,
  * requests you sent, your friends, the people you blocked. Your profile's friends dialog shows the
  * first three; Settings shows Blocked. Every change saves at once, one at a time.
  *
@@ -337,7 +337,7 @@ export function FriendGroups({
  * One group of people with their avatar, when it started, and what you can do. Friends link to
  * their profile, which friends can see even when it's switched off (unless staff hid the account).
  * Anyone else's rows aren't links: the page would show them less than this row does (a private
- * page, ADR 0019), or a 404 if staff hid them. The row named by `confirming` shows
+ * page, ADR 0027), or a 404 if staff hid them. The row named by `confirming` shows
  * `confirm` across its full width instead of its actions.
  */
 function PeopleList({

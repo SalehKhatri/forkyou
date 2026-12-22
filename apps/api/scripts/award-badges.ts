@@ -1,5 +1,5 @@
 /**
- * Awards everyone the badges their history has already earned (ADR 0014), except the rank badges,
+ * Awards everyone the badges their history has already earned (ADR 0026), except the rank badges,
  * which the API awards itself every hour (`awardRankBadges`).
  *   pnpm --filter @forkyou/api db:award-badges
  * Run it once when badges launch. Safe to run again, and while the API is running: it only adds

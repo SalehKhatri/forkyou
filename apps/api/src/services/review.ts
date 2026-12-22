@@ -5,7 +5,7 @@ import { users } from "../db/schema.js";
 import { days } from "../lib/time.js";
 
 /**
- * What puts an account in the review queue (ADR 0009). Tune these here; they only decide what a
+ * What puts an account in the review queue (ADR 0024). Tune these here; they only decide what a
  * human is asked to look at, never what happens to the account.
  */
 export const REVIEW = {

@@ -9,7 +9,7 @@ import { boardHref } from "./window-select";
 const SHOWN = 5;
 
 /**
- * The top of your friends board, beside the leaderboard (ADR 0017): rank, name and time for the
+ * The top of your friends board, beside the leaderboard (ADR 0027): rank, name and time for the
  * first few, your own row tinted, and a way to invite someone. The full list is the board's
  * Friends tab.
  */

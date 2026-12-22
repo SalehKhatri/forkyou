@@ -34,7 +34,7 @@ const ARTICLE: Record<StaffRole, string> = {
 };
 
 /**
- * Whether you may act on an account, as the API decides it (ADR 0009): only on accounts ranked
+ * Whether you may act on an account, as the API decides it (ADR 0024): only on accounts ranked
  * strictly below you, so never on yourself or a peer. When you can't, a sentence saying why.
  */
 export function actOn(

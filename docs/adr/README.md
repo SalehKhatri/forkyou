@@ -19,6 +19,8 @@ Read this index first, then only the ADRs for the area you touch. New ones copy
 
 ## Active
 
+<!-- generated:adr-index start: run `pnpm docs:gen`, don't edit by hand -->
+
 | ADR                                       | Title                                                             | Area         | Status   |
 | ----------------------------------------- | ----------------------------------------------------------------- | ------------ | -------- |
 | [0010](0010-share-cards.md)               | Shareable stat cards, as images only                              | sharing      | accepted |
@@ -30,10 +32,12 @@ Read this index first, then only the ADRs for the area you touch. New ones copy
 | [0026](0026-badges-rows-and-time-zone.md) | Badges, row styles and the saved time zone                        | badges       | accepted |
 | [0027](0027-profiles-and-friends.md)      | Profiles and friends: who sees what                               | profiles     | accepted |
 
+<!-- generated:adr-index end -->
+
 ## Replaced
 
-Merged into a later ADR and deleted (git has the history). Code comments still cite these numbers:
-this table says where each one went.
+Merged into a later ADR and deleted (git has the history). This table says where each one went;
+`pnpm docs:check` fails on a comment or doc still citing one (`node scripts/adr.mjs --fix`).
 
 | ADR  | Title                                                                  | Replaced by                               |
 | ---- | ---------------------------------------------------------------------- | ----------------------------------------- |

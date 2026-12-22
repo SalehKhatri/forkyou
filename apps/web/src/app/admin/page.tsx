@@ -27,7 +27,7 @@ import { pickTab, tabsFor } from "@/lib/staff-tabs";
 export const metadata: Metadata = { title: "Staff", robots: { index: false } };
 
 /**
- * Staff tools (ADR 0009). Anyone who isn't staff gets the ordinary 404, so the page doesn't
+ * Staff tools (ADR 0024). Anyone who isn't staff gets the ordinary 404, so the page doesn't
  * advertise itself. Each role sees exactly the tabs the API lets it read.
  */
 export default async function StaffPage({

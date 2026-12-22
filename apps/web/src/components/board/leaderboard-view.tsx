@@ -29,7 +29,7 @@ const boardIn = (params: URLSearchParams | null): WhoseBoard =>
   params?.get("board") === "friends" ? "friends" : "everyone";
 
 /**
- * The leaderboard's Everyone / Friends tabs (ADR 0017), with Your spot above them following the
+ * The leaderboard's Everyone / Friends tabs (ADR 0027), with Your spot above them following the
  * tab you're on. Both boards come from the server, so switching is instant. The address
  * (`?board=friends`) is the tab's source of truth: a reload, a shared link, Back or a link to the
  * other tab opens the tab it names, and the time window keeps it.
