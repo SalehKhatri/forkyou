@@ -11,7 +11,7 @@ import { requireAuth } from "../../middleware/auth.js";
 import { friendIds } from "../../services/friends.js";
 import { getFriendsBoard, getLeaderboard } from "../../services/leaderboard.js";
 
-/** A board from the shared cache, as everyone sees it: the profile's ranks come from here too. */
+/** A board from the shared cache, as everyone sees it. */
 const cachedBoard = (c: Context<AppEnv>, range: LeaderboardRange): Promise<LeaderboardResponse> => {
   const { db, leaderboardCache, now } = c.var.deps;
   return leaderboardCache.getOrSet(range, () =>
@@ -30,7 +30,6 @@ export async function allBoards(
   >;
 }
 
-/** The public board, and your friends board. */
 export const leaderboardRoutes = new Hono<AppEnv>()
   .get("/leaderboard", validate("query", leaderboardQuerySchema), async (c) => {
     const { range } = c.req.valid("query");

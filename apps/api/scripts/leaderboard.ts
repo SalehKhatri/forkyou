@@ -7,7 +7,7 @@
  *
  * Runs against DATABASE_URL. Changes appear on the leaderboard within about a minute (the API's
  * cache). The user always sees that they're hidden; `--show-reason` also shows them why on their
- * dashboard. Their data export includes the reason either way (ADR 0024).
+ * dashboard. Their data export includes the reason either way.
  */
 import { parseArgs } from "node:util";
 import { createDb } from "../src/db/client.js";

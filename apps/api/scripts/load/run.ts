@@ -23,7 +23,7 @@ const LEADERBOARD_RPS = Number(process.env.LEADERBOARD_RPS ?? 2);
 const ONLINE_RPS = Number(process.env.ONLINE_RPS ?? 1);
 const FRIENDS_RPS = Number(process.env.FRIENDS_RPS ?? 2);
 const PROFILE_RPS = Number(process.env.PROFILE_RPS ?? 2);
-/** Live-event streams held open all run, like visible tabs (ADR 0027), one user each. */
+/** Live-event streams held open all run, like visible tabs, one user each. */
 const EVENT_STREAMS = Number(process.env.EVENT_STREAMS ?? 500);
 /** Friend requests sent per second between random users, so the streams get real events. */
 const REQUEST_RPS = Number(process.env.REQUEST_RPS ?? 0.5);
@@ -150,7 +150,7 @@ let eventsReceived = 0;
  */
 async function eventStream(n: number) {
   // Opened 20 ms apart: from the host, Docker Desktop refuses a few hundred of 2,000 connections
-  // opened at once, while 2,000 opened inside the API's container all connect (measured in #149).
+  // opened at once, while 2,000 opened inside the API's container all connect (#149).
   await sleep((n - 1) * 20);
   if (stopping) return;
   const endpoint = "GET /v1/me/events (ready)";

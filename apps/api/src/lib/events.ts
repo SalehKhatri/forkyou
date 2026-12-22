@@ -6,13 +6,14 @@ import type { Logger } from "./log.js";
 /**
  * Live friend notifications (ADR 0027): Postgres `NOTIFY` wakes each API server, and the server
  * passes the event to that user's open streams (`GET /v1/me/events`). Postgres does the fan-out
- * between servers, so several of them work without a message broker (ADR 0023).
+ * between servers, so several of them work without a message broker.
  */
 
-/** The channel every API server listens on. */
 export const FRIEND_EVENTS = "friend_events";
 
-/** What goes through Postgres: who it's for, what happened, and who did it (as their profile shows). */
+/**
+ * What goes through Postgres: who it's for, what happened, and who did it (as their profile shows).
+ */
 export type FriendEvent = {
   to: string;
   type: FriendEventType;
@@ -35,7 +36,6 @@ export async function notifyFriend(tx: Db | Tx, event: FriendEvent): Promise<voi
 export class EventHub {
   private streams = new Map<string, Set<Stream>>();
 
-  /** How many streams `userId` has open on this server. */
   count(userId: string): number {
     return this.streams.get(userId)?.size ?? 0;
   }
@@ -55,7 +55,6 @@ export class EventHub {
     };
   }
 
-  /** Passes an event to its user's streams on this server, if they have any open. */
   deliver(event: FriendEvent): void {
     for (const { send } of this.streams.get(event.to) ?? []) send(event);
   }
@@ -71,11 +70,9 @@ export class EventHub {
   }
 
   /**
-   * Feeds this hub from Postgres: every server runs this once at startup, and it resolves once
-   * it's listening. If Postgres can't be reached yet, it retries with backoff (`retry`, from 1 s up
-   * to 30 s) rather than leave the server without live events until a restart. Once listening,
-   * postgres.js reconnects by itself. A payload that isn't an event is logged and dropped rather
-   * than crashing the listener.
+   * Every server runs this once at startup; it resolves once listening, retrying with backoff while
+   * Postgres can't be reached; after that, postgres.js reconnects by itself. A payload that isn't
+   * an event is logged and dropped.
    */
   async listenTo(
     listen: (channel: string, onMessage: (payload: string) => void) => Promise<unknown>,

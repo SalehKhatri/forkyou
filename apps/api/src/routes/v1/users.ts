@@ -12,7 +12,10 @@ import {
 } from "../../services/profile.js";
 import { allBoards } from "./leaderboard.js";
 
-/** Profiles by username: public ones, a friend's switched-off one, and private pages. */
+/**
+ * Profiles by username: public ones, a friend's switched-off one, and private pages (ADR 0027).
+ * An unknown name and an account hidden by staff answer alike on every route here.
+ */
 export const userRoutes = new Hono<AppEnv>()
   // GitHub usernames are at most 39 characters.
   .get(
@@ -21,9 +24,9 @@ export const userRoutes = new Hono<AppEnv>()
     async (c) => {
       const { username } = c.req.valid("param");
       const { db, profileCache, now } = c.var.deps;
-      // The page carries noindex (ADR 0027); so does the data behind it, reachable via /api.
+      // The page carries noindex; so does the data behind it, reachable via /api.
       c.header("X-Robots-Tag", "noindex");
-      // Someone the owner blocked sees only the private page, saying so (ADR 0027): the profile
+      // Someone the owner blocked sees only the private page, saying so: the profile
       // answers them like an unknown name, so the web asks for that page next.
       const viewer = await sessionUser(c);
       if (viewer && (await blockedByName(db, username, viewer.id))) throw notFound("User");
@@ -31,12 +34,11 @@ export const userRoutes = new Hono<AppEnv>()
         getPublicProfile(db, username, await allBoards(c), now()),
       );
       if (!profile) {
-        // A friend sees a switched-off profile anyway (ADR 0027). It's their view alone, so it's
+        // A friend sees a switched-off profile anyway. It's their view alone, so it's
         // built outside the shared cache and never cached anywhere.
         const forFriend = viewer
           ? await getProfileForFriend(db, viewer, username, () => allBoards(c), now())
           : null;
-        // Unknown, switched off and hidden by staff all answer alike (ADR 0027).
         if (!forFriend) throw notFound("User");
         c.header("Cache-Control", "private, no-store");
         return c.json(forFriend);
@@ -56,8 +58,8 @@ export const userRoutes = new Hono<AppEnv>()
       const blockedYou = viewer ? await blockedByName(db, username, viewer.id) : false;
       const page = await getPrivateProfile(db, username, { blockedYou });
       c.header("X-Robots-Tag", "noindex");
-      // Unknown, public and hidden by staff all answer alike; only a switched-off profile has one,
-      // and someone the owner blocked gets it for any profile (ADR 0027).
+      // Only a switched-off profile has one (a public one answers 404 too), and someone the owner
+      // blocked gets it for any profile.
       if (!page) throw notFound("User");
       // Only a username and avatar: a signed-out answer is the same for everyone and cached like a
       // public profile (not in the server's own cache, so switching the profile off shows at

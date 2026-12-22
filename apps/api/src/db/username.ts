@@ -9,7 +9,6 @@ export function usernameIs(username: string): SQL {
   return sql`lower(${users.username}) = lower(${username})`;
 }
 
-/** Escapes `%`, `_` and `\` so a search for "a_b" means that text, not a pattern. */
 export function likeEscape(text: string): string {
   return text.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

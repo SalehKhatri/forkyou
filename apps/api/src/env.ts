@@ -29,7 +29,7 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
-/** Parse and validate the environment. Throws with a readable message on misconfiguration. */
+/** Throws with a readable message on misconfiguration. */
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const result = envSchema.safeParse(source);
   if (!result.success) {

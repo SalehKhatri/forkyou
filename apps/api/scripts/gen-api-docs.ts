@@ -31,11 +31,9 @@ export interface Endpoint {
 
 const read = (file: string) => readFileSync(file, "utf8");
 
-/** `prefix` + `path` without a doubled or trailing slash. */
 const joinPath = (prefix: string, path: string) =>
   `${prefix}/${path}`.replace(/\/+/g, "/").replace(/(.)\/$/, "$1");
 
-/** The routers a file mounts: `.route("/prefix", fooRoutes)` with `fooRoutes`' import path. */
 function mounts(file: string): { prefix: string; file: string }[] {
   const source = read(file);
   const imports = new Map(
@@ -59,7 +57,6 @@ const AUTH: Record<string, string> = {
   "session,apiKey": "API key or cookie",
 };
 
-/** The endpoints one route file declares, read from its `.get("/path", …)` style calls. */
 export function routesIn(source: string, prefix: string): Endpoint[] {
   // A path starts with "/", which tells a route apart from `c.get("requestId")`.
   const calls = [...source.matchAll(/\.(get|post|put|patch|delete)\(\s*"(\/[^"]*)"/g)];
@@ -174,7 +171,9 @@ function rulesOf(s: JsonSchema): string {
   return [...own, ...items].join(", ");
 }
 
-/** One row per field, nested object fields as `parent.child` and array items as `parent[].child`. */
+/**
+ * One row per field, nested object fields as `parent.child` and array items as `parent[].child`.
+ */
 function fieldRows(s: JsonSchema, path = ""): string[] {
   const required = new Set(s.required ?? []);
   return Object.entries(s.properties ?? {}).flatMap(([name, field]) => {
@@ -190,7 +189,6 @@ function fieldRows(s: JsonSchema, path = ""): string[] {
   });
 }
 
-/** Each validated schema's fields, from Zod's own JSON Schema output. */
 export function requestShapes(list: Endpoint[]): string {
   const names = [...new Set(list.flatMap((e) => e.inputs.map(([, name]) => name)))]
     .filter((name) => name !== "inline")
@@ -289,7 +287,6 @@ export function errorCodesInCode(dir = SRC): Set<string> {
   return new Set(codes);
 }
 
-/** The codes in the doc's hand-written error table (its second column). */
 export function errorCodesInDoc(doc: string): Set<string> {
   const section = doc.slice(doc.indexOf("## Errors"), doc.indexOf("## Limits"));
   return new Set([...section.matchAll(/^\| \d{3}\s*\| `([a-z_]+)`/gm)].map((m) => m[1] ?? ""));

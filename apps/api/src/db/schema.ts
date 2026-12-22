@@ -27,25 +27,23 @@ export const users = pgTable(
     name: text("name"),
     avatarUrl: text("avatar_url"),
 
-    // Privacy settings
     showPresence: boolean("show_presence").notNull().default(true),
     showLanguage: boolean("show_language").notNull().default(true),
-    /** Moment badges (ADR 0026) say when and how long you code, so they're private by default. */
+    /** Moment badges say when and how long you code, so they're private by default. */
     showMomentBadges: boolean("show_moment_badges").notNull().default(false),
-    /** Your page at `/u/<username>` (ADR 0027). On by default: everything on it is public anyway. */
+    /** Your page at `/u/<username>`. On by default: everything on it is public anyway. */
     profilePublic: boolean("profile_public").notNull().default(true),
 
     /**
      * IANA time zone from the user's latest `/v1/me/stats?tz=` request, or null until then. Used
-     * only for the badges' local days, nights, mornings and weeks (ADR 0026) and the days of the
-     * streak on the public profile (ADR 0027). Never shown to anyone.
+     * only for the badges' local days, nights, mornings and weeks and the days of the
+     * streak on the public profile. Never shown to anyone.
      */
     timeZone: text("time_zone"),
 
     /**
-     * Your leaderboard row (ADR 0026): a style, a title and up to three pinned badge ids, each from
-     * the catalogues in packages/shared and checked against `user_badges` when saved. Defaults are
-     * the plain row.
+     * Your leaderboard row: a style, a title and up to three pinned badge ids, each from
+     * the catalogues in packages/shared and checked against `user_badges` when saved.
      */
     rowStyle: text("row_style").notNull().default("plain"),
     title: text("title"),
@@ -57,27 +55,27 @@ export const users = pgTable(
     presenceLanguage: text("presence_language"),
     presenceEditor: text("presence_editor"),
 
-    // Moderation (ADR 0024): set by the maintainer to keep an account off the leaderboard.
-    // The reason is always in the user's data export; it's shown on their dashboard only if the
-    // maintainer chose to.
+    // Moderation: set by staff who can moderate, or the maintainer's CLI, to keep an account off
+    // the leaderboard. The reason is always in the user's data export; it's shown on their
+    // dashboard only if whoever hid the account chose to.
     leaderboardHiddenAt: timestamp("leaderboard_hidden_at", { withTimezone: true }),
     leaderboardHiddenReason: text("leaderboard_hidden_reason"),
     leaderboardHiddenReasonVisible: boolean("leaderboard_hidden_reason_visible")
       .notNull()
       .default(false),
 
-    // Friend requests sent on one UTC day (ADR 0027), for FRIEND_REQUESTS_PER_DAY. A counter rather
+    // Friend requests sent on one UTC day, for FRIEND_REQUESTS_PER_DAY. A counter rather
     // than a count of rows, because a cancelled or declined request deletes its row.
     friendRequestsDay: date("friend_requests_day", { mode: "string" }),
     friendRequestsSent: integer("friend_requests_sent").notNull().default(0),
     /**
-     * Your friend link (ADR 0027): only the SHA-256 of its token, like every token here, and when
+     * Your friend link: only the SHA-256 of its token, like every token here, and when
      * it was made. Null while you have no link; making a new one replaces the old.
      */
     friendLinkHash: text("friend_link_hash").unique(),
     friendLinkCreatedAt: timestamp("friend_link_created_at", { withTimezone: true }),
 
-    // Staff (ADR 0024): appointed by a super admin. Super admins aren't stored; they come from
+    // Staff: appointed by a super admin. Super admins aren't stored; they come from
     // SUPER_ADMIN_GITHUB_IDS, which overrides this column.
     staffRole: text("staff_role", { enum: ["moderator", "admin"] }),
 
@@ -155,7 +153,7 @@ export const codingSessions = pgTable(
 
 /**
  * Seconds coded per user, UTC day (of each session's start) and language: a rollup of
- * `coding_sessions` that keeps leaderboard queries fast as sessions pile up (ADR 0023).
+ * `coding_sessions` that keeps leaderboard queries fast as sessions pile up.
  * Maintained by `ingestSessions` in the same transaction as the sessions themselves, so it always
  * equals the sum of `coding_sessions`; `rebuildDailyStats` recomputes it from scratch.
  */
@@ -176,7 +174,7 @@ export const dailyStats = pgTable(
 );
 
 /**
- * Every staff write (ADR 0024): who did what to whom, and the details (a role, a reason). The user
+ * Every staff write: who did what to whom, and the details (a role, a reason). The user
  * ids become null when either account is deleted, so the record stays but no longer says who: an
  * account deletion removes everything that identifies the user.
  */
@@ -194,7 +192,7 @@ export const adminActions = pgTable(
 );
 
 /**
- * One row per badge tier a user has earned (ADR 0026). Rows are only ever added: a later rule
+ * One row per badge tier a user has earned. Rows are only ever added: a later rule
  * change never takes a badge away, and they go only with the account. `badge` is an id from the
  * shared catalogue (`BADGES`); Anniversary's tier is the year number. `seen_at` is set once the
  * web has celebrated the badge.
@@ -217,9 +215,9 @@ export const userBadges = pgTable(
 );
 
 /**
- * Friendships and friend requests (ADR 0027), one row per pair: `user_a` is always the smaller id,
- * so a pair can't be stored twice. `requested_by` is whoever asked. A declined or cancelled request,
- * and a removed friend, deletes the row; both accounts' rows go with either account.
+ * Friendships and friend requests, one row per pair: `user_a` is always the smaller id, so a pair
+ * can't be stored twice. `requested_by` is whoever asked. A declined or cancelled request, and a
+ * removed friend, deletes the row; both accounts' rows go with either account.
  */
 export const friendships = pgTable(
   "friendships",
@@ -235,7 +233,7 @@ export const friendships = pgTable(
     ...timestamps,
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     /**
-     * When the person who asked saw that it was accepted (ADR 0027), so the web says "ada accepted
+     * When the person who asked saw that it was accepted, so the web says "ada accepted
      * your friend request" once. Null until then, and for requests still waiting.
      */
     acceptSeenAt: timestamp("accept_seen_at", { withTimezone: true }),
@@ -255,7 +253,7 @@ export const friendships = pgTable(
 );
 
 /**
- * Who has blocked whom (ADR 0027). A block ends any friendship or request between the two and stops
+ * Who has blocked whom. A block ends any friendship or request between the two and stops
  * the blocked person sending requests, by name or by link. They're told when they next act: their
  * requests answer `403 blocked_you` and the profile says so. Both sides' rows go with either
  * account.

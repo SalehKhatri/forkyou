@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { createDb } from "./client.js";
 
-/** Apply pending migrations from apps/api/drizzle. Safe to run on every deploy. */
+/** Safe to run on every deploy. */
 export async function runMigrations(url: string) {
   const { db, close } = createDb(url);
   try {

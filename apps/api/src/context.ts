@@ -9,7 +9,7 @@ import type { Logger } from "./lib/log.js";
 import type { GithubOAuth } from "./services/github.js";
 import type { RankStandings } from "./services/rank-badges.js";
 
-/** Everything a request handler may depend on. Built once in createApp; replaced in tests. */
+/** Built in src/index.ts and passed to createApp; tests build their own. */
 export type Deps = {
   db: Db;
   env: Env;
@@ -31,11 +31,11 @@ export type Deps = {
   rankCache: TtlCache<RankStandings>;
   /** This server's open live-event streams, fed by Postgres `NOTIFY` (ADR 0027). */
   events: EventHub;
-  /** How often an idle event stream gets a comment, so proxies don't close it: 25 s. */
+  /** How often an idle event stream gets a comment, so proxies don't close it. */
   eventKeepAliveMs: number;
   /**
-   * How long one event stream stays open: an hour. The browser then reconnects, and its session is
-   * checked again, so a signed-out tab doesn't keep getting events forever.
+   * How long one event stream stays open. The browser then reconnects, and its session is checked
+   * again, so a signed-out tab doesn't keep getting events forever.
    */
   eventMaxLifetimeMs: number;
   log: Logger;
