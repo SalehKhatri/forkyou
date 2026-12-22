@@ -22,10 +22,8 @@ import { days } from "../lib/time.js";
 import { hideFromLeaderboard, listHiddenFromLeaderboard, showOnLeaderboard } from "./moderation.js";
 import { getUserStats } from "./stats.js";
 
-/** The staff member acting, as resolved by `requireStaff`. */
 export type Actor = { id: string; role: StaffRole };
 
-/** Why a staff action on another account was refused. */
 export type Refusal = "not_found" | "outranked" | "not_staff" | "not_hidden";
 
 type Outcome = { ok: true } | { ok: false; refusal: Refusal };
@@ -46,7 +44,6 @@ async function lockTarget(
 const toMember = (u: User, env: Env): StaffMember => ({
   username: u.username,
   avatarUrl: u.avatarUrl,
-  // Only staff are ever passed in, so the role is never null here.
   role: staffRoleOf(u, env) ?? "moderator",
 });
 
@@ -220,7 +217,6 @@ export async function listHiddenAccounts(db: Db): Promise<HiddenAccount[]> {
   const rows = await listHiddenFromLeaderboard(db);
   return rows.map((r) => ({
     ...r,
-    // Only hidden accounts are listed, so hiddenAt is always set.
     hiddenAt: (r.hiddenAt ?? new Date(0)).toISOString(),
   }));
 }

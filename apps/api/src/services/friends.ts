@@ -29,7 +29,6 @@ import { notifyFriend } from "../lib/events.js";
  * there.
  */
 
-/** The pair's two ids in the order they're stored. */
 const ordered = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);
 
 /** Serialises sending and blocking for one pair, whichever of the two does it. */
@@ -57,7 +56,6 @@ async function findOther(db: Db | Tx, me: User, username: string): Promise<User 
  */
 const askableByName = (u: User) => u.leaderboardHiddenAt === null;
 
-/** The answer to someone `username` blocked, wherever they'd act (ADR 0027): they're told. */
 const blockedYou = (username: string) =>
   new AppError(403, "blocked_you", `${username} has blocked you`);
 
@@ -85,7 +83,6 @@ export async function blockedByName(db: Db, username: string, viewer: string): P
   return row !== undefined;
 }
 
-/** Whether `blocker` has blocked `blocked`. */
 async function hasBlocked(db: Db | Tx, blocker: string, blocked: string): Promise<boolean> {
   const [row] = await db
     .select({ id: friendBlocks.blockerId })
@@ -109,7 +106,6 @@ async function linkOwner(db: Db | Tx, token: string): Promise<User | null> {
   return owner ?? null;
 }
 
-/** The pair's row, if any, for `me` and `other`. */
 async function pairRow(db: Db | Tx, me: string, other: string) {
   const [a, b] = ordered(me, other);
   const [row] = await db
@@ -120,8 +116,8 @@ async function pairRow(db: Db | Tx, me: string, other: string) {
 }
 
 /**
- * Counts one request against today's FRIEND_REQUESTS_PER_DAY (a UTC day), or refuses with 429 once
- * it's used up. The counter resets on the first request of a new day.
+ * Counts one request against today's FRIEND_REQUESTS_PER_DAY, a UTC day. The counter resets on the
+ * first request of a new day.
  */
 async function countRequest(tx: Tx, me: User, now: Date): Promise<void> {
   const today = now.toISOString().slice(0, 10);
@@ -207,9 +203,7 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
  *
  * Refuses with 404 when there's nobody to ask: an unknown name or link, or, by name, someone hidden
  * by staff (a link is its owner's consent, so it reaches them anyway), even if they blocked you.
- * A switched-off profile is reached by name like a public one (ADR 0027). Also 403 `blocked_you`
- * when they blocked you, 400 for yourself, 409 if you're already friends or you've blocked them,
- * and 429 past FRIEND_REQUESTS_PER_DAY.
+ * A switched-off profile is reached by name like a public one (ADR 0027).
  */
 export async function sendFriendRequest(
   db: Db,
@@ -247,7 +241,6 @@ export async function sendFriendRequest(
     // they've asked you, their name is already in your list, so asking back works. Checked before
     // their block, so a block never reveals a hidden account.
     if (!existing && !viaLink && !askableByName(other)) throw nobody();
-    // Someone who blocked you says so (ADR 0027).
     if (await hasBlocked(tx, other.id, me.id)) throw blockedYou(other.username);
 
     if (existing?.status === "accepted") {
@@ -260,8 +253,6 @@ export async function sendFriendRequest(
         .set({ status: "accepted", acceptedAt: now })
         .where(and(eq(friendships.userA, a), eq(friendships.userB, b)))
         .returning({ a: friendships.userA });
-      // The row is locked above, so this always accepts; the check only guards against a future
-      // change to how the row is read.
       if (accepted) {
         await notifyFriend(tx, {
           to: other.id,
@@ -287,10 +278,7 @@ export async function sendFriendRequest(
   });
 }
 
-/**
- * Accepts the request `username` sent you, and tells them live (ADR 0027); 404 if there isn't one
- * waiting.
- */
+/** Accepts the request `username` sent you, and tells them live (ADR 0027). */
 export async function acceptFriendRequest(
   db: Db,
   me: User,
@@ -326,7 +314,7 @@ export async function acceptFriendRequest(
 
 /**
  * Declines the request `username` sent you, or cancels the one you sent them. Quiet either way
- * (ADR 0027): the row goes, and nobody is told. 404 if no request is waiting between you.
+ * (ADR 0027): the row goes, and nobody is told.
  */
 export async function deleteFriendRequest(db: Db, me: User, username: string): Promise<void> {
   const other = await findOther(db, me, username);
@@ -341,7 +329,7 @@ export async function deleteFriendRequest(db: Db, me: User, username: string): P
   if (!deleted) throw notFound("Friend request");
 }
 
-/** Ends a friendship, from either side, quietly. 404 if you aren't friends. */
+/** Ends a friendship, from either side, quietly. */
 export async function removeFriend(db: Db, me: User, username: string): Promise<void> {
   const other = await findOther(db, me, username);
   if (!other) throw notFound("Friend");
@@ -357,8 +345,8 @@ export async function removeFriend(db: Db, me: User, username: string): Promise<
 
 /**
  * Whose friend link this is, and how you're connected already, for the page a link opens:
- * `blocked` if you've blocked them, `blocked_you` if they blocked you (ADR 0027). 404 for an
- * unknown or replaced link. Your own block is checked first, as when sending.
+ * `blocked` if you've blocked them, `blocked_you` if they blocked you (ADR 0027). Your own block
+ * is checked first, as when sending.
  */
 export async function resolveFriendLink(db: Db, me: User, token: string): Promise<FriendLinkOwner> {
   const owner = await linkOwner(db, token);
@@ -396,8 +384,8 @@ export async function deleteFriendLink(db: Db, me: User): Promise<void> {
 
 /**
  * Blocks `username`: ends any friendship or request between you, and stops them asking you again,
- * by name or by link. They're told when they next act: their requests answer `403 blocked_you` and
- * your profile says so (ADR 0027). Blocking again changes nothing.
+ * by name or by link. They're told when they next act: their requests and your profile say so
+ * (ADR 0027). Blocking again changes nothing.
  *
  * It only stores a block on someone you can already see: a public profile or a switched-off one's
  * private page (ADR 0027), anyone with a request or friendship with you, or someone you've blocked

@@ -16,7 +16,6 @@ export function tiersReached(badge: BadgeId, value: number): number {
   return BADGES[badge].tiers.filter((threshold) => value >= threshold).length;
 }
 
-/** The longest run of consecutive active days, over all time. */
 export const longestStreak = (activeDays: string[]): number =>
   countStreaks(activeDays, activeDays.at(-1) ?? "1970-01-01").longest;
 

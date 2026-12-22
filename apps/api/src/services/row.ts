@@ -47,7 +47,7 @@ function blocked(
  * Guarantees: every style, title and pin is one the user has earned, and nothing that comes from
  * a moment badge is newly chosen while they keep those private; one already on their row may be
  * saved again, so editing the rest of the row keeps it. Either the whole patch is saved or none
- * of it (`400 locked` or `400 moment_badges_hidden`). Ranking is never touched.
+ * of it. Ranking is never touched.
  */
 export async function saveRow(db: Db, user: User, patch: RowUpdate): Promise<User> {
   const earned = await earnedSoFar(db, user.id);

@@ -120,7 +120,6 @@ function windowRows(
   );
 }
 
-/** A friends board's scope: who's on it, and whose board it is. */
 type Members = { ids: readonly string[]; me: string };
 
 /**
@@ -198,7 +197,6 @@ async function rankedRows(
     order by t.total desc, u.username asc`);
 }
 
-/** A ranked row as a board entry, everything but `previousRank` and `hasProfile`. */
 function toEntry(r: Row, i: number, tiers: Map<string, Map<BadgeId, number>>, now: Date) {
   return {
     rank: i + 1,
@@ -256,8 +254,8 @@ export async function getLeaderboard(
  * however far down the public board. Hidden friends are left out; `me` always sees themselves.
  * Every friend's row links to their profile, which friends can see even when it's switched off;
  * your own links unless staff have hidden you (it answers 404 then); switched off, it leads to your
- * private page (ADR 0027). No
- * movement yet: `previousRank` is left out, which clients read as unknown (ADR 0023).
+ * private page (ADR 0027). No movement yet: `previousRank` is left out, which clients read as
+ * unknown (ADR 0023).
  */
 export async function getFriendsBoard(
   db: Db,
@@ -281,7 +279,6 @@ export async function getFriendsBoard(
   };
 }
 
-/** Each user's best tier of every badge they've earned, for the pins on their rows. */
 async function bestTiers(db: Db, userIds: string[]): Promise<Map<string, Map<BadgeId, number>>> {
   const byUser = new Map<string, Map<BadgeId, number>>();
   if (userIds.length === 0) return byUser;
