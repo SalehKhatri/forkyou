@@ -9,7 +9,6 @@ const config = {
 
 type Call = { url: string; init: RequestInit | undefined };
 
-/** A fetch that answers each call with the next response and records what was asked. */
 function fakeFetch(...responses: Response[]) {
   const calls: Call[] = [];
   const fn = (async (input: string | URL | Request, init?: RequestInit) => {

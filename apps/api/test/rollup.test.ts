@@ -13,7 +13,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** A session starting at `start` (ms since epoch), valid as ingestion input. */
 function at(start: number, minutes: number, language = "typescript") {
   return sessionInputSchema.parse({
     id: randomUUID(),

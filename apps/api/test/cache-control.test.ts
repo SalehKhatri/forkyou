@@ -13,9 +13,9 @@ import {
 const db = setupTestDb();
 
 /**
- * Every `GET /v1` route that answers the same for everyone. Every other GET is checked as per-user
- * below, so a new per-user route can't miss the header, and a new public one has to be added here.
- * Only GETs are enumerated: they're what a cache would store.
+ * A per-caller answer must never be stored in a shared cache, so every `GET /v1` route not listed
+ * here is checked for `private, no-store`: a new public one has to be added here on purpose. Only
+ * GETs are enumerated: they're what a cache would store.
  */
 const PUBLIC_ROUTES = [
   "/v1/leaderboard",

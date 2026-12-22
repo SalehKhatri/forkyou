@@ -22,7 +22,6 @@ const del = (body: unknown, headers: Record<string, string>) => ({
   body: JSON.stringify(body),
 });
 
-/** Rows each table holds for a user. */
 async function rowsFor(userId: string) {
   const count = async (table: string) =>
     Number(

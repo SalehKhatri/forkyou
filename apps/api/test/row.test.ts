@@ -34,7 +34,6 @@ async function saveRow(cookie: Record<string, string>, body: unknown) {
   return { status: res.status, body: (await res.json()) as unknown };
 }
 
-/** Today's board entry for `username`. */
 async function boardEntry(username: string) {
   const res = await makeApp(db).request("/v1/leaderboard?range=day");
   const board = leaderboardResponseSchema.parse(await res.json());

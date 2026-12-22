@@ -8,7 +8,6 @@ import { createUser, createUserWithSession, makeApp, setupTestDb } from "./helpe
 
 const db = setupTestDb();
 
-/** An app whose SUPER_ADMIN_GITHUB_IDS lists `githubIds`. */
 const appWithSuperAdmins = (...githubIds: number[]) =>
   makeApp(db, {
     env: {

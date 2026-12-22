@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TtlCache } from "./cache.js";
 
-/** A load the test finishes by hand, counting how many times it was started. */
 function controlledLoad<T>() {
   const pending: { resolve: (v: T) => void; reject: (e: Error) => void }[] = [];
   const load = () =>

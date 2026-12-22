@@ -33,7 +33,6 @@ const dropRequest = (from: Headers, username: string) =>
 const unfriend = (from: Headers, username: string) =>
   makeApp(db).request(`/v1/friends/${username}`, { method: "DELETE", headers: from });
 
-/** The signed-in user's friends list, as usernames in each group. */
 async function lists(cookie: Headers) {
   const res = await makeApp(db).request("/v1/friends", { headers: cookie });
   const body = friendsResponseSchema.parse(await res.json());
