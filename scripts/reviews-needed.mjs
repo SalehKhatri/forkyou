@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * Which reviews a change needs, from the paths it touches: CLAUDE.md → Agents points here, and
- * these rules are the only copy, so it's decided the same way every time. A file whose diff only
- * changes comments needs the reviewer, never the design critic or perf-bench. With `--body`, it also
- * checks a PR description's Review section gives every agent a line, and doesn't call a needed one
- * "not needed". The ship-check skill runs both.
+ * Which reviews a change needs, from the paths it touches. These rules are the only copy, so it's
+ * decided the same way every time. A file whose diff only changes comments needs the reviewer, not
+ * the design critic or perf-bench, except that a comment edit on a schema.ts line containing
+ * `index(` or `uniqueIndex(` still gets perf-bench. With `--body`, it also checks a PR
+ * description's Review section gives every agent a line, and doesn't call a needed one "not
+ * needed". The ship-check skill runs both.
  *
  *   node scripts/reviews-needed.mjs                          # against main, staged work included
  *   node scripts/reviews-needed.mjs --base origin/main --body <pr-body.md>
@@ -30,10 +31,7 @@ const BUSY_SERVICES = [
   "profile",
 ];
 
-/**
- * The agents a change needs, in CLAUDE.md's order. `schemaDiff` is the diff of
- * `apps/api/src/db/schema.ts`, read for index changes.
- */
+/** `schemaDiff` is the diff of `apps/api/src/db/schema.ts`, read for index changes. */
 export function agentsNeeded(paths, schemaDiff = "") {
   const needed = new Set(["ship-check"]);
   if (paths.some((p) => !p.startsWith("docs/") && p !== "README.md")) needed.add("reviewer");
@@ -47,10 +45,6 @@ export function agentsNeeded(paths, schemaDiff = "") {
   return AGENTS.filter((a) => needed.has(a));
 }
 
-/**
- * What's wrong with a PR description's Review section for the agents `needed`: every agent has a
- * `- **name:**` line, and a needed one isn't "not needed".
- */
 export function reviewProblems(body, needed) {
   const section = body.split(/^## Review\s*$/m)[1]?.split(/^## /m)[0] ?? "";
   if (!section.trim()) return ["The PR description has no ## Review section."];
@@ -127,7 +121,7 @@ function plainSqlTemplates(file, text) {
   return out;
 }
 
-/** JSX text as React renders it: lines trimmed where they meet, blank ones dropped (Babel's rule). */
+/** As React renders it: lines trimmed where they meet, blank ones dropped (Babel's rule). */
 function renderedJsxText(text) {
   const lines = text.replace(/\t/g, " ").split(/\r\n|\n|\r/);
   return lines
@@ -173,7 +167,6 @@ const renderedJsx = (context) => {
   return (file) => ts.visitNode(file, visit);
 };
 
-/** A file parsed by TypeScript and printed back without comments, or null if it can't be read. */
 function withoutComments(path, text) {
   const kind = path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const parse = (t) => ts.createSourceFile(path, t, ts.ScriptTarget.Latest, true, kind);
@@ -187,14 +180,9 @@ function withoutComments(path, text) {
 }
 
 /**
- * Whether a change to a TypeScript or JavaScript file is only to its comments (or layout), so it
- * needs no review beyond the reviewer's: a comment can't change what a page looks like or how fast
- * a query runs. Both versions are parsed and printed without comments, and must be identical, so
- * strings, JSX text, private fields and moved lines all count as code. Any other kind of file
- * (CSS, SQL, Markdown) always counts as changed. `before` or `after` is null for an added or
- * deleted file, which is a change. Directive comments (`@ts-expect-error`, `biome-ignore`,
- * `@vitest-environment`) count as comments too: the reviewer still reads them, and lint, typecheck
- * and tests catch a deleted one that mattered.
+ * Whitespace, layout and directive comments (`biome-ignore`; lint and tests catch a deleted one
+ * that mattered) don't count; strings, JSX text and moved lines do. Other file types, added or
+ * deleted (null) files, and an unchanged file count as changed.
  */
 export function commentOnly(path, before, after) {
   if (!/\.(ts|tsx|js|mjs)$/.test(path) || before === null || after === null) return false;
@@ -217,14 +205,15 @@ function main(argv) {
     return i >= 0 ? argv[i + 1] : undefined;
   };
   const base = value("--base") ?? "main";
-  // Against the working tree, so staged work that isn't committed yet counts (reviews run before
-  // the commit, CLAUDE.md → Agents → Snapshot).
+  // Against the working tree, so staged work that isn't committed yet counts: reviews run before
+  // the commit.
   // --no-renames: a moved file counts at both paths, so moving one out of a watched folder still
   // gets its review.
   const paths = git("diff", "--name-only", "--no-renames", base).split("\n").filter(Boolean);
   const schemaDiff = git("diff", base, "--", "apps/api/src/db/schema.ts");
-  // A file whose diff is only comments still needs the reviewer, never the design critic or
-  // perf-bench: count it as a change outside their folders.
+  // A file whose diff is only comments counts as a change outside every watched folder, so it gets
+  // only the reviewer. `schemaDiff` stays the raw diff: a comment edit on a line containing
+  // `index(` still gets perf-bench.
   const read = (p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), "utf8") : null);
   const atBase = (p) => {
     try {

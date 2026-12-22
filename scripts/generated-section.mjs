@@ -16,16 +16,15 @@ const start = (name) =>
 const end = (name) => `<!-- generated:${name} end -->`;
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** Every section's markers, with its name captured (exactly the text `start` and `end` write). */
 const SECTION = new RegExp(
   `${escapeRegExp(start("@")).replace("@", "([\\w-]+)")}[\\s\\S]*?${escapeRegExp(end("@")).replace("@", "\\1")}`,
   "g",
 );
 
-/** `doc` with every generated section's text removed, markers kept: the hand-written part. */
+/** `doc` with every generated section's text removed, markers kept. */
 export const handWritten = (doc) => doc.replace(SECTION, (_, name) => `${start(name)}${end(name)}`);
 
-/** `doc` with the text between `name`'s markers replaced by `body`. Throws if the markers are missing. */
+/** Throws if `name`'s markers are missing or misplaced. */
 export function replaceSection(doc, name, body) {
   const from = doc.indexOf(start(name));
   const to = doc.indexOf(end(name));

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Checks the GitHub Actions workflows against CLAUDE.md → CI/CD, in `pnpm lint:ci`:
+ * Checks the GitHub Actions workflows, in `pnpm lint:ci`:
  * - each one sets `permissions:` at the top, so a job gets only what it's given;
  * - actions are pinned: a major version for `actions/*` and `docker/*`, a commit SHA for anyone
  *   else, whose tags can be moved under us;
@@ -14,10 +14,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-/** Owners whose major-version tags we trust; anyone else's action is pinned to a commit. */
 const TRUSTED = ["actions", "docker"];
 
-/** What's wrong with one workflow file's text, as `line: problem` strings. */
 export function workflowProblems(text, documented = "") {
   const problems = [];
   if (!/^permissions:/m.test(text)) {

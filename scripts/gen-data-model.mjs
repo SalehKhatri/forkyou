@@ -20,7 +20,6 @@ const DOC = join(ROOT, "docs/data-model.md");
 const TYPES = { "timestamp with time zone": "timestamptz", "double precision": "float8" };
 const shortType = (type) => TYPES[type] ?? type.replaceAll(" ", "_");
 
-/** The latest snapshot, the one the journal's last migration wrote. */
 export function latestSnapshot(meta = META) {
   const journal = JSON.parse(readFileSync(join(meta, "_journal.json"), "utf8"));
   const last = journal.entries.at(-1);
@@ -31,7 +30,6 @@ export function latestSnapshot(meta = META) {
 const tablesOf = (snapshot) =>
   Object.values(snapshot.tables).sort((a, b) => a.name.localeCompare(b.name));
 
-/** Column names in the table's primary key, single or composite. */
 function primaryKey(table) {
   const composite = Object.values(table.compositePrimaryKeys)[0];
   if (composite) return new Set(composite.columns);
@@ -55,7 +53,6 @@ function uniqueColumns(table) {
   return unique;
 }
 
-/** A Mermaid erDiagram of every table, column and foreign key. */
 export function erDiagram(snapshot) {
   const lines = ["```mermaid", "erDiagram"];
   for (const table of tablesOf(snapshot)) {

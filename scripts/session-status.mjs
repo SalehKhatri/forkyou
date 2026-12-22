@@ -16,10 +16,7 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 const PLAN_ISSUE = 67;
 
-/**
- * The plan's items in order, from lines like `- [ ] #68 API: invite-only access (needs #39)`:
- * each issue's number, its title as written, and the issues it needs.
- */
+/** From lines like `- [ ] #68 API: invite-only access (needs #39)`, in the plan's order. */
 export function planItems(body) {
   return body
     .split("\n")
@@ -32,13 +29,11 @@ export function planItems(body) {
     }));
 }
 
-/** The first plan item whose issue is open and whose needs are all closed, or null. */
 export function nextItem(items, openNumbers) {
   const open = new Set(openNumbers);
   return items.find((i) => open.has(i.number) && i.needs.every((n) => !open.has(n))) ?? null;
 }
 
-/** Open issues that aren't on the plan, lowest number first, at most `max`. */
 export function offPlan(items, openNumbers, max = 12) {
   const planned = new Set(items.map((i) => i.number));
   return openNumbers
@@ -47,7 +42,6 @@ export function offPlan(items, openNumbers, max = 12) {
     .slice(0, max);
 }
 
-/** One word for a PR's checks: failing, running, passing or none. */
 export function ciState(rollup) {
   const checks = rollup ?? [];
   if (checks.length === 0) return "none";
@@ -62,7 +56,6 @@ export function ciState(rollup) {
   return "passing";
 }
 
-/** `git status --porcelain` as "clean" or "3 changed, 1 untracked". */
 export function workingTree(porcelain) {
   const lines = porcelain.split("\n").filter(Boolean);
   const untracked = lines.filter((l) => l.startsWith("??")).length;
@@ -73,7 +66,6 @@ export function workingTree(porcelain) {
     .join(", ");
 }
 
-/** Runs a command and returns its stdout, or null if it fails or takes over 8 s. */
 async function output(cmd, args) {
   try {
     return (await run(cmd, args, { timeout: 8000 })).stdout;
@@ -82,7 +74,6 @@ async function output(cmd, args) {
   }
 }
 
-/** JSON.parse that returns null instead of throwing. */
 function parse(text) {
   try {
     return text ? JSON.parse(text) : null;

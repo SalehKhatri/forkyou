@@ -1,21 +1,20 @@
 #!/usr/bin/env node
 /**
- * A git worktree for one branch, ready to work in, so a branch never changes the checkout your
- * `pnpm dev` runs from (CLAUDE.md → Local environment notes). A branch with a migration would
- * otherwise break the running API until your dev database is migrated, and a second `next dev` or
- * `next build` would fight over `apps/web/.next`.
+ * A git worktree for one branch, ready to work in, for running two branches at once (daily work
+ * stays in the main checkout, on a branch). It has its own `apps/web/.next`, so it can build or run
+ * `next dev` beside the main checkout's `pnpm dev`, and its own test database.
  *
  *   node scripts/worktree.mjs feat/friends-web            # create (from origin/main if new)
  *   node scripts/worktree.mjs feat/friends-web --from main # start a new branch from elsewhere
  *   node scripts/worktree.mjs feat/friends-web --preview  # also a seeded database to run it on
  *   node scripts/worktree.mjs --remove feat/friends-web   # remove it and its databases
  *
- * Worktrees live next to the repository, in `../<repo folder>-worktrees/<branch>`, so nothing inside
- * the repository (Biome, Vitest, editors' search) sees a second copy. Each gets its own test
- * database (`forkyou_v2_test_<branch>_<hash>`, named in its gitignored `.test-database-url`), because API
- * tests empty every table and apply the branch's migrations: two branches sharing one would wipe
- * each other's rows. Creating one installs the dependencies, builds `packages/shared` and prints a
- * free port for the web app. Nothing here touches your dev database.
+ * Worktrees live next to the repository, in `../<repo folder>-worktrees/<branch>`, so nothing
+ * inside the repository (Biome, Vitest, editors' search) sees a second copy. Each gets its own test
+ * database (`forkyou_v2_test_<branch>_<hash>`, named in its gitignored `.test-database-url`),
+ * because API tests empty every table and apply the branch's migrations: two branches sharing one
+ * would wipe each other's rows. Creating one installs the dependencies, builds `packages/shared`
+ * and prints a free port for the web app. Nothing here touches your dev database.
  *
  * `--preview` (at creation, or later on an existing worktree) adds a second database for running
  * the branch's own API and web app, to look at a change before it's merged: migrated with the
@@ -43,10 +42,7 @@ const PREVIEW_DB_FILE = ".preview-database-url";
 const PREVIEW_SESSION_FILE = ".preview-session";
 const SCRIPT_FILES = [TEST_DB_FILE, PREVIEW_DB_FILE, PREVIEW_SESSION_FILE];
 
-/**
- * `exclude` (the text of `.git/info/exclude`) with a line for each name it doesn't list yet, or
- * unchanged. Git reads this file in every worktree, whatever the branch's `.gitignore` says.
- */
+/** Git reads `.git/info/exclude` in every worktree, whatever the branch's `.gitignore` says. */
 export function withExcludes(exclude, names) {
   const listed = new Set(exclude.split("\n").map((line) => line.trim()));
   const missing = names.map((name) => `/${name}`).filter((line) => !listed.has(line));
@@ -55,14 +51,12 @@ export function withExcludes(exclude, names) {
   return `${base}# Written by scripts/worktree.mjs\n${missing.join("\n")}\n`;
 }
 
-/** A branch name as a folder name: `feat/friends` → `feat-friends`. */
 export function folderName(branch) {
   const name = branch.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
   if (!name) throw new Error(`Not a usable branch name: "${branch}"`);
   return name;
 }
 
-/** Where a branch's worktree goes: `<parent>/<repo folder>-worktrees/<folder name>`. */
 export function worktreePath(repoDir, branch) {
   return join(dirname(repoDir), `${basename(repoDir)}-worktrees`, folderName(branch));
 }
@@ -87,22 +81,19 @@ function branchDatabaseUrl(kind, branch, base) {
   return url.toString();
 }
 
-/** The worktree's own test database; the name keeps "test", which the test setup requires. */
+/** The name keeps "test", which the test setup requires. */
 export function testDatabaseUrl(branch, base = DEFAULT_TEST_DB) {
   return branchDatabaseUrl("test", branch, base);
 }
 
-/** The worktree's preview database, for running its API and web app (`--preview`). */
 export function previewDatabaseUrl(branch, base = DEFAULT_TEST_DB) {
   return branchDatabaseUrl("preview", branch, base);
 }
 
-/** The `demo` session cookie from `db:seed`'s output, or null if it isn't there. */
 export function seededSession(output) {
   return /fy_session = (\S+)/.exec(output)?.[1] ?? null;
 }
 
-/** The first port from `start` that `isFree` accepts, trying `tries` ports. */
 export async function firstFreePort(start, isFree, tries = 50) {
   for (let port = start; port < start + tries; port++) {
     if (await isFree(port)) return port;
@@ -110,10 +101,7 @@ export async function firstFreePort(start, isFree, tries = 50) {
   throw new Error(`No free port in ${start}–${start + tries - 1}`);
 }
 
-/**
- * `{ remove, preview, branch, from }` from the command line, or `{ error }`. Anything starting
- * with `-` other than the known flags is refused rather than taken for a branch name.
- */
+/** Returns `{ error }` rather than throwing; an unknown `-` option is never taken for a branch. */
 export function parseArgs(argv) {
   const args = { remove: false, preview: false, branch: null, from: "origin/main" };
   for (let i = 0; i < argv.length; i++) {
@@ -133,7 +121,6 @@ export function parseArgs(argv) {
   return args;
 }
 
-/** Whether nothing listens on `port` on this machine. */
 function portIsFree(port) {
   return new Promise((resolve) => {
     const server = createServer();
@@ -157,7 +144,6 @@ function branchExists(repo, branch) {
   return false;
 }
 
-/** The branch checked out in the worktree at `path`, or null if no worktree is there. */
 function branchAt(repo, path) {
   const blocks = git(repo, "worktree", "list", "--porcelain").split("\n\n");
   const block = blocks.find((b) => b.split("\n")[0] === `worktree ${path}`);
@@ -191,7 +177,6 @@ function database(cwd, action, url) {
   ]);
 }
 
-/** Lists the script's files in the repository's shared `info/exclude` (see `withExcludes`). */
 function excludeScriptFiles(repo) {
   const file = join(
     git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir"),
@@ -205,16 +190,11 @@ function excludeScriptFiles(repo) {
   writeFileSync(file, after);
 }
 
-/** Applies this worktree's migrations to its preview database (safe to repeat). */
 function migratePreview(path, url) {
   // The process environment wins over apps/api/.env, so this reaches the preview database only.
   run(path, "pnpm", ["--filter", "@forkyou/api", "db:migrate"], { DATABASE_URL: url });
 }
 
-/**
- * Creates the preview database, migrates it with this worktree's migrations, seeds the demo users
- * into it, and keeps the seed's `demo` session in a file only you can read. Never prints a token.
- */
 function setUpPreview(path, branch) {
   const url = previewDatabaseUrl(branch);
   // Start clean: a run that failed partway leaves the database without its file, and it holds
@@ -233,10 +213,7 @@ function setUpPreview(path, branch) {
   writeFileSync(join(path, PREVIEW_SESSION_FILE), `${session}\n`, { mode: 0o600 });
 }
 
-/**
- * How to run this worktree's API and web app on its preview database, on ports free right now (so
- * not the ones its servers use, if they already run).
- */
+/** Ports free right now, so not the ones its servers use if they already run. */
 async function previewCommands(path) {
   const api = await firstFreePort(4200, portIsFree);
   const web = await firstFreePort(3100, portIsFree);
@@ -265,7 +242,6 @@ async function create(repo, { branch, from, preview }) {
       }
       setUpPreview(path, branch);
     } catch {
-      // The failing command has already printed why, above.
       console.error("\nSetting up the preview database failed: the output above says why.");
       process.exit(1);
     }
@@ -287,14 +263,13 @@ async function create(repo, { branch, from, preview }) {
 
   try {
     run(path, "pnpm", ["install", "--frozen-lockfile", "--prefer-offline"]);
-    // Consumers import shared's compiled dist (AGENTS.md → Contract first).
+    // Consumers import shared's compiled dist, so it's built before anything runs.
     run(path, "pnpm", ["--filter", "@forkyou/shared", "build"]);
     const testDb = testDatabaseUrl(branch);
     database(path, "create", testDb);
     writeFileSync(join(path, TEST_DB_FILE), `${testDb}\n`);
     if (preview) setUpPreview(path, branch);
   } catch {
-    // The failing command has already printed why, above.
     console.error(
       `\nSetting up ${path} failed partway: the output above says why.` +
         `\nRemove it and try again:  node scripts/worktree.mjs --remove ${branch}`,

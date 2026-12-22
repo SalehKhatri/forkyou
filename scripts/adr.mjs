@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The ADR index and references (CLAUDE.md → Documentation → ADRs):
+ * The ADR index and references:
  * - writes the Active table in docs/adr/README.md from the ADR files' headings, so it can't drift;
  * - finds code comments and docs that cite a replaced ADR number, from the README's Replaced table
  *   (old → new), which `--check` fails on and `--fix` rewrites.
@@ -19,7 +19,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ADR_DIR = join(ROOT, "docs", "adr");
 const README = join(ADR_DIR, "README.md");
 
-/** An ADR file's number, title, area and status, from its heading and status line. */
 export function adrInfo(file, text) {
   const title = /^# (\d{4}): (.+)$/m.exec(text);
   const status = /\*\*Status:\*\* ([^·\n]+)/.exec(text)?.[1]?.trim();
@@ -30,7 +29,6 @@ export function adrInfo(file, text) {
   return { number: title[1] ?? "", title: title[2] ?? "", file, status, area };
 }
 
-/** The Active table's Markdown, oldest first. */
 export function activeTable(adrs) {
   const rows = [...adrs]
     .sort((a, b) => a.number.localeCompare(b.number))
@@ -38,10 +36,7 @@ export function activeTable(adrs) {
   return ["| ADR | Title | Area | Status |", "| --- | --- | --- | --- |", ...rows].join("\n");
 }
 
-/**
- * Old number → the active ADR that holds its decisions now, from the Replaced table, following
- * chains (0017 → 0025 → 0027) to the end.
- */
+/** Old number → the active ADR that holds its decisions now, following chains to the end. */
 export function replacements(readme) {
   const direct = new Map();
   const section = readme.split(/^## Replaced\s*$/m)[1] ?? "";
@@ -76,7 +71,6 @@ function flatten(text) {
   return text.replace(/\n[ \t]*(?:\/\/|\*(?!\*)|#|--)?[ \t]*/g, (gap) => " ".repeat(gap.length));
 }
 
-/** Each number in a citation in `text`, with where it starts (citations may be wrapped). */
 function citedNumbers(text) {
   const found = [];
   for (const match of flatten(text).matchAll(CITATION)) {
@@ -90,9 +84,8 @@ function citedNumbers(text) {
 const LINK = /\b(?:adr\/)?(\d{4})-[a-z0-9-]+\.md\b/g;
 
 /**
- * `text` with every citation of a replaced number rewritten to its replacement (a list that ends
- * up naming one ADR twice names it once), and links to replaced files pointed at the new file.
- * `files` maps a number to its file name.
+ * Also points links to a replaced ADR's file at the new one (`files` maps a number to its file
+ * name). A list that ends up naming one ADR twice names it once.
  */
 export function rewrite(text, map, files) {
   const cited = text.replace(CITATION, (whole, list) => {
@@ -117,7 +110,6 @@ export function rewrite(text, map, files) {
   });
 }
 
-/** Each place `text` cites a replaced number, as `line: ADR old → new`. */
 export function citationsOfReplaced(text, map) {
   const lineOf = (at) => text.slice(0, at).split("\n").length;
   const found = citedNumbers(text)

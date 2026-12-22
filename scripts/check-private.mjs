@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Blocks a commit that would publish a secret or private detail (CLAUDE.md → This project is open
- * source). Run by the git hooks in .githooks/:
+ * Blocks a commit that would publish a secret or private detail, as the project is open source.
+ * Run by the git hooks in .githooks/:
  *
  *   node scripts/check-private.mjs --staged          # the lines a commit adds
  *   node scripts/check-private.mjs --message <file>  # its message
@@ -51,7 +51,6 @@ export function mask(text) {
   return text.length <= 6 ? "…" : `${text.slice(0, 6)}…`;
 }
 
-/** The added lines of a unified diff, with the file and line number each lands on. */
 export function addedLines(diff) {
   const lines = [];
   let file = null;
@@ -76,9 +75,8 @@ export function addedLines(diff) {
 }
 
 /**
- * The lines of a commit message that will be published: not git's # comments, not the diff that
- * `git commit -v` shows below the scissors line, and not trailers like Signed-off-by, which carry
- * the author's email on purpose (it's in every commit's author field anyway).
+ * Skips git's # comments, the `git commit -v` diff below the scissors line, and trailers like
+ * Signed-off-by, which carry the author's email on purpose (it's in every author field anyway).
  */
 export function messageLines(message) {
   const lines = [];
@@ -91,9 +89,8 @@ export function messageLines(message) {
 }
 
 /**
- * Every secret or private term in `lines`. `terms` are matched case-insensitively after removing
- * any `allow` text from the line, so "github.com/ada/forkyou" can be allowed while "ada" alone
- * is still caught.
+ * `terms` are matched case-insensitively after removing any `allow` text from the line, so
+ * "github.com/ada/forkyou" can be allowed while "ada" alone is still caught.
  */
 export function findProblems(lines, { terms = [], allow = [] } = {}) {
   const problems = [];
@@ -127,7 +124,6 @@ function git(...args) {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
 }
 
-/** One entry per line of a .git/info file, without blank lines or # comments. */
 function localList(name) {
   const path = git("rev-parse", "--git-path", `info/${name}`);
   if (!existsSync(path)) return [];

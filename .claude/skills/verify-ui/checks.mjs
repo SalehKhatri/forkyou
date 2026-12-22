@@ -31,10 +31,6 @@ export function requiredContrast(fontSizePx, fontWeight) {
   return large ? 3 : 4.5;
 }
 
-/**
- * What's wrong with a page's headings, given their levels in document order: none, or more than
- * one, `h1`, and any step down of more than one level (an `h2` followed by an `h4`).
- */
 export function headingProblems(levels) {
   const problems = [];
   const h1s = levels.filter((l) => l === 1).length;
@@ -47,7 +43,6 @@ export function headingProblems(levels) {
   return problems;
 }
 
-/** Whether a control is smaller than a fingertip (44 × 44 px) either way. */
 export function tooSmallToTap(width, height, min = 44) {
   return width < min - 0.5 || height < min - 0.5;
 }
@@ -60,7 +55,6 @@ export function isLinkInText({ tag, display, ownText, parentText }) {
   return tag === "a" && display === "inline" && parentText.trim().length > ownText.trim().length;
 }
 
-/** The durations in a computed `animation-duration` or `transition-duration`, in ms. */
 export function durationsMs(value) {
   return value
     .split(",")
@@ -69,20 +63,19 @@ export function durationsMs(value) {
     .filter((n) => Number.isFinite(n));
 }
 
-/** A short name for an element in motion findings: `<div.card.grid>`. */
 export function tagOf(tagName, className) {
   const classes = typeof className === "string" ? className.trim().split(/\s+/).slice(0, 2) : [];
   return `<${tagName.toLowerCase()}${classes[0] ? `.${classes.join(".")}` : ""}>`;
 }
 
-/** The animations that still move under reduced motion: those over `minMs` (10 ms). */
+/** `seen` is measured under reduced motion. */
 export function motionProblems(seen, minMs = 10) {
   return seen.filter((m) => m.ms > minMs).map((m) => `${m.what} runs ${Math.round(m.ms)}ms`);
 }
 
 /**
- * Elements whose box changed size between the first state and a later one. `before` and `after`
- * map a selector to the sizes of its visible matches, each with an optional `name` (its heading).
+ * `before` and `after` map a selector to the sizes of its visible matches, each with an optional
+ * `name` (its heading).
  */
 export function sizeChanges(state, before, after) {
   const problems = [];
@@ -105,7 +98,6 @@ export function sizeChanges(state, before, after) {
   return problems;
 }
 
-/** Every `step` px from 320 to 1440, both ends included. */
 export function everyWidths(step, from = 320, to = 1440) {
   if (!(step > 0)) throw new Error(`--every needs a positive number of px, got ${step}`);
   const widths = [];

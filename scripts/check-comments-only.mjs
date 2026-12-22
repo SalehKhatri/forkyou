@@ -19,10 +19,7 @@ import { commentOnly } from "./reviews-needed.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/**
- * What stops `changes` being a comments-only change, one `path: problem` string per file.
- * `before` or `after` is null for a file added or deleted since the base.
- */
+/** `before` or `after` is null for a file added or deleted since the base. */
 export function sweepProblems(changes) {
   const problems = [];
   for (const { path, before, after } of changes) {
