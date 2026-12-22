@@ -66,7 +66,6 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   no `.use()`). Staff endpoints are in `src/routes/staff.ts`.
 - Errors: throw `AppError(status, code, message)`. Every non-2xx uses
   `{ "error": { "code", "message" } }`. Never leak stack traces or SQL.
-- Time: `c.var.deps.now()` in handlers, never `new Date()`.
 - A username never reveals an account or a staff hide (ADR 0027 promises it publicly):
   `test/api-rules.test.ts` enforces it on every route with one in its path. A route taking a name
   in its body or query goes in that test's list by hand.
@@ -89,7 +88,6 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   transaction.
 - Store only SHA-256 hashes of tokens and keys (`src/lib/crypto.ts`). Plaintext API keys are
   returned once, at creation.
-- No CORS: browsers reach the API only via the web app's `/api` rewrite.
 - ESM `NodeNext`: relative imports end in `.js`, in `packages/shared` too.
 
 ### Database
@@ -98,8 +96,6 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   `drizzle/meta`. Never edit a merged migration.
 - Invariants (`docs/data-model.md`): a user's sessions never overlap; `coding_sessions.id` is
   client-generated and globally unique; one user per GitHub id.
-- Every write to `coding_sessions` goes through `ingestSessions` (per-user advisory lock, keeps
-  `daily_stats` equal to the sessions, ADR 0023). Otherwise run `db:rebuild-rollups`.
 
 ### Web (`apps/web`)
 
@@ -141,14 +137,13 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   a parent that keeps the lists: your profile's `FriendsDialog` and Settings' `FriendsSettings`.
 - A part that loads data on the client when the page opens holds the page's ready marker until
   it's in (`holdPageReady`, `src/lib/page-ready.ts`): the `verify-ui` sweep waits for it.
-- Live friend events reach the web through `useFriendNotifications` in the account menu only. Don't
-  open another `EventSource`: each tab's streams count against `MAX_EVENT_STREAMS_PER_USER`. A
-  page that should follow an event gets it as fresh server data (the hook calls `router.refresh()`).
+- A page that should follow a live friend event gets it as fresh server data:
+  `useFriendNotifications` (account menu) calls `router.refresh()`.
 
 ### Extensions (`extensions/*`)
 
-- Logic in modules that don't import `vscode` (session tracking, queue, API client), unit-tested;
-  `extension.ts` only wires editor events (ADR 0021).
+- `extension.ts`, `editor.ts` and `status.ts` are the editor boundary and only wire VS Code; the
+  logic (session tracking, queue, API client) is unit-tested (ADR 0021).
 - Follow `docs/extensions.md`; never send anything outside the shared schema.
 - Bump `version` and update `CHANGELOG.md` for every user-visible change.
 
@@ -158,13 +153,13 @@ A change without tests isn't done.
 
 - Cover every service rule, every endpoint's success and failure paths (401, 400, 404, each
   rejection reason), every bug fix (regression test) and pure helpers.
-- API integration tests in `apps/api/test/*.test.ts` against real Postgres, never DB mocks, using
+- API integration tests in `apps/api/test/*.test.ts` against real Postgres, using
   `apps/api/test/helpers.ts` (`setupTestDb`, `makeApp`, `createUserWithKey`,
   `createUserWithSession`, `session()`). Tables are truncated between cases; setup refuses database
   names without "test".
 - Unit tests next to the source (`*.test.ts`); web component tests next to the component
   (`*.test.tsx`, starting `// @vitest-environment jsdom`), querying by role and label.
-- Deterministic: fixed `NOW` and `deps.now`, no network (`fakeGithub()`), no sleeps, any order.
+- Deterministic: fixed `NOW` and `deps.now`, no network (`fakeGithub()`), any order.
 - Names state the behaviour; arrange, act, assert; no logic in assertions; exact values, not just
   status codes.
 - Never weaken a test to pass (deleted assertions, looser matchers, `.skip`, longer timeouts). If a
@@ -173,8 +168,10 @@ A change without tests isn't done.
 ### Style
 
 - Biome (`biome.json`): 2-space indent, double quotes, 100 columns.
-- TypeScript strict with `noUncheckedIndexedAccess`. No `any`; no `!` unless the invariant is
-  obvious and local.
+- Project rules are lint rules: `biome.json` and its plugins in `biome/`, each proven by
+  `scripts/lint-rules.test.mjs`. The error says what to do and why; a new rule that can be one
+  goes there. A justified exception is `// biome-ignore lint/<group>/<rule>: <why>` on the line.
+- TypeScript strict with `noUncheckedIndexedAccess`. No `any`.
 - Comments explain why. Public service functions have a doc comment stating their guarantees (see
   `ingestSessions`); keep it accurate.
 

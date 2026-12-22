@@ -18,7 +18,20 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": {
+        "noNonNullAssertion": "error"
+      },
+      "suspicious": {
+        "noConsole": {
+          "level": "error",
+          "options": {
+            "allow": ["error", "warn"]
+          }
+        },
+        "noFocusedTests": "error",
+        "noSkippedTests": "error"
+      }
     },
     "domains": {
       "react": "recommended",
@@ -42,5 +55,109 @@
     "parser": {
       "tailwindDirectives": true
     }
-  }
+  },
+  "plugins": [
+    {
+      "path": "./biome/no-new-date-in-handlers.grit",
+      "includes": ["apps/api/src/routes/**", "apps/api/src/middleware/**"]
+    },
+    {
+      "path": "./biome/one-event-source.grit",
+      "includes": [
+        "apps/web/src/**",
+        "!apps/web/src/lib/friend-events.ts",
+        "!apps/web/src/components/friends/use-friend-notifications.ts",
+        "!apps/web/src/components/account-menu.tsx",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    {
+      "path": "./biome/sessions-through-ingest.grit",
+      "includes": ["apps/api/src/**", "apps/api/scripts/**", "!apps/api/src/services/ingest.ts"]
+    },
+    {
+      "path": "./biome/no-db-mocks-in-api-tests.grit",
+      "includes": ["apps/api/test/**"]
+    },
+    {
+      "path": "./biome/no-sleeps-in-tests.grit",
+      "includes": ["**/*.test.ts", "**/*.test.tsx", "**/*.test.mjs", "apps/api/test/**"]
+    }
+  ],
+  "overrides": [
+    {
+      "includes": [
+        "apps/api/src/db/**",
+        "apps/api/scripts/**",
+        "apps/web/scripts/**",
+        "extensions/vscode/scripts/**",
+        "scripts/**",
+        ".claude/skills/**"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "extensions/vscode/src/**",
+        "!extensions/vscode/src/extension.ts",
+        "!extensions/vscode/src/editor.ts",
+        "!extensions/vscode/src/status.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "vscode": "Import vscode only in extension.ts, editor.ts or status.ts: logic modules stay unit-testable without VS Code (ADR 0021)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "hono/cors": "No CORS: browsers reach the API only through the web app's /api rewrite, one origin (docs/architecture.md)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.test.ts", "**/*.test.tsx", "**/*.test.mjs", "apps/api/test/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "node:timers/promises": "Don't wait for time in a test: wait for the condition instead, or move fake timers with vi.advanceTimersByTime()."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

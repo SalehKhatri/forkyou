@@ -1,0 +1,9 @@
+language js
+
+or {
+  `new EventSource($url)`,
+  `watchFriendEvents($...)`,
+  `useFriendNotifications()`
+} as $stream where {
+  register_diagnostic(span=$stream, message="Live friend events come through one stream per tab: the account menu's useFriendNotifications (components/account-menu.tsx). Don't open another, here or by calling the hook again: each tab's streams count against MAX_EVENT_STREAMS_PER_USER. A page that should follow an event gets it as fresh server data, since the hook calls router.refresh().")
+}
