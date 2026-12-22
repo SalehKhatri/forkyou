@@ -396,7 +396,8 @@ export async function deleteFriendLink(db: Db, me: User): Promise<void> {
 
 /**
  * Blocks `username`: ends any friendship or request between you, and stops them asking you again,
- * by name or by link. They aren't told. Blocking again changes nothing.
+ * by name or by link. They're told when they next act: their requests answer `403 blocked_you` and
+ * your profile says so (ADR 0027). Blocking again changes nothing.
  *
  * It only stores a block on someone you can already see: a public profile or a switched-off one's
  * private page (ADR 0019), anyone with a request or friendship with you, or someone you've blocked
