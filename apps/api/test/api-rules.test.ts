@@ -16,14 +16,13 @@ import {
 } from "./helpers.js";
 
 /**
- * Rules from AGENTS.md → API that hold for every route, checked against the routes the app serves:
- * a route added without its case fails here, so the rule can't be forgotten.
+ * API rules that must hold for every route, checked against the routes the app serves: a route
+ * added without its case fails here, so a rule can't be forgotten.
  */
 
 const db = setupTestDb();
 type Headers = Record<string, string>;
 
-/** Every route the app serves, as `METHOD /path`. */
 const served = () =>
   inspectRoutes(makeApp(db))
     .filter((r) => !r.isMiddleware && r.method !== "ALL")
@@ -36,10 +35,7 @@ const hide = (id: string) =>
     .where(eq(users.id, id));
 
 describe("a username never tells whether an account exists or was hidden (ADR 0027)", () => {
-  /**
-   * How to ask each route about `name`. Staff routes are left out: staff see hidden accounts by
-   * design (ADR 0024). Routes that take the name in the body are listed too.
-   */
+  // Staff routes are left out: staff see hidden accounts by design.
   const ASK: Record<string, (name: string) => [string, RequestInit]> = {
     "GET /v1/users/:username": (name) => [`/v1/users/${name}`, {}],
     "GET /v1/users/:username/private": (name) => [`/v1/users/${name}/private`, {}],
@@ -115,7 +111,7 @@ describe("a username never tells whether an account exists or was hidden (ADR 00
 });
 
 describe("every staff change is audited (ADR 0024)", () => {
-  /** Sets up a target the action can apply to and returns the request; `as` is a super admin. */
+  /** Sets up a target the action can apply to and returns the request; a super admin sends it. */
   const CHANGE: Record<
     string,
     (target: { id: string; username: string }) => Promise<[string, RequestInit]>

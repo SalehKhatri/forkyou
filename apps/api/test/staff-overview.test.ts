@@ -26,7 +26,6 @@ async function moderator() {
   return created;
 }
 
-/** A user who signed up `daysAgo` days before NOW. */
 async function signedUp(username: string, daysAgo: number) {
   const user = await createUser(db, username);
   await db

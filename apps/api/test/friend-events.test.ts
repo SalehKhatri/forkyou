@@ -36,8 +36,8 @@ const markSeen = (cookie: Record<string, string>, body: unknown) =>
   app().request("/v1/friends/notifications/seen", json(body, cookie));
 
 /**
- * Opens a live-event stream and reads it event by event. `next()` waits for the next event (or a
- * comment, with `comments`), so tests wait on what happens, never on a timer.
+ * `next()` waits for the next event (or a comment, with `comments`), so tests wait on what
+ * happens, never on a timer.
  */
 async function openStream(cookie: Headers, overrides = {}) {
   const res = await app(overrides).request("/v1/me/events", { headers: cookie });

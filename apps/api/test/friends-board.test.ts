@@ -331,7 +331,7 @@ describe("GET /v1/users/:username for a friend", () => {
 
     expect(friend.status).toBe(200);
     expect(await friend.json()).toEqual(await anyone.json());
-    // Blocks decide a signed-in answer (ADR 0027), so it's never shared.
+    // Blocks decide a signed-in answer, so it's never shared.
     expect(friend.headers.get("cache-control")).toBe("private, no-store");
   });
 

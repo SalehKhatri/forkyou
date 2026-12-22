@@ -22,7 +22,6 @@ async function staff(username: string, role: "moderator" | "admin") {
   return created;
 }
 
-/** Marks `username` as last seen `minutesAgo` minutes before NOW. */
 async function seen(username: string, minutesAgo: number) {
   await db
     .update(users)

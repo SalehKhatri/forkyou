@@ -21,9 +21,8 @@ import { ingestSessions } from "../src/services/ingest.js";
 export const NOW = new Date("2026-11-16T12:00:00.000Z");
 
 /**
- * Asserts two responses look the same to whoever gets them: status, body and every header but the
- * request id. For the rule that an account you can't see answers exactly like one that doesn't
- * exist (AGENTS.md → API): comparing only the status or the body would miss a telling header.
+ * Compares status, body and every header but the request id: a hidden account must answer exactly
+ * like an unknown one, and comparing only the status or the body would miss a telling header.
  */
 export async function expectSameAnswer(actual: Response, expected: Response) {
   const headers = (r: Response) =>
@@ -34,10 +33,8 @@ export async function expectSameAnswer(actual: Response, expected: Response) {
 }
 
 /**
- * Waits until some query in the test database is blocked on a lock, by asking Postgres rather than
- * guessing a delay, so a race test can hold one side's transaction open and release it once the
- * other side is waiting on it (AGENTS.md → API). Gives up after 10 s, so a broken test fails
- * instead of hanging.
+ * Asks Postgres rather than guessing a delay, so a race test can release its held transaction once
+ * the other side waits on it. Throws after 10 s, so a broken test fails instead of hanging.
  */
 export async function untilSomeoneWaitsOnALock(db: Deps["db"]) {
   const giveUpAt = Date.now() + 10_000;

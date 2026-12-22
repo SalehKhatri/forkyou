@@ -25,10 +25,7 @@ function sessionsFrom(start: string, minutes: number, language = "typescript") {
   );
 }
 
-/**
- * Codes from `start` for `minutes`, uploaded a minute after the last session ends, and awards
- * badges as the API does after an upload.
- */
+/** Uploads a minute after the last session ends, then awards badges as the API does. */
 async function code(userId: string, start: string, minutes: number, language?: string) {
   const sessions = sessionsFrom(start, minutes, language);
   const uploadedAt = new Date(Date.parse(start) + (minutes + 1) * MINUTE);

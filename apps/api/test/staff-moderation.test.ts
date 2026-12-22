@@ -23,8 +23,8 @@ const at = (secondsAfterNow: number) => {
 };
 
 /**
- * An app that knows the given super admins and reads `clock`, starting at NOW. Boards are cached as
- * in production, so a test sees whether a hide or show clears them.
+ * Resets `clock` to NOW. Boards are cached as in production, so a test sees whether a hide or show
+ * clears them.
  */
 function app(...superAdminGithubIds: number[]) {
   clock = NOW;

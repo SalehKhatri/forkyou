@@ -13,12 +13,10 @@ import {
 } from "./helpers.js";
 
 /**
- * Query budgets for the endpoints that read the most (docs/performance.md → How we measure). Each
- * test counts the SQL statements one request sends, with 3 people and again with 30, and expects
- * the same exact number: an N+1 or an extra round trip fails here, in CI, where timings would be
- * noise. The viewer's own history grows between the two counts too (more days, sessions and
- * badges), so a loop over their data is caught as well as one over people. Speed itself is
- * measured by the `perf-bench` agent.
+ * Query budgets for the endpoints that read the most. Each test counts the SQL statements one
+ * request sends, with 3 people and again with 30, and expects the same exact number: an N+1 or an
+ * extra round trip fails here, in CI, where timings would be noise. The viewer's own history grows
+ * between the two counts too, so a loop over their data is caught as well as one over people.
  */
 
 const db = setupTestDb();
@@ -33,10 +31,7 @@ const counted = createDb(url, {
 });
 afterAll(counted.close);
 
-/**
- * The statements one request sends, through an app on the counting connection, and how many board
- * entries it answered with (so a test can't pass by reading an empty board).
- */
+/** Also returns the board's size, so a test can't pass by reading an empty board. */
 async function measure(path: string, headers: Record<string, string>) {
   const app = makeApp(counted.db);
   queries = 0;
@@ -87,7 +82,7 @@ const ENDPOINTS = [
   {
     name: "a public profile",
     path: "/v1/users/viewer",
-    // Signed in: the session, then whether the owner blocked the caller (ADR 0027).
+    // Signed in: the session, then whether the owner blocked the caller.
     budget: 11,
     auth: "cookie",
     entries: [undefined, undefined],

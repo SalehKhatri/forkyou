@@ -11,8 +11,8 @@ import {
 
 const db = setupTestDb();
 
-// The username checks use "linus" because its letters can't occur in the hex request ids. With
-// "ada" the tests failed whenever a random id happened to contain those three hex digits.
+// The username checks use "linus" because its letters can't occur in the hex request ids: "ada"
+// would match any random id that happens to contain those three hex digits.
 
 describe("request logging", () => {
   it("logs method, route, status, duration and request id, and nothing personal", async () => {

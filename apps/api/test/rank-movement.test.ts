@@ -14,7 +14,6 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const ago = (ms: number) => new Date(NOW.getTime() - ms).toISOString();
 
-/** username → previousRank, in board order. */
 async function movement(range: "day" | "week" | "month", now = NOW) {
   const board = await getLeaderboard(db, range, now);
   return board.entries.map((e) => [e.username, e.rank, e.previousRank]);
@@ -144,7 +143,6 @@ describe("previousRank", () => {
   it("is sent with every entry by GET /v1/leaderboard", async () => {
     const ada = await createUser(db, "ada");
     await codedAt(db, ada.id, ago(3 * DAY), 60);
-    // The board is cached by range, so ask with a fresh app at NOW.
     const res = await makeApp(db).request("/v1/leaderboard?range=week");
     const body = (await res.json()) as { entries: Record<string, unknown>[] };
 

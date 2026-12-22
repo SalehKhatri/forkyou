@@ -9,7 +9,6 @@ import {
   tiersReached,
 } from "./badge-rules.js";
 
-/** `n` consecutive days starting at `first` (YYYY-MM-DD). */
 function run(first: string, n: number): string[] {
   const start = Date.parse(first);
   return Array.from({ length: n }, (_, i) =>
