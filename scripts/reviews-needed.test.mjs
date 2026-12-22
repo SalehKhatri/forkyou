@@ -132,6 +132,54 @@ describe("commentOnly", () => {
     const where = (x) => ["sql`where $", "{i--} and x = ", x, "`;"].join("");
     assert.equal(same("a.ts", where("1"), where("2")), false);
   });
+  it("is true when a JSX or SQL comment is deleted outright", () => {
+    assert.equal(
+      same(
+        "a.tsx",
+        "const A = () => (\n  <p>\n    {/* note */}\n    <b>hi</b>\n  </p>\n);",
+        "const A = () => (\n  <p>\n    <b>hi</b>\n  </p>\n);",
+      ),
+      true,
+    );
+    assert.equal(
+      same(
+        "a.tsx",
+        "const A = () => <p>hi {/* note */}there</p>;",
+        "const A = () => <p>hi there</p>;",
+      ),
+      true,
+    );
+    assert.equal(
+      same(
+        "a.ts",
+        "const q = sql`select 1\n  -- note\n  from t`;",
+        "const q = sql`select 1\n  from t`;",
+      ),
+      true,
+    );
+  });
+  it("is false when deleting a comment changes what JSX or SQL says", () => {
+    // Text on lines either side of a JSX comment renders "ab"; joined, it renders "a b".
+    assert.equal(
+      same(
+        "a.tsx",
+        "const A = () => <p>\n  a\n  {/* x */}\n  b\n</p>;",
+        "const A = () => <p>\n  a\n  b\n</p>;",
+      ),
+      false,
+    );
+    // Spaces inside a SQL string are data.
+    assert.equal(same("a.ts", "sql`select 'a  b'`;", "sql`select 'a b'`;"), false);
+    // So are spaces in a quoted name, and anything in text it can't read safely.
+    assert.equal(same("a.ts", 'sql`select "a  b"`;', 'sql`select "a b"`;'), false);
+    assert.equal(same("a.ts", "sql`select $$a  b$$`;", "sql`select $$a b$$`;"), false);
+    assert.equal(
+      same("a.ts", "sql`select E'\\'' || 'a  b'`;", "sql`select E'\\'' || 'a b'`;"),
+      false,
+    );
+    const open = (x) => ["sql`select 'a $", "{v}", x, "'`;"].join("");
+    assert.equal(same("a.ts", open("  b"), open(" b")), false);
+  });
   it("is false for files it can't compare: CSS, SQL, Markdown, added or deleted ones", () => {
     assert.equal(same("globals.css", ":root { --x: 1; }", ":root { --x: 2; }"), false);
     assert.equal(same("a.sql", "-- old\nselect 1;", "-- new\nselect 1;"), false);
