@@ -10,11 +10,9 @@ const CAPABILITIES = {
   review: "moderator",
   /** Hide or show an account on the leaderboard. */
   moderate: "moderator",
-  /** Revoke another user's API keys. */
   revokeKeys: "admin",
-  /** Read the audit log. */
   readAudit: "admin",
-  /** See the staff ranked at or below you (ADR 0024). */
+  /** See the staff ranked at or below you. */
   viewStaff: "moderator",
   /** Appoint or remove admins and moderators. */
   manageStaff: "super_admin",
@@ -33,7 +31,6 @@ export function outranks(actor: StaffRole | null, target: StaffRole | null): boo
   return actor !== null && rank(actor) > rank(target);
 }
 
-/** Whether `viewer` sees `member` in the staff list: members ranked at or below them (ADR 0024). */
 export function seesStaff(viewer: StaffRole | null, member: StaffRole): boolean {
   return viewer !== null && rank(member) <= rank(viewer);
 }

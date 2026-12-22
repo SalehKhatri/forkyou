@@ -1,7 +1,8 @@
 /**
  * What you can do with your leaderboard row (ADR 0026): a style, a title and up to three pinned
  * badges, each unlocked by a badge, so the API checks exactly what the web offers. Ids are stored
- * on `users`: never rename one. A new style or title is a change here, as long as a badge unlocks it.
+ * on `users`: never rename one. Adding a style or title is an entry here, as long as a badge
+ * unlocks it.
  */
 import { BADGES, type BadgeId, isBadgeId } from "./badges.js";
 
@@ -47,10 +48,9 @@ export type TitleId = keyof typeof TITLES;
 export const TITLE_IDS = Object.keys(TITLES) as TitleId[];
 export const isTitle = (id: string): id is TitleId => Object.hasOwn(TITLES, id);
 
-/** At most this many badges are pinned next to your name. */
 export const MAX_PINNED_BADGES = 3;
 
-/** Whether an unlock comes from a moment badge, so it shows only while you show those (ADR 0026). */
+/** Whether an unlock comes from a moment badge, so it shows only while you show those. */
 export const isMomentUnlock = (unlock: Unlock | null): boolean =>
   unlock !== null && BADGES[unlock.badge].moment;
 
@@ -58,7 +58,6 @@ export const isMomentUnlock = (unlock: Unlock | null): boolean =>
 export const meets = (unlock: Unlock | null, earned: Partial<Record<BadgeId, number>>): boolean =>
   unlock === null || (earned[unlock.badge] ?? 0) >= unlock.tier;
 
-/** A row as others see it on the board (ADR 0026). */
 export type PublicRow = {
   style: RowStyle;
   title: TitleId | null;
@@ -72,11 +71,8 @@ const styleOf = (id: string): RowStyle => (isRowStyle(id) ? id : "plain");
 const titleOf = (id: string | null): TitleId | null => (id !== null && isTitle(id) ? id : null);
 
 /**
- * What others see of a row. Anything that comes from a moment badge is left out while the user
- * doesn't show those (ADR 0026): the style falls back to Plain, the title to none, and moment pins
- * are dropped. Their choice is kept, so it comes back when they show them again. Pins show the
- * user's best tier; a pin with no tier earned is dropped. The API uses it for the board, and the
- * web for the live preview, so both show the same row.
+ * What others see of a row, for both the API's board and the web's preview: while moment badges
+ * are hidden, their style, title and pins fall back but stay chosen. Unearned pins are dropped.
  */
 export function publicRow(
   row: StoredRow,

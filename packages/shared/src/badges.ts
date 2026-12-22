@@ -11,8 +11,8 @@ export type BadgeDefinition = {
   family: BadgeFamily;
   name: string;
   /**
-   * What earns each tier, lowest first, counted in `unit`. A badge with one tier has one entry.
-   * Anniversary's single threshold is per year: its tier is the year number, so it keeps growing.
+   * What earns each tier, lowest first, counted in `unit`. Anniversary's single threshold is per
+   * year: its tier is the year number, so it keeps growing.
    */
   tiers: readonly number[];
   unit: string;
