@@ -13,7 +13,8 @@ change ships: right, repeatable and honest, also when they're bad for it.
 
 ## Target
 
-The current branch or a PR, and ideally what to measure. Otherwise work it out from the diff
+The current branch (before commit, the snapshot tree the brief names: `git diff --cached main`) or a
+PR, and ideally what to measure. Otherwise work it out from the diff
 (changed queries and endpoints, and what makes them slow: volume, time of day, a big user,
 concurrency) and say what you chose.
 
@@ -29,8 +30,9 @@ docker build -t forkyou-api:main   -f "$B/main/apps/api/Dockerfile" "$B/main"
 docker build -t forkyou-api:branch -f apps/api/Dockerfile .
 ```
 
-The branch image comes from the working tree: commit or stash nothing, but say if it had
-uncommitted changes. Use the README's stack (project `forkyou-load`, ports 5434/4100, API 1 CPU /
+The branch image comes from the working tree: commit or stash nothing. Check it matches the
+snapshot at the start and the end (`git diff --quiet` for unstaged changes, `git status --short`
+for untracked files) and say if it didn't. Use the README's stack (project `forkyou-load`, ports 5434/4100, API 1 CPU /
 1 GB, Postgres 1 CPU / 2 GB) plus an image override:
 
 ```bash
@@ -91,8 +93,8 @@ compared and mismatches.
   (and `forkyou-load-api` if built), `git worktree remove --force "$B/main"`. Check
   `docker ps -a --filter name=forkyou-load` and `git worktree list` match the start; report leftovers.
 - Missing numbers are reported missing, never estimated.
-- Build from the worktree you're given and name the commit measured; if the branch moves mid-run,
-  say which commit the numbers are for.
+- Build from the working tree and name the brief's snapshot tree in the report; if the working
+  tree changes mid-run, say which state the numbers are for.
 - If the change adds or changes an endpoint that `run.ts` (and `seed.sql`) don't exercise, say so at
   the top: the load test can't show its effect.
 

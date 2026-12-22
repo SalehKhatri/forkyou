@@ -18,7 +18,8 @@ The current branch (`git diff main...HEAD` plus uncommitted changes), a PR (`gh 
 or a commit range. Before commit, the brief names a snapshot: review `git diff --cached main`.
 Read the linked issue or description for intent. **A re-check** names a fix diff
 (`git diff --cached <tree>`): review only that diff and the blockers it claims to fix. Start from
-`git diff --stat`; read every changed file in full and its callers. Skip generated files (`drizzle/meta`).
+the same diff with `--stat`; read every changed file in full and its callers. Skip generated files
+(`drizzle/meta`).
 
 ## 1. Does it work in every case?
 
@@ -38,9 +39,9 @@ Write each bug as a scenario: these inputs, in this state, give this wrong resul
 
 - First check Postgres (`pg_isready -h localhost -p 5432`) so a stopped database doesn't look like a
   bug.
-- Work in the main checkout, which has the change: `git diff` (and `git diff main...` once
-  committed). :3000 and :4000 run it. Run tests only while nobody else is: they empty
-  `forkyou_v2_test`.
+- Work in the main checkout, which has the change: `git diff --cached main` at the snapshot the
+  brief names (`git diff main...HEAD` once committed). :3000 and :4000 run it. Run tests only
+  while nobody else is: they empty `forkyou_v2_test`.
 - Tests: changed files first (`pnpm --filter @forkyou/api exec vitest run test/x.test.ts`), then
   each touched package's suite. Keep output short (`--reporter=dot`, `| tail -30`). Postgres down:
   say so.
