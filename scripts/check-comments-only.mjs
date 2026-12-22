@@ -3,7 +3,9 @@
  * Fails unless a change touches only comments: what a comment sweep must pass before review. Each
  * changed file is parsed and printed without comments before and after (`commentOnly`, shared
  * with reviews-needed.mjs, so both decide alike); any other difference, or any other kind of
- * change (a new, deleted or non-code file), is named.
+ * change (a new, deleted or non-code file), is named. A Markdown file may change only inside its
+ * generated sections: some come from doc comments (`constants.ts` feeds docs/api.md), and
+ * `pnpm lint:ci` proves those sections match the code.
  *
  *   node scripts/check-comments-only.mjs                     # against main, staged work included
  *   node scripts/check-comments-only.mjs --base origin/main
@@ -12,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { handWritten } from "./generated-section.mjs";
 import { commentOnly } from "./reviews-needed.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,6 +28,10 @@ export function sweepProblems(changes) {
   for (const { path, before, after } of changes) {
     if (before === null || after === null) {
       problems.push(`${path}: ${before === null ? "added" : "deleted"}. A sweep only edits files.`);
+    } else if (path.endsWith(".md")) {
+      if (handWritten(before) !== handWritten(after)) {
+        problems.push(`${path}: changes text outside its generated sections.`);
+      }
     } else if (!/\.(ts|tsx|js|mjs)$/.test(path)) {
       problems.push(`${path}: not TypeScript or JavaScript, so its comments can't be checked.`);
     } else if (!commentOnly(path, before, after)) {
