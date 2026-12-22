@@ -70,38 +70,108 @@ export function reviewProblems(body, needed) {
 }
 
 /**
- * `text` with each SQL line comment (`-- …`) inside a `sql`-tagged template turned into spaces:
- * part of a string to TypeScript, but a comment to Postgres, so it can't change a query.
+ * A `sql`-tagged template's text as Postgres reads it: each line comment (`-- …`) and each run of
+ * whitespace outside a string or quoted name becomes one space. To TypeScript they're part of a
+ * string, so deleting a comment line would look like a code change, but neither can change a
+ * query. Text this can't read safely (`$$` quoting, backslashes, `E'…'`, or a string left open
+ * at a `${…}`) is returned as it is, so any change to it counts as code.
  */
-function blankSqlComments(file, text) {
-  const chars = [...text];
-  /** Blanks `-- …` comments in chars[from, to), skipping SQL strings ('…', '' escapes included). */
-  const blank = (from, to) => {
-    let quoted = false;
-    for (let i = from; i < to; i++) {
-      if (chars[i] === "'") quoted = !quoted;
-      else if (!quoted && chars[i] === "-" && chars[i + 1] === "-") {
-        while (i < to && chars[i] !== "\n") chars[i++] = " ";
-      }
-    }
+function plainSql(sql) {
+  if (/\$\w*\$|\\|\bE'/i.test(sql)) return sql;
+  let out = "";
+  let quote = "";
+  const space = () => {
+    if (!out.endsWith(" ")) out += " ";
   };
+  for (let i = 0; i < sql.length; i++) {
+    const c = sql[i] ?? "";
+    // A doubled quote inside a string is an escape: closing and reopening leaves it quoted.
+    if (quote) {
+      out += c;
+      if (c === quote) quote = "";
+    } else if (c === "'" || c === '"') {
+      out += c;
+      quote = c;
+    } else if (c === "-" && sql[i + 1] === "-") {
+      while (i + 1 < sql.length && sql[i + 1] !== "\n") i++;
+      space();
+    } else if (/\s/.test(c)) space();
+    else out += c;
+  }
+  return quote ? sql : out;
+}
+
+/** `text` with every `sql`-tagged template's own text (never a `${…}` expression) made plain. */
+function plainSqlTemplates(file, text) {
+  const ranges = [];
   const visit = (node) => {
     if (ts.isTaggedTemplateExpression(node) && node.tag.getText(file) === "sql") {
       const t = node.template;
-      // Only the template's own text, never a `${…}` expression: "`…${", "}…${", "}…`".
+      // The parts between the delimiters: "`…${", "}…${", "}…`".
       const parts = ts.isNoSubstitutionTemplateLiteral(t)
         ? [t]
         : [t.head, ...t.templateSpans.map((s) => s.literal)];
       for (const part of parts) {
         const end = part.getEnd() - (ts.isTemplateHead(part) || ts.isTemplateMiddle(part) ? 2 : 1);
-        blank(part.getStart(file) + 1, end);
+        ranges.push([part.getStart(file) + 1, end]);
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(file);
-  return chars.join("");
+  let out = text;
+  // From the end, so the earlier ranges' offsets still hold.
+  for (const [from, to] of ranges.sort((a, b) => b[0] - a[0])) {
+    out = out.slice(0, from) + plainSql(out.slice(from, to)) + out.slice(to);
+  }
+  return out;
 }
+
+/** JSX text as React renders it: lines trimmed where they meet, blank ones dropped (Babel's rule). */
+function renderedJsxText(text) {
+  const lines = text.replace(/\t/g, " ").split(/\r\n|\n|\r/);
+  return lines
+    .map((line, i) => (i > 0 ? line.replace(/^ +/, "") : line))
+    .map((line, i) => (i < lines.length - 1 ? line.replace(/ +$/, "") : line))
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * JSX children as they render: a `{/* … *\/}` comment is an empty expression node, and deleting
+ * one would look like a code change. Drops those, and joins the text around them the way React
+ * renders it, so whether a deleted comment changed the text's spacing is still caught.
+ */
+const renderedJsx = (context) => {
+  const f = context.factory;
+  const children = (nodes) => {
+    const out = [];
+    let text = null;
+    const flush = () => {
+      if (text) out.push(f.createJsxText(text));
+      text = null;
+    };
+    for (const child of nodes) {
+      if (ts.isJsxExpression(child) && !child.expression && !child.dotDotDotToken) continue;
+      if (ts.isJsxText(child)) text = (text ?? "") + renderedJsxText(child.text);
+      else {
+        flush();
+        out.push(child);
+      }
+    }
+    flush();
+    return out;
+  };
+  const visit = (node) => {
+    const n = ts.visitEachChild(node, visit, context);
+    if (ts.isJsxElement(n))
+      return f.updateJsxElement(n, n.openingElement, children(n.children), n.closingElement);
+    if (ts.isJsxFragment(n))
+      return f.updateJsxFragment(n, n.openingFragment, children(n.children), n.closingFragment);
+    return n;
+  };
+  return (file) => ts.visitNode(file, visit);
+};
 
 /** A file parsed by TypeScript and printed back without comments, or null if it can't be read. */
 function withoutComments(path, text) {
@@ -110,9 +180,10 @@ function withoutComments(path, text) {
   const first = parse(text);
   // A file that doesn't parse can't be compared: treat it as changed.
   if (first.parseDiagnostics?.length) return null;
-  const file = parse(blankSqlComments(first, text));
+  const file = parse(plainSqlTemplates(first, text));
   if (file.parseDiagnostics?.length) return null;
-  return ts.createPrinter({ removeComments: true }).printFile(file);
+  const [rendered] = ts.transform(file, [renderedJsx]).transformed;
+  return ts.createPrinter({ removeComments: true }).printFile(rendered ?? file);
 }
 
 /**
@@ -121,8 +192,9 @@ function withoutComments(path, text) {
  * a query runs. Both versions are parsed and printed without comments, and must be identical, so
  * strings, JSX text, private fields and moved lines all count as code. Any other kind of file
  * (CSS, SQL, Markdown) always counts as changed. `before` or `after` is null for an added or
- * deleted file, which is a change. Directive comments (`@ts-expect-error`, `biome-ignore`) count
- * as comments too: the reviewer still reads them.
+ * deleted file, which is a change. Directive comments (`@ts-expect-error`, `biome-ignore`,
+ * `@vitest-environment`) count as comments too: the reviewer still reads them, and lint, typecheck
+ * and tests catch a deleted one that mattered.
  */
 export function commentOnly(path, before, after) {
   if (!/\.(ts|tsx|js|mjs)$/.test(path) || before === null || after === null) return false;
