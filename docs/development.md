@@ -33,14 +33,14 @@ admin: add `SUPER_ADMIN_GITHUB_IDS=9000001` to `apps/api/.env` and restart `pnpm
 
 The main ones are in [AGENTS.md → Commands](../AGENTS.md#commands). Also:
 
-| Command                                           | Notes                                                      |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm --filter @forkyou/api test:watch`           | API tests in watch mode                                    |
-| `pnpm --filter @forkyou/api db:studio`            | Drizzle Studio (browse the DB)                             |
-| `pnpm --filter @forkyou/api leaderboard list`     | Accounts hidden from the leaderboard (`hide`, `show` too)  |
-| `node apps/web/scripts/update-language-logos.mjs` | Recopy the language logos from Devicon (below)             |
-| `node apps/web/scripts/update-card-fonts.mjs`     | Recopy the share cards' fonts from Google Fonts (below)    |
-| `node scripts/check-comments-only.mjs`            | Fails unless the change against `main` edits only comments |
+| Command                                           | Notes                                                                                   |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm --filter @forkyou/api test:watch`           | API tests in watch mode                                                                 |
+| `pnpm --filter @forkyou/api db:studio`            | Drizzle Studio (browse the DB)                                                          |
+| `pnpm --filter @forkyou/api leaderboard list`     | Accounts hidden from the leaderboard (`hide`, `show` too)                               |
+| `node apps/web/scripts/update-language-logos.mjs` | Recopy the language logos from Devicon (below)                                          |
+| `node apps/web/scripts/update-card-fonts.mjs`     | Recopy the share cards' fonts from Google Fonts (below)                                 |
+| `node scripts/check-comments-only.mjs`            | Fails unless the change against `main` edits only comments (and generated doc sections) |
 
 ### Language logos
 
