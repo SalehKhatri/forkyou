@@ -60,7 +60,7 @@ export function replacements(readme) {
   return final;
 }
 
-/** "ADR 0017", "ADRs 0012, 0017 and 0019", "ADR 0007/0008": a citation and its numbers. */
+/** A citation and its numbers: one, a list ("ADRs nnnn, nnnn and nnnn") or a pair joined by "/". */
 const CITATION = /\bADRs?\s+(\d{4}(?:(?:,\s*|\s+and\s+|\s*\/\s*)\d{4})*)/g;
 /**
  * `text` with each line break and the comment marker after it (`//`, `*`, `#`, `--`) turned into
@@ -71,7 +71,7 @@ function flatten(text) {
   return text.replace(/\n[ \t]*(?:\/\/|\*(?!\*)|#|--)?[ \t]*/g, (gap) => " ".repeat(gap.length));
 }
 
-function citedNumbers(text) {
+export function citedNumbers(text) {
   const found = [];
   for (const match of flatten(text).matchAll(CITATION)) {
     const list = match[1] ?? "";

@@ -2,10 +2,8 @@ import { cardInputFor, timeZone } from "@/lib/share-card-input.server";
 import { cardChoices } from "@/lib/share-cards";
 
 /**
- * `GET /share/card/options?tz=Europe/Berlin[&year=1]`: which share cards the signed-in user can
- * make right now, and each one's default caption (#122). It reads the same inputs as the image
- * (`cardInputFor`), so the dialog never offers a card the image refuses, or greys out one it would
- * draw. `year=1` reads the year too, which only the Longest day card needs.
+ * `GET /share/card/options?tz=…[&year=1]`: your cards and captions (`year=1`: Longest day). The
+ * image reads the same inputs, so they agree unless the board refreshes between the two requests.
  */
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;

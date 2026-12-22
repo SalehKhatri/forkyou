@@ -14,9 +14,8 @@ export function tierName(badge: BadgeId, tier: number): string {
 }
 
 /**
- * The artwork for a tier: `badge-<id>.svg` for tier I (and every one-tier badge), `-2` and `-3`
- * for the silver and gold mounts. Those two are drawn in a 160 box instead of 120, so `scale` is
- * how much larger to draw them for the pin itself to stay the same size.
+ * Tiers II and III use `-2`/`-3` art drawn in a 160 box instead of 120, so `scale` is how much
+ * larger to draw them for the pin to stay the same size.
  */
 export function badgeArt(badge: BadgeId, tier: number): { src: string; scale: number } {
   const mounted = BADGES[badge].tiers.length > 1 && tier >= 2;

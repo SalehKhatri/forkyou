@@ -1,7 +1,6 @@
 /**
- * Which section an in-page menu should mark as current: the first one, in page order, that's in
- * the reading band of the screen. When none is (between two long sections), the last one that
- * was current stays marked, so the menu doesn't flicker to nothing.
+ * The first section, in page order, in the screen's reading band. When none is (between long
+ * sections), the last current one stays marked, so the menu doesn't flicker to nothing.
  */
 export function pickActive(
   order: string[],
