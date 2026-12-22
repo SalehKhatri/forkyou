@@ -23,7 +23,8 @@ merge to main ──▶ CI ──(success)──▶ Deploy API: build + push ima
 - The **ruleset "Protect main"** (a GitHub setting, not in the repository) sends every change
   through a pull request (no approvals needed), allows only squash merges with linear history,
   requires the **Lint, typecheck, test, build** and **Docker images build** checks and resolved
-  threads, and lets nobody force-push or bypass it.
+  threads, and lets nobody force-push or bypass it. `pr.yml`'s **Title, branch, privacy, size**
+  check runs on every PR too (title edits included).
 - `deploy-api.yml` runs after CI succeeds on `main` (or via _Run workflow_) in the **`production`
   environment**, which accepts only `main` and waits for a maintainer to approve each run. **To
   release**, merge to `main`, then check `https://forkyou.dev/api/health` → `{"status":"ok"}`.

@@ -13,12 +13,13 @@ again. Report each step as passed, fixed or skipped, with the reason for a skip.
 ## 1. The branch
 
 ```bash
-git branch --show-current        # never main; feat/ fix/ docs/ chore/ refactor/
-git status --short               # anything uncommitted that belongs in the change?
-git diff --stat main             # commits and uncommitted work together; roughly under 400
-                                 # changed lines, excluding generated files
-git log main..HEAD --format='%s' # Conventional Commits: type(scope): summary
+git status --short                                  # anything uncommitted that belongs in it?
+node scripts/check-commit.mjs --size main           # roughly under 400 changed lines
 ```
+
+The branch name and commit titles are checked by the hooks and `pr.yml`
+(`scripts/check-commit.mjs`); check the PR's title the same way before opening it:
+`node scripts/check-commit.mjs --title "<title>"`.
 
 Every later step checks the whole change: `git diff main` (the commits and the uncommitted work
 together; add `--cached` for only what's staged), not just `main...HEAD`, which misses work that
@@ -73,7 +74,9 @@ this change. Most changes won't need it; say which way you decided.
 
 ## 6. Reviews
 
-The table in CLAUDE.md → Agents says which agents the changed paths need. Check each one reviewed
+`node scripts/reviews-needed.mjs` says which agents the changed paths need, and
+`node scripts/reviews-needed.mjs --body "$T/pr-body.md"` fails if the draft's Review section calls a
+needed one "not needed" or leaves one out. Check each one reviewed
 the current snapshot (`git diff --cached <tree>` shows nothing it hasn't seen, beyond fixes for
 should-fix and nits) and that every blocker was fixed and re-checked. If one is missing, start it
 now with the brief there. `perf-bench` may still be running: the PR opens with it marked

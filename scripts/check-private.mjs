@@ -5,6 +5,7 @@
  *
  *   node scripts/check-private.mjs --staged          # the lines a commit adds
  *   node scripts/check-private.mjs --message <file>  # its message
+ *   node scripts/check-private.mjs --range <base>...<head>  # a pull request's lines, in CI
  *
  * Secrets are matched by shape (API keys, tokens, private keys, passwords in URLs). Private details
  * are personal, so they're never listed here, in a public file: each clone keeps its own in
@@ -153,8 +154,12 @@ function main(argv) {
     lines = addedLines(diff);
   } else if (argv[0] === "--message" && argv[1]) {
     lines = messageLines(readFileSync(argv[1], "utf8"));
+  } else if (argv[0] === "--range" && argv[1]) {
+    // CI, for a whole pull request: catches anything a skipped hook (--no-verify) let through.
+    const diff = git("diff", argv[1], "--unified=0", "--no-color", "--no-ext-diff", "--text");
+    lines = addedLines(diff);
   } else {
-    console.error("Usage: check-private.mjs --staged | --message <file>");
+    console.error("Usage: check-private.mjs --staged | --message <file> | --range <base>...<head>");
     return 2;
   }
 
