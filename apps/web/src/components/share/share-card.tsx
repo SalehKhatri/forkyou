@@ -1,7 +1,6 @@
-/* The share card as next/og draws it (ADR 0010, docs/brand.md → Share cards). Satori supports
- * only flexbox and inline styles, and no CSS variables, so the brand's tokens are written out per
- * style below. Keep them in step with globals.css. Every size is a share of the card's width, as on
- * the Share design, so one layout fits all three sizes. */
+/* The share card as next/og draws it (ADR 0010). Satori supports only flexbox and inline styles,
+ * and no CSS variables, so the brand's tokens are written out per style below: keep them in step
+ * with globals.css. Every size is a share of the card's width, so one layout fits all three. */
 /** biome-ignore-all lint/performance/noImgElement: next/og draws only plain <img>, never next/image. */
 import { type CardContent, type CardSize, type CardStyle, LIGHTS } from "@/lib/share-cards";
 
@@ -286,7 +285,6 @@ export function ShareCard({ content, size, style, who, showLanguages, art }: Car
           style={sx({ position: "absolute", top: 0, left: 0 })}
         />
       )}
-      {/* The mark and wordmark, and who it is unless they said not to. */}
       <div style={sx({ display: "flex", alignItems: "center", justifyContent: "space-between" })}>
         <div style={sx({ display: "flex", alignItems: "center", gap: 1.2 * u })}>
           {art.logo && <img src={art.logo} width={1.9 * txt} height={1.9 * txt} alt="" />}
@@ -354,7 +352,7 @@ export function ShareCard({ content, size, style, who, showLanguages, art }: Car
       )}
       {size === "story" && <div style={sx({ display: "flex", flex: 1 })} />}
 
-      {/* The footer is never cropped or covered (docs/brand.md). */}
+      {/* The footer is never cropped or covered. */}
       <div style={sx({ display: "flex", alignItems: "center", gap: 1.6 * u, color: p.muted })}>
         <span>Track yours at</span>
         <span
@@ -547,7 +545,7 @@ function Detail({ content, p, u, txt, width, size, art, showLanguages }: DetailP
   );
 }
 
-/** The week's streak and top languages. On a wide card they sit under the line, where there's room. */
+/** On a wide card they sit under the line, where there's room. */
 function WeekChips({
   detail,
   p,
@@ -592,7 +590,7 @@ function WeekChips({
   );
 }
 
-/** A day's row: its name, 16 lights of 30 minutes and its time. The best day is amber. */
+/** One light per 30 minutes; the best day is amber. */
 function Lights({
   label,
   time,
@@ -689,7 +687,7 @@ function Chip({
   );
 }
 
-/** A language logo. Satori can't invert images, so a mostly-black logo sits on a light tile on dark. */
+/** Satori can't invert images, so a mostly-black logo sits on a light tile on dark. */
 function Logo({
   src,
   dark,

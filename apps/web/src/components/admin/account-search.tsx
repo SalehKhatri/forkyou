@@ -11,9 +11,8 @@ import { RolePill } from "./role-pill";
 import { useAccountSearch } from "./use-account-search";
 
 type AccountSearchProps = {
-  /** The most recently seen accounts, loaded with the page, shown before anything is typed. */
+  /** Shown before anything is typed. */
   recent: StaffUserListItem[];
-  /** The account that's open below, if any. */
   selected: string | null;
   /** The server's clock for this render, so "5 minutes ago" matches after hydration. */
   now: string;
@@ -21,10 +20,7 @@ type AccountSearchProps = {
 
 const href = (username: string) => `/admin?tab=accounts&user=${encodeURIComponent(username)}`;
 
-/**
- * Finding an account: recently seen accounts to start with, filtered as you type, ignoring case.
- * Any staff member may look anyone up, since looking isn't acting (ADR 0024).
- */
+/** Any staff member may look anyone up: looking isn't acting (ADR 0024). */
 export function AccountSearch({ recent, selected, now }: AccountSearchProps) {
   const router = useRouter();
   const inputId = useId();

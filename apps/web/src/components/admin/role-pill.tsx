@@ -9,7 +9,6 @@ const TONE: Record<StaffRole, string> = {
   moderator: "bg-surface-2! text-fg/80!",
 };
 
-/** A staff role as a pill: super admins on the LED black with amber, admins cyan, moderators grey. */
 export function RolePill({ staffRole }: { staffRole: StaffRole }) {
   return (
     <Pill className={`font-bold tracking-[0.02em] ${TONE[staffRole]}`}>

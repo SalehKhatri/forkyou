@@ -20,15 +20,13 @@ type YourSpotProps = {
   entries: LeaderboardEntry[];
   range: LeaderboardRange;
   me: { username: string; avatarUrl: string | null };
-  /** Whose board the entries are. The friends board says "2nd of 5" and has no milestones. */
+  /** The friends board says "2nd of 5" and has no milestones. */
   board?: WhoseBoard;
 };
 
 /**
- * Your place on the board, as a light card beside it rather than a slice of it: your rank and
- * time, the next people to pass as progress bars, who's right behind you, and Ember. Every number
- * comes from the board, so nothing here is invented (docs/brand.md → The board). On the friends
- * board it's your place among them ("2nd of 5") and the friend to pass next.
+ * A light card beside the board rather than a slice of it. Every number comes from the board, so
+ * nothing here is invented.
  */
 export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotProps) {
   const friends = board === "friends";
@@ -85,7 +83,7 @@ export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotPro
                 spot.movement.kind === "down" ? "text-muted" : "text-win-text",
               )}
             >
-              {/* Who you passed is Ember's first line, right beside this, so it isn't said twice. */}
+              {/* Who you passed is Ember's first line, right beside this: not said twice. */}
               {movementText(spot.movement, range)}.
             </p>
           )}

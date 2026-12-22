@@ -7,7 +7,6 @@ import { cx } from "@/lib/cx";
 type DialogProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** The control that opens it, such as a `Button`. */
   trigger?: ReactNode;
   title: string;
   /** One line under the title, read out when the dialog opens. */
@@ -18,9 +17,8 @@ type DialogProps = {
 };
 
 /**
- * A modal dialog (docs/brand.md → Dialogs), on the Radix primitive so focus stays inside while
- * it's open, Escape closes it and focus goes back to what opened it. Confirm only what can't be
- * undone, and name the thing in the button.
+ * Radix keeps focus inside, closes on Escape and returns focus to what opened it. Confirm only
+ * what can't be undone, and name the thing in the button.
  */
 export function Dialog({
   open,
@@ -59,7 +57,7 @@ export function Dialog({
             </div>
             <RadixDialog.Close
               aria-label="Close"
-              // 40 px to look at, 44 px to tap (docs/brand.md → Pages).
+              // 40 px to look at, 44 px to tap.
               className="relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted after:absolute after:-inset-0.5 after:rounded-full after:content-[''] hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
@@ -72,8 +70,8 @@ export function Dialog({
               </svg>
             </RadixDialog.Close>
           </div>
-          {/* Its own stacking context, so nothing inside (a board row's "YOU" tag) can draw over the
-              sticky title row while the dialog scrolls. */}
+          {/* Its own stacking context, so nothing inside (a board row's "YOU" tag) can draw over
+              the sticky title row while the dialog scrolls. */}
           <div className="isolate flex flex-col gap-4">{children}</div>
         </RadixDialog.Content>
       </RadixDialog.Portal>
@@ -81,5 +79,4 @@ export function Dialog({
   );
 }
 
-/** Wraps a button that should close the dialog it's in, like "Cancel". */
 export const DialogClose = RadixDialog.Close;

@@ -83,8 +83,8 @@ describe("Board", () => {
     expect(container.querySelector("#me")?.textContent).toContain("YOU");
   });
 
-  // jsdom doesn't lay anything out, so these check the rules that keep a row readable at any
-  // width: the browser checks are in the PR that added them.
+  // jsdom doesn't lay anything out, so these check the classes that keep a row readable at any
+  // width.
   it("keeps a long time like 123h 45m on one line", () => {
     const entry = { ...(SAMPLE_BOARD[0] as LeaderboardEntry), totalSeconds: 123 * 3600 + 45 * 60 };
     render(<Board entries={[entry]} label="Leaderboard" />);

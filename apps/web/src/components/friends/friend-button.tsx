@@ -11,13 +11,8 @@ import { Button, buttonClass, Pill } from "../ui";
 type Status = FriendStatus["status"];
 
 /**
- * "Add friend" and what comes after it (ADR 0027), on someone's profile and on the page a friend
- * link opens. Shows where you stand and the next step: ask, cancel your request, accept theirs,
- * or nothing more to do. Signed out, it signs you in and brings you back. With `token`, asking
- * goes through their friend link, which reaches them even when their profile is switched off.
- *
- * After each step, focus moves to the control that replaced the one you pressed, and screen
- * readers hear where you stand now.
+ * "Add friend" and the steps after it (ADR 0027). With `token`, asking goes through their friend
+ * link, which reaches them even when their profile is switched off.
  */
 export function FriendButton({
   username,
@@ -27,12 +22,9 @@ export function FriendButton({
   onChange,
 }: {
   username: string;
-  /** Where you stand, from the server; `signed-out` when there's no one to ask as. */
   initial: Status | "signed-out";
   token?: string;
-  /** The page to come back to after signing in (`/u/ada`, `/f/<token>`). */
   returnTo: string;
-  /** Told each time where you stand changes, for a page that says it in its own words. */
   onChange?: (status: Status) => void;
 }) {
   const [status, setStatus] = useState(initial);
@@ -87,7 +79,7 @@ export function FriendButton({
       return "friends";
     });
 
-  // Nothing to do with yourself, or with someone who blocked you: their page says so (ADR 0027).
+  // Nothing to do with yourself, or with someone who blocked you: their page says so.
   if (status === "self" || status === "blocked_you") return null;
   const locked = busy !== null;
 

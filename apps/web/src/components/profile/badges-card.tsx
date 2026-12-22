@@ -1,3 +1,5 @@
+// Your badges on the profile (ADR 0026).
+
 import type { MeBadgesResponse } from "@forkyou/shared";
 import type { ReactNode } from "react";
 import { badgeArt, earnedMessage, nextBadge, shelf } from "@/lib/badges";
@@ -18,9 +20,8 @@ const TILTS = [
 const PIN = 60;
 
 /**
- * Your badges on the profile (ADR 0026): every badge, earned ones in colour at their highest tier,
- * the rest greyed out with your progress, and the one you're closest to next. `data` is null while
- * it loads.
+ * Earned badges in colour at their highest tier, the rest greyed out with your progress, and the
+ * one you're closest to next. `data` is null while it loads.
  */
 export function BadgesCard({
   data,
@@ -146,10 +147,7 @@ export function BadgesCard({
   );
 }
 
-/**
- * "You earned Bonfire!" with the badge itself, once per tier (ADR 0026). Sits at the bottom of the
- * screen and leaves by itself.
- */
+/** "You earned Bonfire!" with the badge, once per tier; it leaves by itself. */
 export function EarnedToast({ unseen, onDismiss }: { unseen: Unseen; onDismiss: () => void }) {
   const message = earnedMessage(unseen);
   const first = unseen[0];

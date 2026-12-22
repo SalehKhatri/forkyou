@@ -7,15 +7,13 @@ const PRIVACY = "https://github.com/SalehKhatri/forkyou/blob/main/docs/extension
 
 /*
  * Every claim here must stay true to the code: the session schema in packages/shared,
- * docs/extensions.md → Privacy, and what each endpoint returns (/v1/leaderboard,
- * /v1/presence/online, /v1/users/:username and a switched-off profile's
- * /v1/users/:username/private for everyone (ADR 0027), /v1/leaderboard/friends and a
- * switched-off /v1/users/:username for friends (ADR 0027), /v1/me/* for you,
- * /v1/staff/users/:username for staff).
- * Change them together.
+ * docs/extensions.md → Privacy, and what each endpoint returns (ADR 0027): /v1/leaderboard,
+ * /v1/presence/online, /v1/users/:username and a switched-off profile's /private for everyone;
+ * /v1/leaderboard/friends and a switched-off /v1/users/:username for friends; /v1/me/* for you;
+ * /v1/staff/users/:username for staff. Change them together.
  */
 
-/** What one session carries, as stickers. The demo above shows the session itself. */
+/** What one session carries. */
 const COUNTED = [
   { what: "Time spent", rotate: "rotate-2" },
   { what: "The language", rotate: "-rotate-2" },
@@ -23,7 +21,6 @@ const COUNTED = [
   { what: "Lines changed, as counts", rotate: "-rotate-3" },
 ];
 
-/** What never leaves the editor. */
 const NEVER = [
   { what: "Your code", rotate: "-rotate-3" },
   { what: "File names and paths", rotate: "rotate-2" },
@@ -34,8 +31,8 @@ const NEVER = [
 type Cell = boolean | string;
 
 /**
- * Who can see what. A string is a qualified yes ("if you allow it", "how many"). Friends are the
- * people you've both said yes to (ADR 0027).
+ * A string is a qualified yes ("if you allow it", "how many"). Friends are the people you've both
+ * said yes to.
  */
 const VISIBILITY: Array<{ what: string; everyone: Cell; friends: Cell; you: Cell; staff: Cell }> = [
   { what: "Username and avatar", everyone: true, friends: true, you: true, staff: true },
@@ -170,7 +167,6 @@ function Mark({ cell }: { cell: Cell }) {
   );
 }
 
-/** The landing page's privacy section: what a session carries, what it never does, who sees what. */
 export function WhatWeCount() {
   return (
     <section id="what-we-count" aria-labelledby="count-h" className="flex flex-col gap-8">
@@ -242,13 +238,10 @@ export function WhatWeCount() {
         <h3 id="who-h" className="text-lg font-bold">
           Who sees what
         </h3>
-        {/* Only the table scrolls on a narrow screen, so the heading and the note stay put, and
-            its first column stays in view while the values scroll. `relative` keeps the cells'
-            screen-reader text (absolutely positioned) inside the scroller, or the page would
-            scroll sideways. Below md, where it scrolls, the card's 24 px gutter is padding on the
-            first and last columns, not on the scroller, so the frozen column covers it as the
-            values scroll under. It's
-            focusable, so a keyboard can scroll it too. */}
+        {/* Only the table scrolls on a narrow screen, its first column frozen. `relative` keeps the
+            cells' absolutely positioned screen-reader text inside the scroller, or the page would
+            scroll sideways. Below md the card's 24 px gutter is padding on the first and last
+            columns, not on the scroller, so the frozen column covers it as the values scroll. */}
         <section
           aria-label="Who sees what, table"
           // biome-ignore lint/a11y/noNoninteractiveTabindex: so keyboards can scroll it

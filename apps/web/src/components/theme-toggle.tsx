@@ -5,9 +5,8 @@ import { flushSync } from "react-dom";
 import { revealRadius, type Theme, themeCookie } from "@/lib/theme";
 
 /**
- * Switches between the light and dark themes. The new theme spreads out from the button in a
- * circle (View Transitions API); with reduced motion, or in browsers without view transitions, the
- * switch is instant.
+ * The new theme spreads out from the button in a circle (View Transitions API); with reduced
+ * motion, or in browsers without view transitions, the switch is instant.
  */
 export function ThemeToggle({ initial }: { initial: Theme }) {
   const [theme, setTheme] = useState<Theme>(initial);

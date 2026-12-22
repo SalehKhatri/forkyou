@@ -8,7 +8,6 @@ import { Ember } from "../ember";
 import { Card } from "../ui";
 
 type StreakProps = {
-  /** The stats API's streak. */
   streak: { current: number; longest: number };
   /** Whether today has any time yet: a streak still counts before you've coded today. */
   codedToday: boolean;
@@ -20,10 +19,7 @@ function days(n: number) {
   return n === 1 ? "1 day" : `${n} days`;
 }
 
-/**
- * The streak card: the current streak, and a track of flames running to today, then a ghost
- * run to your record so there's something to race.
- */
+/** Flames running to today, then a ghost run to your record so there's something to race. */
 export function Streak({ streak, codedToday, today }: StreakProps) {
   const track = buildStreakTrack(streak, codedToday, today);
   const heading = useId();
@@ -69,9 +65,8 @@ export function Streak({ streak, codedToday, today }: StreakProps) {
 }
 
 /**
- * The track itself, shared by the profile's streak card and the landing page's preview: lit
- * flames to today, the ghost run to your record and its pill. `ember` puts her over today, saying
- * that line. Without `today` (someone else's public streak) nothing marks the last flame.
+ * `ember` puts her over today, saying that line. Without `today` (someone else's public streak)
+ * nothing marks the last flame.
  */
 function Track({
   track,
@@ -200,7 +195,6 @@ function Track({
   );
 }
 
-/** The landing page's streak: the number and Ember's line in one row, then the track. */
 export function StreakPreview({
   streak,
   today,

@@ -18,7 +18,6 @@ import { Ember } from "../ember";
 import { LedPanel } from "../ui";
 
 const DEPS: DemoDeps = { newId: demoId, stamp: localStamp };
-/** How long the status bar's time stays highlighted after an upload. */
 const FLASH_MS = 1_200;
 
 /** VS Code's Dark+ colour for each kind of token. */
@@ -126,9 +125,8 @@ function CodeEditor({
 }
 
 /**
- * The landing page's live demo: a VS Code window you can edit, the ForkYou status bar, and what
- * the extension would send. It's a simulation in the page (lib/demo-session.ts), following the
- * extension's rules on a clock 30 times fast; nothing is sent anywhere.
+ * A simulation in the page (lib/demo-session.ts), following the extension's rules on a clock 30
+ * times fast; nothing is sent anywhere.
  */
 export function TypingDemo() {
   const [state, setState] = useState<DemoState>(initialDemo);

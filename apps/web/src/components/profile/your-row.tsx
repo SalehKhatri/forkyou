@@ -1,5 +1,7 @@
 "use client";
 
+// "Your row on the board" and its editor (ADR 0026).
+
 import {
   type BadgeId,
   type LeaderboardEntry,
@@ -38,10 +40,6 @@ type YourRowProps = {
   tiers: ReadonlyMap<BadgeId, number> | null;
 };
 
-/**
- * "Your row on the board" (ADR 0026): your row as everyone sees it, what that is in words, and
- * "Customise your row", which opens the editor.
- */
 export function YourRow({ me, entry, board, tiers }: YourRowProps) {
   const [row, setRow] = useState<Row>(me.row);
   const [open, setOpen] = useState(false);
@@ -109,7 +107,6 @@ type EditorProps = {
   onSaved: (row: Row) => void;
 };
 
-/** The round 8 editor: the choices on one side, your row updating live among others on the other. */
 function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorProps) {
   const [style, setStyle] = useState<RowStyle>(initial.style);
   const [title, setTitle] = useState<TitleId | null>(initial.title);
@@ -279,7 +276,6 @@ function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorP
   );
 }
 
-/** Choices share one look: a light outline, the accent ring when picked, dimmed when locked. */
 const choice =
   "cursor-pointer border border-border bg-surface text-fg transition-colors hover:border-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border motion-reduce:transition-none";
 const chosen = "border-accent ring-2 ring-accent";

@@ -11,7 +11,7 @@ const pillTones: Record<PillTone, string> = {
   danger: "bg-danger-soft text-danger-text",
 };
 
-/** A short status or label: "NEW", "YOU", a staff role, "Hidden from the board". */
+/** A short status or label (NEW, YOU, a staff role); a technical value goes in a Chip. */
 export function Pill({
   tone = "neutral",
   className,
@@ -48,7 +48,7 @@ const MEDALS = {
   3: { fill: "bg-medal-bronze", label: "Bronze, third place" },
 } as const;
 
-/** Ranks 1 to 3 on the board. The number is on the medal, so it never relies on colour alone. */
+/** The number is on the medal, so it never relies on colour alone. */
 export function Medal({ rank, className }: { rank: 1 | 2 | 3; className?: string }) {
   const medal = MEDALS[rank];
   return (
@@ -66,13 +66,12 @@ export function Medal({ rank, className }: { rank: 1 | 2 | 3; className?: string
   );
 }
 
-/** Pulsing dot for "coding now". Only shown for people who choose to show it. */
+/** Only for people who choose to show that they're coding. */
 export function OnlineDot({
   label = "Coding now",
   onDark = false,
 }: {
   label?: string;
-  /** On an LED panel: the bright green in both themes, as on the dark site. */
   onDark?: boolean;
 }) {
   return (
@@ -98,9 +97,7 @@ export function Avatar({
   src: string | null;
   name: string;
   size?: number;
-  /** A cyan ring: this avatar is the signed-in user (docs/brand.md → The board). */
   you?: boolean;
-  /** On an LED panel, which is dark in both themes, so a missing picture isn't a light disc. */
   onDark?: boolean;
 }) {
   const ring = you && "ring-2 ring-accent ring-offset-2 ring-offset-surface";
@@ -132,7 +129,7 @@ export function Avatar({
   );
 }
 
-/** Clamps a percentage to 0 to 100, rounding to a whole number for `aria-valuenow`. */
+/** Rounded to a whole number for `aria-valuenow`. */
 function clampPercent(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.round(Math.min(100, Math.max(0, value)));
@@ -146,7 +143,7 @@ export function ProgressBar({
 }: {
   /** 0 to 100. Values outside are clamped. */
   value: number;
-  /** What the bar measures, for screen readers: "Progress to passing tove". */
+  /** For screen readers: "Progress to passing tove". */
   label: string;
   tone?: "accent" | "win";
   className?: string;

@@ -7,9 +7,8 @@ import { cx } from "@/lib/cx";
 type Section = { id: string; label: string };
 
 /**
- * A page's in-page menu. On wide screens it stays in view as you scroll and marks the section
- * you're reading (`aria-current`); on a phone it sits above the content and scrolls away, so it
- * never covers what you're reading.
+ * On wide screens it stays in view and marks the section you're reading; on a phone it sits above
+ * the content and scrolls away, so it never covers what you're reading.
  */
 export function SectionNav({ sections, label }: { sections: Section[]; label: string }) {
   const [active, setActive] = useState(sections[0]?.id ?? "");

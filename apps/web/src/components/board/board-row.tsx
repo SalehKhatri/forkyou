@@ -13,22 +13,18 @@ import { languageName } from "@/lib/languages";
 import { Avatar, LanguageLogo, Medal, OnlineDot } from "../ui";
 
 /**
- * The board's columns: rank, avatar (from 288 px wide), developer, pinned badges and top language
- * (from 448 px: the language's logo, its name too from 672 px), time. The columns follow the width
- * the board has, not the window's (container queries), so a row in a narrow card never squeezes
- * the name out. Every row and the header share these widths so the columns line up, which is why
- * the time column is fixed: wide enough for a month's "123h 45m" at each size's font (TIME_SIZE).
+ * The columns follow the board's width, not the window's (container queries: @2xs is 288 px, @md
+ * 448, @2xl 672), so a narrow card never squeezes the name out. Every row and the header share
+ * them so they line up; the time column is fixed, wide enough for "123h 45m" at TIME_SIZE.
  */
 export const BOARD_COLUMNS =
   "grid grid-cols-[36px_minmax(0,1fr)_68px] items-center gap-2.5 @2xs:grid-cols-[44px_30px_minmax(0,1fr)_88px] @2xs:gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_88px] @md:gap-2.5 @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_104px] @2xl:gap-3.5";
 
-/** The name, a link or not. */
 const NAME = "truncate font-bold";
 
-/** The time's font at each width, matched to the time column in BOARD_COLUMNS. */
+/** Matched to the time column's width in BOARD_COLUMNS. */
 const TIME_SIZE = "text-sm @2xs:text-lg @2xl:text-xl";
 
-/** Each style's utility in globals.css; Plain is the board's own look. */
 export const STYLE_CLASS: Record<RowStyle, string> = {
   plain: "",
   neon: "row-neon",
@@ -51,11 +47,8 @@ export type BoardRowEntry = Omit<
 } & Partial<Pick<LeaderboardEntry, "style" | "title" | "badges" | "previousRank">>;
 
 /**
- * One person on the board, on the LED panel. Ranks 1 to 3 get their medal. Your own row is
- * unmistakable whatever happens around it: a cyan ring and glow, a "YOU" tag on its top edge, and
- * Ember peeking over the corner (docs/brand.md → The board). The time is the pixel font, as on
- * every LED panel. When the person has a public profile (ADR 0027), the name is a link to it that
- * covers the whole row, so the row is one link and nothing in it is a second control.
+ * Your own row is unmistakable whatever surrounds it: cyan ring, "YOU" tag and Ember. A profile
+ * link covers the whole row, so the row is one link and nothing in it is a second control.
  */
 export function BoardRow({
   entry,
@@ -71,10 +64,7 @@ export function BoardRow({
   peek?: boolean;
   /** Your row is `#me`, the board's "jump to me" target. Off for copies of it, like previews. */
   anchor?: boolean;
-  /**
-   * The board this row is on, so it can show how the person moved since that board's comparison
-   * point (ADR 0023). Rows shown outside a board, like previews, leave it out and show none.
-   */
+  /** The board this row is on, for its movement; previews leave it out and show none. */
   range?: LeaderboardRange;
   /** Link to their profile if they have one. Off for copies of a row, like previews. */
   link?: boolean;
@@ -132,7 +122,7 @@ export function BoardRow({
             : you
               ? "border-led-accent/60 bg-led-accent/10"
               : "border-transparent",
-          // Hovering anywhere on a linked row raises it like an LED tile; a style keeps its colours.
+          // Hovering a linked row raises it like an LED tile; a style keeps its colours.
           href && !styled && !you && "has-[a:hover]:border-led-line has-[a:hover]:bg-led-off",
         )}
       >
@@ -230,7 +220,7 @@ export function BoardRow({
           {entry.topLanguage && (
             <>
               <LanguageLogo language={entry.topLanguage} onDark />
-              {/* Only the logo shows until there's room for the name; screen readers get it always. */}
+              {/* Only the logo until there's room for the name; screen readers always get it. */}
               <span className="sr-only truncate @2xl:not-sr-only">
                 {languageName(entry.topLanguage)}
               </span>
@@ -251,7 +241,6 @@ export function BoardRow({
   );
 }
 
-/** Night's moon, after the name as on the round 8 design. */
 function Moon() {
   return (
     <svg
@@ -267,13 +256,10 @@ function Moon() {
 }
 
 /**
- * How someone moved since the board's comparison point (ADR 0023), after their name with the
- * other markers (the online dot, Ember's flame, Night's moon), or under it on a narrow board, so
- * the rank column stays clean: an arrow and the places, or "NEW", all three in the board's pixel
- * font at its 14 px floor so they read as one family. Amber going up (a win) or new, muted going
- * down (never red: dropping isn't failing); a styled row draws it in its own rank colour, so it
- * shows on every style. The arrow is the one on the landing hero's "You passed" sticker. Screen
- * readers get it in words, spaced and stopped so it doesn't run into the name or the title.
+ * Movement since the board's comparison point (ADR 0023), beside the name so the rank column
+ * stays clean. Pixel font at its 14 px floor, so the markers read as one family. Amber up or new,
+ * muted down: never red, dropping isn't failing. Screen readers get it in words, spaced and
+ * stopped so it doesn't run into the name or the title.
  */
 function MovementMark({
   movement,

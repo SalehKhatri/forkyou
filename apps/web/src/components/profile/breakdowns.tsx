@@ -46,7 +46,7 @@ export function Languages({ languages }: { languages: StatsResponse["languages"]
   );
 }
 
-/** Your projects. They're never on the board or shown to anyone else (docs/extensions.md). */
+/** Never on the board or shown to anyone else (docs/extensions.md). */
 export function Projects({ projects }: { projects: StatsResponse["projects"] }) {
   const heading = useId();
   return (
@@ -85,7 +85,6 @@ export function Projects({ projects }: { projects: StatsResponse["projects"] }) 
   );
 }
 
-/** Time per editor, and the lines you added and removed. */
 export function EditorsAndLines({
   editors,
   lines,

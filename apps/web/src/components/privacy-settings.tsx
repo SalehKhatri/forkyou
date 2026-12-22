@@ -1,5 +1,11 @@
 "use client";
 
+/*
+ * Profile visibility (ADR 0027): on, everyone sees it; off, friends still do and everyone else
+ * gets its private page (just name and avatar), so the address works either way. Staff hiding an
+ * account makes its profile and private page a 404 for everyone, friends too.
+ */
+
 import {
   type LeaderboardEntry,
   type MeBadgesResponse,
@@ -16,9 +22,8 @@ import { RowPreview } from "./board/row-preview";
 import { Card, Notice, Pill, Switch } from "./ui";
 
 /**
- * What others see of you while you code. Each switch saves at once and undoes itself on error.
- * `entry` is your row on this week's board, so the preview shows your real rank and time; null
- * when you're not on it, and then the preview shows neither.
+ * Each switch saves at once and undoes itself on error. `entry` (your row on this week's board)
+ * gives the preview your real rank and time; null when you're not on it, and it shows neither.
  */
 export function PrivacySettings({
   me,
@@ -101,8 +106,7 @@ export function PrivacySettings({
         />
       </div>
 
-      {/* Shows rather than tells: the real board row and "Coding right now" line, changing as the
-          switches do. The board shows your top language either way; the switch is about the
+      {/* The board shows your top language either way; the language switch is only about the
           language next to your name while you code. */}
       <div className="flex flex-col gap-2.5 rounded-2xl bg-bg px-3 py-3.5 sm:px-4">
         <span className="text-xs font-semibold tracking-[0.04em] text-muted uppercase">
@@ -136,12 +140,8 @@ export function PrivacySettings({
         />
         <span className="text-[13px] text-muted">Your profile</span>
         <span className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2 font-mono text-[13px]">
-          {/* A hidden account's profile answers 404 too (ADR 0027). Settings already says it's
-              hidden, so this tells them nothing new. */}
           {me.leaderboardHidden ? (
-            // Staff hiding the account hides its profile, and its private page, from everyone,
-            // friends too (ADR 0027). Settings already says it's hidden, so this tells
-            // them nothing new.
+            // Settings already says the account is hidden, so the 404 tells them nothing new.
             <>
               <span className="flex min-w-0 text-muted line-through">
                 <span className="truncate">{host}</span>
@@ -150,8 +150,6 @@ export function PrivacySettings({
               <Pill className="ml-auto shrink-0">404 not found</Pill>
             </>
           ) : (
-            // On, everyone sees it. Off, friends still do and everyone else sees its private page,
-            // just your name and avatar (ADR 0027), so the address works either way.
             <>
               {/* On a narrow screen the host gives way, never the name. */}
               <Link

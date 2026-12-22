@@ -1,5 +1,7 @@
 "use client";
 
+// A switched-off profile, as everyone but friends sees it (ADR 0027).
+
 import type { FriendStatus, PrivateProfile } from "@forkyou/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,11 +13,8 @@ import { Avatar, Card, Pill } from "../ui";
 type Status = FriendStatus["status"] | "signed-out";
 
 /**
- * The page a switched-off profile shows everyone but friends (ADR 0027): who they are, as the
- * board already shows them, that it's private, and Add friend. Nothing else: no ranks, time,
- * streak, badges or row. Laid out like the card a friend link opens when you can't see the
- * profile, so both look the same. Someone the owner blocked gets this page for any profile, with
- * no pill or button: Ember says they were blocked.
+ * Only what the board already shows, a Private pill and Add friend; laid out like a friend link's
+ * card. Someone the owner blocked gets it for any profile, with no pill or button.
  */
 export function PrivateProfileCard({
   profile,
@@ -32,7 +31,7 @@ export function PrivateProfileCard({
   const router = useRouter();
   function onChange(next: Status) {
     setStatus(next);
-    // Friends see the whole profile (ADR 0027): fetch the page again and the server shows it.
+    // Friends see the whole profile: fetch the page again and the server shows it.
     if (next === "friends") router.refresh();
   }
   return (

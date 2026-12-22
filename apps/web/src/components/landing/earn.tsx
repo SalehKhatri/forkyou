@@ -76,8 +76,8 @@ const lift =
   "transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none";
 
 /**
- * The landing page's section on badges (#39), row styles (#40) and the friends board (#41).
- * ForkYou launches with all three, so it shows them as they'll be.
+ * Badges, row styles and the friends board. ForkYou launches with all three, so it shows them as
+ * they'll be.
  */
 export function Earn() {
   return (

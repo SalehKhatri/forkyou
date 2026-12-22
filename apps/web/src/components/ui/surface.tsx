@@ -20,10 +20,8 @@ export function CardTitle({ children, action }: { children: ReactNode; action?: 
 }
 
 /**
- * The scoreboard: a dark dot-matrix panel in both themes, because a scoreboard is lit, not
- * printed. The pixel font (`font-pixel`) belongs here and nowhere else (docs/brand.md → Type).
- * The hairline border is what separates it from the page in dark mode, where the panel and the
- * page are almost the same black.
+ * Dark in both themes: a scoreboard is lit, not printed. `font-pixel` belongs here and nowhere
+ * else. The border is what sets it apart from the near-black page in dark mode.
  */
 export function LedPanel({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -85,10 +83,7 @@ const tones: Record<NoticeTone, { box: string; icon: ReactNode }> = {
   },
 };
 
-/**
- * Something the account needs to know (info) or something that went wrong (danger). Pass
- * `role="alert"` when it appears in response to an action, so screen readers announce it.
- */
+/** Pass `role="alert"` when it appears in response to an action, so screen readers announce it. */
 export function Notice({
   tone = "info",
   title,

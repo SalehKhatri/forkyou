@@ -8,7 +8,6 @@ const control =
 
 type FieldProps = {
   label: ReactNode;
-  /** Shown under the control in the muted colour. */
   hint?: ReactNode;
   /** Replaces the hint, marks the control invalid and is read out with it. Say what to do. */
   error?: ReactNode;

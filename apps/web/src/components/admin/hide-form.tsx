@@ -11,9 +11,8 @@ type HideFormProps = {
 };
 
 /**
- * Hiding someone from the board (ADR 0024): a reason is required, and showing it to them is a
- * choice (ADR 0024). It's in their data export either way. The API refuses if they outrank you,
- * and that refusal is shown here.
+ * Hiding someone from the board (ADR 0024). The API refuses unless you strictly outrank them, so
+ * peers are refused too; the refusal is shown here.
  */
 export function HideForm({ username, onDone, onCancel }: HideFormProps) {
   const [reason, setReason] = useState("");

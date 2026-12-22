@@ -5,7 +5,6 @@ import { useState } from "react";
 import { api } from "@/lib/api.client";
 import { Button, buttonClass, Card, Notice, TextField } from "./ui";
 
-/** Download everything ForkYou stores about you, or delete your account after typing your name. */
 export function YourData({ username }: { username: string }) {
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);

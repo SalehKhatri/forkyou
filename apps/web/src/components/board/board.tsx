@@ -6,23 +6,21 @@ import { BOARD_COLUMNS, BoardRow } from "./board-row";
 
 type BoardProps = {
   entries: LeaderboardEntry[];
-  /** The signed-in user, whose row is marked as theirs. */
   you?: string;
   /** For screen readers: "Leaderboard, last 24 hours". */
   label: string;
-  /** Above the columns: the time-window dropdown on the leaderboard page. */
+  /** Above the column headers, like the time-window dropdown. */
   controls?: ReactNode;
-  /** The column headers. The landing page's short preview leaves them out. */
   headers?: boolean;
-  /** Ember peeking over your row; the landing hero has its own Ember, so it turns this off. */
+  /** Ember peeking over your row; off where she's already nearby, like the landing hero. */
   peek?: boolean;
   /** Which board this is, so rows show how people moved (ADR 0023). Left out, they show none. */
   range?: LeaderboardRange;
 };
 
 /**
- * The board: all of its rows (up to the top 100) as one ordered list on the LED panel, under
- * column headers that stay in view while you scroll. One list, no podium: every rank is a row.
+ * Up to the top 100 as one ordered list, under headers that stay in view while you scroll. No
+ * podium: every rank is a row.
  */
 export function Board({ controls, ...list }: BoardProps) {
   return (
@@ -46,7 +44,6 @@ export function BoardList({
   range,
   empty = "Nothing on the board yet. Open a file and start working.",
 }: Omit<BoardProps, "controls"> & {
-  /** What to say when nobody has time in the window. */
   empty?: ReactNode;
 }) {
   if (entries.length === 0) {

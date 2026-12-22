@@ -20,10 +20,7 @@ type AccountCardProps = {
 const tile = "flex flex-col gap-1 rounded-[14px] bg-bg px-4 py-3.5";
 const tileValue = "font-display text-[26px] font-bold tracking-[-0.03em] tabular-nums";
 
-/**
- * One account, for review: times on each board window, API keys, the last 14 days, and what you
- * may do about it. Staff never see project names, API keys or tokens; the API leaves them out.
- */
+/** Staff never see project names, API keys or tokens here: the API leaves them out. */
 export function AccountCard({ user, me, now }: AccountCardProps) {
   const router = useRouter();
   const [form, setForm] = useState<"hide" | "revoke" | null>(null);

@@ -11,11 +11,10 @@ function prefersReducedMotion(): boolean {
 }
 
 type EmberProps = {
-  /** What she says, in order. Build them from the user's real numbers, never invented ones. */
+  /** Built from the user's real numbers, never invented ones. */
   lines: EmberLine[];
   /** What clicking her does, for screen readers: "Ask Ember about your rank". */
   label: string;
-  /** Her size in pixels. */
   size?: number;
   /**
    * "light" for a dark background she sits on in both themes, like an LED panel. The default
@@ -28,9 +27,8 @@ type EmberProps = {
 };
 
 /**
- * The mascot with a speech bubble. Click her for her next line: she thinks ("…") for a moment,
- * hops and says it. Under reduced motion she stays still and the line simply changes. With one
- * line she's not a button, because there's nothing more to say.
+ * Click her for her next line: she thinks ("…"), hops and says it. Under reduced motion she stays
+ * still and the line simply changes. With one line she's not a button: there's nothing more to say.
  */
 export function Ember({
   lines,
