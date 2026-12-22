@@ -195,7 +195,7 @@ describe("PrivacySettings", () => {
       body: JSON.stringify({ profilePublic: false }),
     });
     expect(profile.getAttribute("aria-checked")).toBe("false");
-    // Off, friends still see it and everyone else its private page (ADR 0019): the address works.
+    // Off, friends still see it and everyone else its private page (ADR 0027): the address works.
     expect(screen.getByRole("link", { name: "localhost:3000/u/ada" }).getAttribute("href")).toBe(
       "/u/ada",
     );

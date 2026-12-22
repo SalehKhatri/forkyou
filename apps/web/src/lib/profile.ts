@@ -52,7 +52,7 @@ export type Rank = {
   rank: number;
   /** The person one place up, and how far behind them you are; null at #1. */
   ahead: { username: string; gapSeconds: number } | null;
-  /** How you moved since yesterday (ADR 0016), or null if you didn't or it's unknown. */
+  /** How you moved since yesterday (ADR 0023), or null if you didn't or it's unknown. */
   movement: Movement | null;
 };
 

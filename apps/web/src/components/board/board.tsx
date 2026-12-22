@@ -16,7 +16,7 @@ type BoardProps = {
   headers?: boolean;
   /** Ember peeking over your row; the landing hero has its own Ember, so it turns this off. */
   peek?: boolean;
-  /** Which board this is, so rows show how people moved (ADR 0016). Left out, they show none. */
+  /** Which board this is, so rows show how people moved (ADR 0023). Left out, they show none. */
   range?: LeaderboardRange;
 };
 

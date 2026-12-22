@@ -22,7 +22,7 @@ export type FriendEventHandlers = {
 const EVENT_TYPES: FriendEventType[] = ["friend_request", "friend_accepted"];
 
 /**
- * Keeps one live friend-event stream (ADR 0017, `GET /v1/me/events`) open while the page is
+ * Keeps one live friend-event stream (ADR 0027, `GET /v1/me/events`) open while the page is
  * visible, and closed while it's hidden, so a background tab costs the server nothing. Events sent
  * while it's closed aren't kept, so every `ready` (the first open, the browser reconnecting by
  * itself, the tab coming back) asks the caller to catch up.

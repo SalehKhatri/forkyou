@@ -160,7 +160,7 @@ describe("rankMovement", () => {
   it("is new for someone with no time back then, and nothing when unchanged or unknown", () => {
     expect(rankMovement({ rank: 5, previousRank: null })).toEqual({ kind: "new" });
     expect(rankMovement({ rank: 5, previousRank: 5 })).toBeNull();
-    // An API that predates previousRank: unknown, never "new" (ADR 0016).
+    // An API that predates previousRank: unknown, never "new" (ADR 0023).
     expect(rankMovement({ rank: 5 })).toBeNull();
   });
 });

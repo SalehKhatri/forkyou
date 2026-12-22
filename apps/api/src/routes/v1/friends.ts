@@ -25,7 +25,7 @@ import {
 } from "../../services/friends.js";
 
 /**
- * Friends (ADR 0017): your list, requests, your friend link, blocks and missed notifications.
+ * Friends (ADR 0027): your list, requests, your friend link, blocks and missed notifications.
  * Web only: editors have no business with friends, so API keys can't read or change them.
  */
 export const friendRoutes = new Hono<AppEnv>()
@@ -35,7 +35,7 @@ export const friendRoutes = new Hono<AppEnv>()
   .get("/friends/status/:username", requireAuth("session"), async (c) =>
     c.json(await friendStatus(c.var.deps.db, c.var.user, c.req.param("username"))),
   )
-  // What a returning tab missed while its event stream was closed (ADR 0017).
+  // What a returning tab missed while its event stream was closed (ADR 0027).
   .get("/friends/notifications", requireAuth("session"), async (c) =>
     c.json(await friendNotifications(c.var.deps.db, c.var.user)),
   )

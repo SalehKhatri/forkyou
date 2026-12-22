@@ -11,7 +11,7 @@ const NONE: StaffUserListItem[] = [];
 export const SEARCH_DELAY_MS = 250;
 
 /**
- * Staff account search as you type (ADR 0009: looking isn't acting). Waits for a pause, ignores
+ * Staff account search as you type (ADR 0024: looking isn't acting). Waits for a pause, ignores
  * case, and drops answers to searches that have since changed. An empty query gives `fallback`.
  */
 export function useAccountSearch(query: string, fallback: StaffUserListItem[] = NONE) {

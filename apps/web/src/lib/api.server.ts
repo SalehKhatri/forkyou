@@ -68,9 +68,9 @@ export async function getLeaderboard(range: LeaderboardRange): Promise<Leaderboa
 }
 
 /**
- * Someone's public profile (ADR 0012), or null when there's none to show: no such account, the
+ * Someone's public profile (ADR 0027), or null when there's none to show: no such account, the
  * profile is switched off, staff hid them (all one 404), or a name too long to be a username (400).
- * Sends the visitor's cookies, because a friend sees a switched-off profile (ADR 0017); the API
+ * Sends the visitor's cookies, because a friend sees a switched-off profile (ADR 0027); the API
  * answers that view `private, no-store`, and everyone else the public one. Never kept in Next's
  * cache: when a revalidation answers 404 it goes on serving its last good copy, and a profile
  * switched off would stay up. The API caches the public one for 30 s already.
@@ -95,14 +95,14 @@ export async function getPrivateProfile(username: string): Promise<PrivateProfil
   return (await res.json()) as PrivateProfile;
 }
 
-/** Your friends, requests, blocks and link (ADR 0017), or null if they didn't load. */
+/** Your friends, requests, blocks and link (ADR 0027), or null if they didn't load. */
 export async function getFriends(): Promise<FriendsResponse | null> {
   const res = await apiFetch("/v1/friends");
   return res.ok ? ((await res.json()) as FriendsResponse) : null;
 }
 
 /**
- * You and your friends ranked by the public board's rules (ADR 0017), or null signed out or on
+ * You and your friends ranked by the public board's rules (ADR 0027), or null signed out or on
  * error. Per user, so never cached here; the API answers it `private, no-store`.
  */
 export async function getFriendsBoard(
@@ -168,7 +168,7 @@ export async function getMyStats(
   return res.ok ? ((await res.json()) as StatsResponse | StatsWithoutStreak) : null;
 }
 
-/** Your badges (ADR 0014), or null if they didn't load: pages that show them work without. */
+/** Your badges (ADR 0026), or null if they didn't load: pages that show them work without. */
 export async function getMyBadges(): Promise<MeBadgesResponse | null> {
   const res = await apiFetch("/v1/me/badges");
   return res.ok ? ((await res.json()) as MeBadgesResponse) : null;
@@ -179,7 +179,7 @@ export async function getApiKeys(): Promise<ApiKey[]> {
   return res.ok ? ((await res.json()) as ApiKey[]) : [];
 }
 
-/** The staff overview (ADR 0009). The page checks the role first, so a failure here is a bug. */
+/** The staff overview (ADR 0024). The page checks the role first, so a failure here is a bug. */
 export async function getStaffOverview(): Promise<StaffOverview> {
   const res = await apiFetch("/v1/staff/overview");
   if (!res.ok) throw new Error(`staff overview: ${res.status}`);
@@ -222,7 +222,7 @@ export async function getAuditPage(): Promise<AuditPage> {
   return (await res.json()) as AuditPage;
 }
 
-/** The staff ranked at or below you, most trusted first (ADR 0013). */
+/** The staff ranked at or below you, most trusted first (ADR 0024). */
 export async function getStaffMembers(): Promise<StaffMember[]> {
   const res = await apiFetch("/v1/staff/members");
   if (!res.ok) throw new Error(`staff members: ${res.status}`);

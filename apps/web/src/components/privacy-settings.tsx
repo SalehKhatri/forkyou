@@ -136,11 +136,11 @@ export function PrivacySettings({
         />
         <span className="text-[13px] text-muted">Your profile</span>
         <span className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2 font-mono text-[13px]">
-          {/* A hidden account's profile answers 404 too (ADR 0012). Settings already says it's
+          {/* A hidden account's profile answers 404 too (ADR 0027). Settings already says it's
               hidden, so this tells them nothing new. */}
           {me.leaderboardHidden ? (
             // Staff hiding the account hides its profile, and its private page, from everyone,
-            // friends too (ADR 0017, ADR 0019). Settings already says it's hidden, so this tells
+            // friends too (ADR 0027). Settings already says it's hidden, so this tells
             // them nothing new.
             <>
               <span className="flex min-w-0 text-muted line-through">
@@ -151,7 +151,7 @@ export function PrivacySettings({
             </>
           ) : (
             // On, everyone sees it. Off, friends still do and everyone else sees its private page,
-            // just your name and avatar (ADR 0019), so the address works either way.
+            // just your name and avatar (ADR 0027), so the address works either way.
             <>
               {/* On a narrow screen the host gives way, never the name. */}
               <Link

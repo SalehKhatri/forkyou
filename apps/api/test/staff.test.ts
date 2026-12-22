@@ -298,7 +298,7 @@ describe("GET /v1/staff/members", () => {
   });
 });
 
-describe("GET /v1/staff/members for admins and moderators (ADR 0013)", () => {
+describe("GET /v1/staff/members for admins and moderators (ADR 0024)", () => {
   async function team() {
     const { user: boss } = await createUserWithSession(db, "boss");
     const admin = await createUserWithSession(db, "grace");

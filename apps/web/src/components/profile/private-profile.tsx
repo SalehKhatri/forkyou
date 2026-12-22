@@ -32,7 +32,7 @@ export function PrivateProfileCard({
   const router = useRouter();
   function onChange(next: Status) {
     setStatus(next);
-    // Friends see the whole profile (ADR 0017): fetch the page again and the server shows it.
+    // Friends see the whole profile (ADR 0027): fetch the page again and the server shows it.
     if (next === "friends") router.refresh();
   }
   return (

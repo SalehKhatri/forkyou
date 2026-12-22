@@ -19,7 +19,7 @@ export const SPOT_HEADING: Record<LeaderboardRange, string> = {
   month: "Your spot this month",
 };
 
-/** Whose board: the public top 100, or you and your friends (ADR 0017). */
+/** Whose board: the public top 100, or you and your friends (ADR 0027). */
 export type WhoseBoard = "everyone" | "friends";
 
 /** The same heading on the friends board. */
@@ -36,7 +36,7 @@ export function ordinal(n: number): string {
   return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 }
 
-/** Each board's comparison point in words (ADR 0016, `RANK_CHANGE_HOURS`). */
+/** Each board's comparison point in words (ADR 0023, `RANK_CHANGE_HOURS`). */
 export const CHANGE_SINCE: Record<LeaderboardRange, string> = {
   day: "in the last hour",
   week: "since yesterday",
@@ -56,7 +56,7 @@ export type Movement = { kind: "up" | "down"; places: number } | { kind: "new" }
 /**
  * How someone moved, from their earlier rank: up or down some places, new (no time back then), or
  * null when they're where they were. A missing `previousRank` (an API that predates it) is
- * unknown, which also shows nothing, never "new" (ADR 0016).
+ * unknown, which also shows nothing, never "new" (ADR 0023).
  */
 export function rankMovement(
   entry: Pick<LeaderboardEntry, "rank" | "previousRank">,
@@ -78,7 +78,7 @@ export function movementText(movement: Movement, range: LeaderboardRange): strin
 }
 
 /**
- * Who you passed since the comparison point (ADR 0016): someone now below you who was above you
+ * Who you passed since the comparison point (ADR 0023): someone now below you who was above you
  * then, the one now closest below if there are several. Only if you moved up yourself, so a
  * person falling past you while you also dropped isn't a pass, and someone new hasn't passed
  * anyone yet. Only people on the board have earlier ranks, so only they can be named.
@@ -116,7 +116,7 @@ export type Spot = {
   goals: Goal[];
   /** The person right behind you, and by how much; null at the bottom of the board. */
   behind: { username: string; rank: number; gapSeconds: number } | null;
-  /** How you moved since the comparison point, and who you passed (ADR 0016). */
+  /** How you moved since the comparison point, and who you passed (ADR 0023). */
   movement: Movement | null;
   passed: string | null;
 };

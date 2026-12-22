@@ -73,7 +73,7 @@ export const requireAuth = (...methods: Method[]) =>
 /**
  * The signed-in user on a public route, from the login cookie, or null. Never refuses and never
  * renews the cookie: public routes answer without it, and use it only to show a friend more
- * (ADR 0017). API keys don't count here.
+ * (ADR 0027). API keys don't count here.
  */
 export async function sessionUser(c: Context<AppEnv>): Promise<User | null> {
   const { db, env, now } = c.var.deps;

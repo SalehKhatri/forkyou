@@ -11,7 +11,7 @@ import { Button, buttonClass, Pill } from "../ui";
 type Status = FriendStatus["status"];
 
 /**
- * "Add friend" and what comes after it (ADR 0017), on someone's profile and on the page a friend
+ * "Add friend" and what comes after it (ADR 0027), on someone's profile and on the page a friend
  * link opens. Shows where you stand and the next step: ask, cancel your request, accept theirs,
  * or nothing more to do. Signed out, it signs you in and brings you back. With `token`, asking
  * goes through their friend link, which reaches them even when their profile is switched off.

@@ -144,7 +144,7 @@ export const leaderboardEntrySchema = z.object({
   totalSeconds: z.number().int(),
   topLanguage: z.string().nullable(),
   online: z.boolean(),
-  // Added with ADR 0015. Defaults let clients read responses from servers that predate them.
+  // Added later (now ADR 0026). Defaults let clients read responses from servers that predate them.
   /** The row's look; `plain` unless the user picked one their badges unlocked. */
   style: rowStyle.default("plain"),
   /** A title under the name, or null. */
@@ -155,14 +155,15 @@ export const leaderboardEntrySchema = z.object({
     .max(MAX_PINNED_BADGES)
     .default([]),
   /**
-   * Added with ADR 0016, with three meanings a client must keep apart: the person's place at the
-   * board's comparison point (`RANK_CHANGE_HOURS` ago), which can be beyond the board's size; null
-   * if they had no time then (new); missing if the server predates it (unknown: show no movement).
+   * Added later (now ADR 0023), with three meanings a client must keep apart: the person's place
+   * at the board's comparison point (`RANK_CHANGE_HOURS` ago), which can be beyond the board's
+   * size; null if they had no time then (new); missing if the server predates it (unknown: show no
+   * movement).
    */
   previousRank: z.number().int().min(1).nullable().optional(),
   /**
-   * Added with ADR 0012: they have a public profile at `/u/<username>`, so the row can link to it.
-   * Missing (a server that predates it) means no link, the same as false.
+   * Added later (now ADR 0027): they have a public profile at `/u/<username>`, so the row can
+   * link to it. Missing (a server that predates it) means no link, the same as false.
    */
   hasProfile: z.boolean().optional(),
 });
@@ -176,7 +177,7 @@ export type LeaderboardResponse = z.infer<typeof leaderboardResponseSchema>;
 
 /**
  * `GET /v1/leaderboard/friends?range=`: you and your friends, ranked by the public board's rules
- * (ADR 0017). Not capped at the board's 100: there's no cap on friends. No `previousRank` yet.
+ * (ADR 0027). Not capped at the board's 100: there's no cap on friends. No `previousRank` yet.
  */
 export const friendsBoardResponseSchema = z.object({
   range: z.enum(LEADERBOARD_RANGES),
@@ -197,7 +198,7 @@ export const privateProfileSchema = z.object({
 export type PrivateProfile = z.infer<typeof privateProfileSchema>;
 
 /**
- * `GET /v1/users/:username`, someone's public profile (ADR 0012): only what's already public, plus
+ * `GET /v1/users/:username`, someone's public profile (ADR 0027): only what's already public, plus
  * their current streak. Never projects, days, hours, lines, editors, or their name or email.
  */
 export const publicProfileSchema = z.object({
@@ -209,7 +210,7 @@ export const publicProfileSchema = z.object({
       range: z.enum(LEADERBOARD_RANGES),
       rank: z.number().int(),
       totalSeconds: z.number().int(),
-      /** As on the board's entry (ADR 0016): null if new, missing if unknown. */
+      /** As on the board's entry (ADR 0023): null if new, missing if unknown. */
       previousRank: z.number().int().min(1).nullable().optional(),
     }),
   ),
@@ -221,7 +222,7 @@ export const publicProfileSchema = z.object({
   streak: z.number().int(),
   /** Every badge they've earned, at its highest tier; moment badges only while they show them. */
   badges: z.array(z.object({ badge: badgeId, tier: z.number().int() })),
-  /** Their row as the board draws it (ADR 0015). */
+  /** Their row as the board draws it (ADR 0026). */
   row: z.object({
     style: rowStyle,
     title: titleId.nullable(),
@@ -230,7 +231,7 @@ export const publicProfileSchema = z.object({
 });
 export type PublicProfile = z.infer<typeof publicProfileSchema>;
 
-// ---------------------------------------------------------------- friends (ADR 0017)
+// ---------------------------------------------------------------- friends (ADR 0027)
 
 /**
  * Where sign-in may send you back to (`/api/auth/github?next=…`): a friend link's page
@@ -249,7 +250,7 @@ const friendLinkToken = z.string().min(20).max(100);
 
 /**
  * `POST /v1/friends/requests`: ask someone to be your friend, by their username or with the token
- * from their friend link (ADR 0017). A link reaches its owner even when their profile is off.
+ * from their friend link (ADR 0027). A link reaches its owner even when their profile is off.
  */
 export const friendRequestSchema = z.union([
   z.object({ username: z.string().trim().min(1).max(39) }),
@@ -329,7 +330,7 @@ export const friendStatusSchema = z.object({
 export type FriendStatus = z.infer<typeof friendStatusSchema>;
 
 /**
- * The data of each event on `GET /v1/me/events` (Server-Sent Events, ADR 0017). The event's name
+ * The data of each event on `GET /v1/me/events` (Server-Sent Events, ADR 0027). The event's name
  * is what happened (`friend_request`, `friend_accepted`); this says who, with their avatar (added
  * later, so an older server's event reads as `null`).
  */
@@ -369,27 +370,27 @@ export const meResponseSchema = z.object({
   showPresence: z.boolean(),
   showLanguage: z.boolean(),
   /**
-   * The maintainer has hidden this account from the leaderboard (ADR 0007). Stats are unaffected.
+   * The maintainer has hidden this account from the leaderboard (ADR 0024). Stats are unaffected.
    * Defaults to false so clients still accept responses from servers that predate it.
    */
   leaderboardHidden: z.boolean().default(false),
   /**
-   * Why, if the maintainer chose to show it (ADR 0008); otherwise null. The data export always
+   * Why, if the maintainer chose to show it (ADR 0024); otherwise null. The data export always
    * includes the reason. Defaults to null so clients accept servers that predate it.
    */
   leaderboardHiddenReason: z.string().nullable().default(null),
   /**
-   * The signed-in user's own staff role (ADR 0009), or null. Never returned for anyone else.
+   * The signed-in user's own staff role (ADR 0024), or null. Never returned for anyone else.
    * Defaults to null so clients accept servers that predate it.
    */
   staffRole: z.enum(STAFF_ROLES).nullable().default(null),
   /**
    * Show your moment badges (Night owl, Early bird, Weekend warrior, Marathon) to others; off by
-   * default (ADR 0014). Defaults to false so clients accept servers that predate it.
+   * default (ADR 0026). Defaults to false so clients accept servers that predate it.
    */
   showMomentBadges: z.boolean().default(false),
   /**
-   * Your public profile at `/u/<username>` is on (ADR 0012); on by default. Defaults to true so
+   * Your public profile at `/u/<username>` is on (ADR 0027); on by default. Defaults to true so
    * clients accept servers that predate it.
    */
   profilePublic: z.boolean().default(true),
@@ -399,7 +400,7 @@ export const meResponseSchema = z.object({
    */
   presenceLanguage: z.string().nullable().default(null),
   /**
-   * Your row on the board as you chose it (ADR 0015). Others may see less: anything from a moment
+   * Your row on the board as you chose it (ADR 0026). Others may see less: anything from a moment
    * badge is left out while `showMomentBadges` is off. Defaults for servers that predate it.
    */
   row: z
@@ -410,7 +411,7 @@ export const meResponseSchema = z.object({
     })
     .default({ style: "plain", title: null, pinnedBadges: [] }),
   /**
-   * The time zone saved for your badges (ADR 0014), from the last stats request that sent one, or
+   * The time zone saved for your badges (ADR 0026), from the last stats request that sent one, or
    * null until then. Only ever your own: the profile draws your first week in it on the server.
    * Defaults to null so clients accept servers that predate it.
    */
@@ -428,7 +429,7 @@ export const settingsUpdateSchema = z.object({
 export type SettingsUpdate = z.input<typeof settingsUpdateSchema>;
 
 /**
- * Body of `PATCH /v1/me/row`: any of the three, each one you've unlocked (ADR 0015). `title: null`
+ * Body of `PATCH /v1/me/row`: any of the three, each one you've unlocked (ADR 0026). `title: null`
  * removes the title; `pinnedBadges: []` unpins everything.
  */
 export const rowUpdateSchema = z.object({
@@ -459,7 +460,7 @@ export type ApiKey = z.infer<typeof apiKeySchema>;
 export const apiKeyCreatedSchema = apiKeySchema.extend({ key: z.string() });
 export type ApiKeyCreated = z.infer<typeof apiKeyCreatedSchema>;
 
-// ---------------------------------------------------------------- badges (ADR 0014)
+// ---------------------------------------------------------------- badges (ADR 0026)
 
 /** `GET /v1/me/badges`: what you've earned, and how far you are with every badge. */
 export const meBadgesResponseSchema = z.object({
@@ -519,15 +520,15 @@ export const accountExportSchema = z.object({
     githubId: z.number().int(),
     lastSeenAt: z.iso.datetime().nullable(),
     presenceEditor: z.string().nullable(),
-    /** The time zone saved from your latest stats request (ADR 0014), or null until then. */
+    /** The time zone saved from your latest stats request (ADR 0026), or null until then. */
     timeZone: z.string().nullable(),
     /**
-     * When you made your friend link (ADR 0017), or null; never the link, of which only a hash is
+     * When you made your friend link (ADR 0027), or null; never the link, of which only a hash is
      * kept. Defaults so exports from servers that predate it still parse.
      */
     friendLinkCreatedAt: z.iso.datetime().nullable().default(null),
   }),
-  /** Every badge tier you've earned, oldest first (ADR 0014). */
+  /** Every badge tier you've earned, oldest first (ADR 0026). */
   badges: z.array(
     z.object({
       badge: z.string(),
@@ -539,7 +540,7 @@ export const accountExportSchema = z.object({
   apiKeys: z.array(apiKeySchema.extend({ revokedAt: z.iso.datetime().nullable() })),
   sessions: z.array(exportedSessionSchema),
   /**
-   * Your friends and the requests on either side (ADR 0017). Defaults to empty so exports from
+   * Your friends and the requests on either side (ADR 0027). Defaults to empty so exports from
    * servers that predate it still parse.
    */
   friends: z
@@ -551,7 +552,7 @@ export const accountExportSchema = z.object({
       }),
     )
     .default([]),
-  /** The people you've blocked, and when (ADR 0017). Defaults to empty, like `friends`. */
+  /** The people you've blocked, and when (ADR 0027). Defaults to empty, like `friends`. */
   blocked: z.array(z.object({ username: z.string(), since: z.iso.datetime() })).default([]),
 });
 export type AccountExport = z.infer<typeof accountExportSchema>;
@@ -562,7 +563,7 @@ export const apiErrorSchema = z.object({
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
-// ---------------------------------------------------------------- staff (ADR 0009)
+// ---------------------------------------------------------------- staff (ADR 0024)
 
 /** PUT /v1/staff/members/:username: appoint someone, or change their role. */
 export const staffAppointSchema = z.object({ role: z.enum(APPOINTABLE_STAFF_ROLES) });
@@ -578,7 +579,7 @@ export type StaffMember = z.infer<typeof staffMemberSchema>;
 /** PUT /v1/staff/users/:username/leaderboard-hidden. */
 export const leaderboardHideSchema = z.object({
   reason: z.string().trim().min(1).max(500),
-  /** Also show the reason on the user's dashboard (ADR 0008). It's in their export either way. */
+  /** Also show the reason on the user's dashboard (ADR 0024). It's in their export either way. */
   showReason: z.boolean().default(false),
 });
 export type LeaderboardHide = z.infer<typeof leaderboardHideSchema>;
@@ -640,7 +641,7 @@ export type StaffUserListItem = z.infer<typeof staffUserListItemSchema>;
 export const staffUserQuerySchema = statsQuerySchema.pick({ range: true, tz: true });
 
 /**
- * What staff see when reviewing an account (ADR 0009). Never project names, API keys or tokens:
+ * What staff see when reviewing an account (ADR 0024). Never project names, API keys or tokens:
  * `stats.projects` is always empty.
  */
 export const staffUserSchema = z.object({
@@ -699,7 +700,7 @@ export const staffOverviewSchema = z.object({
 });
 export type StaffOverview = z.infer<typeof staffOverviewSchema>;
 
-/** Why an account is in the review queue (ADR 0009). A flag only asks for a human to look. */
+/** Why an account is in the review queue (ADR 0024). A flag only asks for a human to look. */
 export const reviewFlagSchema = z.discriminatedUnion("kind", [
   /** An unbroken stretch: no gap between sessions longer than the allowed break. */
   z.object({

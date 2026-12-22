@@ -40,7 +40,7 @@ describe("getLeaderboard", () => {
 
 describe("getPublicProfile", () => {
   // Next's data cache keeps serving its last good copy when a revalidation answers 404, so a
-  // profile switched off would stay up. The API caches it for 30 s already (ADR 0012).
+  // profile switched off would stay up. The API caches it for 30 s already (ADR 0027).
   it("never keeps a copy in Next's cache, so switching a profile off takes it down", async () => {
     const fetch = stubFetch(200, { username: "ada" });
 
@@ -52,7 +52,7 @@ describe("getPublicProfile", () => {
     });
   });
 
-  it("sends the visitor's cookie, so a friend sees a switched-off profile (ADR 0017)", async () => {
+  it("sends the visitor's cookie, so a friend sees a switched-off profile (ADR 0027)", async () => {
     jar.cookie = "fy_session=abc";
     const fetch = stubFetch(200, { username: "ada" });
 

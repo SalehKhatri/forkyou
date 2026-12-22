@@ -17,7 +17,7 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
 }
 
 /**
- * Keeps the time zone the user's browser last reported, for the badges' local days (ADR 0014).
+ * Keeps the time zone the user's browser last reported, for the badges' local days (ADR 0026).
  * Writes only when it changed, so the stats page doesn't write on every visit.
  */
 export async function saveTimeZone(db: Db, user: User, timeZone: string): Promise<void> {
@@ -27,8 +27,8 @@ export async function saveTimeZone(db: Db, user: User, timeZone: string): Promis
 
 /**
  * Everything ForkYou stores about a user, for them to download, including the moderation reason
- * even if it isn't shown on their dashboard (ADR 0008), and their friends, friend requests and
- * blocks (ADR 0017). Leaves out secrets: API key and session token hashes.
+ * even if it isn't shown on their dashboard (ADR 0024), and their friends, friend requests and
+ * blocks (ADR 0027). Leaves out secrets: API key and session token hashes.
  */
 export async function exportAccount(
   db: Db,

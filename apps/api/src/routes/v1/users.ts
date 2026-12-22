@@ -21,7 +21,7 @@ export const userRoutes = new Hono<AppEnv>()
     async (c) => {
       const { username } = c.req.valid("param");
       const { db, profileCache, now } = c.var.deps;
-      // The page carries noindex (ADR 0012); so does the data behind it, reachable via /api.
+      // The page carries noindex (ADR 0027); so does the data behind it, reachable via /api.
       c.header("X-Robots-Tag", "noindex");
       // Someone the owner blocked sees only the private page, saying so (ADR 0027): the profile
       // answers them like an unknown name, so the web asks for that page next.
@@ -31,12 +31,12 @@ export const userRoutes = new Hono<AppEnv>()
         getPublicProfile(db, username, await allBoards(c), now()),
       );
       if (!profile) {
-        // A friend sees a switched-off profile anyway (ADR 0017). It's their view alone, so it's
+        // A friend sees a switched-off profile anyway (ADR 0027). It's their view alone, so it's
         // built outside the shared cache and never cached anywhere.
         const forFriend = viewer
           ? await getProfileForFriend(db, viewer, username, () => allBoards(c), now())
           : null;
-        // Unknown, switched off and hidden by staff all answer alike (ADR 0012).
+        // Unknown, switched off and hidden by staff all answer alike (ADR 0027).
         if (!forFriend) throw notFound("User");
         c.header("Cache-Control", "private, no-store");
         return c.json(forFriend);

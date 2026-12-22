@@ -8,7 +8,7 @@
  * Each client follows the VS Code extension's schedule: presence every 60 s, an upload of 1-2
  * sessions every 3-5 minutes, and a /v1/me/today request after each upload (the status bar).
  * The web side requests the leaderboard and the online list at fixed rates, and, signed in as a
- * random user, friends boards and profiles (ADR 0017): half of the profiles are a friend's, which
+ * random user, friends boards and profiles (ADR 0027): half of the profiles are a friend's, which
  * for a switched-off profile is the uncached friend's view. Prints latency per endpoint every 30 s
  * and a summary at the end.
  */
@@ -23,7 +23,7 @@ const LEADERBOARD_RPS = Number(process.env.LEADERBOARD_RPS ?? 2);
 const ONLINE_RPS = Number(process.env.ONLINE_RPS ?? 1);
 const FRIENDS_RPS = Number(process.env.FRIENDS_RPS ?? 2);
 const PROFILE_RPS = Number(process.env.PROFILE_RPS ?? 2);
-/** Live-event streams held open all run, like visible tabs (ADR 0017), one user each. */
+/** Live-event streams held open all run, like visible tabs (ADR 0027), one user each. */
 const EVENT_STREAMS = Number(process.env.EVENT_STREAMS ?? 500);
 /** Friend requests sent per second between random users, so the streams get real events. */
 const REQUEST_RPS = Number(process.env.REQUEST_RPS ?? 0.5);

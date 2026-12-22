@@ -3,7 +3,7 @@ import { type Capability, can, type StaffRole } from "@forkyou/shared";
 export type StaffTab = { id: string; label: string; capability: Capability };
 
 /**
- * The staff page's tabs, in order, each with the capability it needs (ADR 0009). Only tabs that
+ * The staff page's tabs, in order, each with the capability it needs (ADR 0024). Only tabs that
  * are built are listed, so no tab ever opens onto nothing.
  */
 export const STAFF_TABS: StaffTab[] = [

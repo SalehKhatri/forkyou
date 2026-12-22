@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { agentsNeeded, reviewProblems } from "./reviews-needed.mjs";
+import { agentsNeeded, commentOnly, reviewProblems } from "./reviews-needed.mjs";
 
 describe("agentsNeeded", () => {
   it("needs only ship-check for docs and the README", () => {
@@ -83,5 +83,60 @@ describe("reviewProblems", () => {
     assert.deepEqual(reviewProblems("## What & why\n", ["ship-check"]), [
       "The PR description has no ## Review section.",
     ]);
+  });
+});
+
+describe("commentOnly", () => {
+  const same = (path, before, after) => commentOnly(path, before, after);
+
+  it("is true when only comments change: line, block, JSX and a trailing comment", () => {
+    assert.equal(same("a.ts", "// old note\nconst x = 1;\n", "// new note\nconst x = 1;\n"), true);
+    assert.equal(
+      same("a.ts", "/** old */\nexport const x = 1;", "/**\n * new\n */\nexport const x = 1;"),
+      true,
+    );
+    assert.equal(
+      same(
+        "a.tsx",
+        "const A = () => <p>{/* old */}hi</p>;",
+        "const A = () => <p>{/* new */}hi</p>;",
+      ),
+      true,
+    );
+    assert.equal(same("a.ts", "f(a ? // old\n  b : c);", "f(a ? // new\n  b : c);"), true);
+    const query = (note) => `const q = sql\`select 1\n  -- ${note}\n  from t\`;`;
+    assert.equal(same("a.ts", query("old"), query("new")), true);
+  });
+  it("is false when code changes, however it looks", () => {
+    // A private field, a string holding //, JSX text, reordered lines, a comment that swallows code.
+    assert.equal(same("a.ts", "class A { #limit = 10; }", "class A { #limit = 1000; }"), false);
+    assert.equal(same("a.ts", 'const u = "a // b";', 'const u = "a // c";'), false);
+    assert.equal(
+      same("a.tsx", "const A = () => <p>see a // b</p>;", "const A = () => <p>see a // c</p>;"),
+      false,
+    );
+    assert.equal(
+      same(
+        "a.tsx",
+        "const A = () => <>\n<B />\n<C />\n</>;",
+        "const A = () => <>\n<C />\n<B />\n</>;",
+      ),
+      false,
+    );
+    assert.equal(same("a.ts", "/* note */ run();", "/* note run(); */"), false);
+    // SQL itself, and a "--" in a template that isn't sql, are still code.
+    assert.equal(same("a.ts", "const q = sql`select 1`;", "const q = sql`select 2`;"), false);
+    assert.equal(same("a.ts", "const t = `a -- b`;", "const t = `a -- c`;"), false);
+    // "--" inside a SQL string, or in a ${…} expression, isn't a comment.
+    assert.equal(same("a.ts", "sql`select '-- a'`;", "sql`select '-- b'`;"), false);
+    const where = (x) => ["sql`where $", "{i--} and x = ", x, "`;"].join("");
+    assert.equal(same("a.ts", where("1"), where("2")), false);
+  });
+  it("is false for files it can't compare: CSS, SQL, Markdown, added or deleted ones", () => {
+    assert.equal(same("globals.css", ":root { --x: 1; }", ":root { --x: 2; }"), false);
+    assert.equal(same("a.sql", "-- old\nselect 1;", "-- new\nselect 1;"), false);
+    assert.equal(same("a.md", "# old", "# new"), false);
+    assert.equal(same("a.ts", null, "// new"), false);
+    assert.equal(same("a.ts", "// old", null), false);
   });
 });

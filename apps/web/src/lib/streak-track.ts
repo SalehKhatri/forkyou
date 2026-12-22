@@ -72,7 +72,7 @@ function trackSlots(
 }
 
 /**
- * Someone's streak on their public profile (ADR 0012), where only the number is public: lit
+ * Someone's streak on their public profile (ADR 0027), where only the number is public: lit
  * flames for the days in a row, on a track to the next ten, and nothing more. No record to race,
  * no start date, no "today", since which days they coded, and their longest run, stay theirs.
  */

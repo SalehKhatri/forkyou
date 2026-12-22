@@ -9,7 +9,7 @@ import { awardBadgesForUpload } from "../../services/badges.js";
 import { ingestSessions } from "../../services/ingest.js";
 
 /**
- * Awards the badges an upload earned, once its sessions are stored (ADR 0014). Never fails the
+ * Awards the badges an upload earned, once its sessions are stored (ADR 0026). Never fails the
  * upload: a missed check is caught by the next upload or by `db:award-badges`. Returns how many
  * tiers were earned, for the log.
  */

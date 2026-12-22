@@ -23,7 +23,7 @@ const href = (username: string) => `/admin?tab=accounts&user=${encodeURIComponen
 
 /**
  * Finding an account: recently seen accounts to start with, filtered as you type, ignoring case.
- * Any staff member may look anyone up, since looking isn't acting (ADR 0009).
+ * Any staff member may look anyone up, since looking isn't acting (ADR 0024).
  */
 export function AccountSearch({ recent, selected, now }: AccountSearchProps) {
   const router = useRouter();

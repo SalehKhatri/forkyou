@@ -9,7 +9,7 @@ const envSchema = z.object({
   GITHUB_CLIENT_SECRET: z.string().default(""),
   GITHUB_REDIRECT_URI: z.url().default("http://localhost:3000/api/auth/github/callback"),
   /**
-   * GitHub ids (numbers, not usernames) of the super admins, comma-separated (ADR 0009). Empty
+   * GitHub ids (numbers, not usernames) of the super admins, comma-separated (ADR 0024). Empty
    * means nobody is a super admin, so no staff can be appointed.
    */
   SUPER_ADMIN_GITHUB_IDS: z

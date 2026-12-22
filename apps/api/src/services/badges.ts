@@ -40,7 +40,7 @@ export const dayIn = (date: Date, tz: string) =>
 
 /**
  * Seconds coded per local day, oldest first; only days that start in [from, to) if given. The
- * public profile's streak counts these same days (ADR 0012).
+ * public profile's streak counts these same days (ADR 0027).
  */
 export async function dayTotals(
   db: Db,
@@ -271,7 +271,7 @@ export async function loadUser(db: Db, userId: string) {
     .from(users)
     .where(eq(users.id, userId));
   if (!row) return null;
-  // Until the web has told us the user's zone, local rules use UTC (ADR 0014).
+  // Until the web has told us the user's zone, local rules use UTC (ADR 0026).
   return { id: row.id, tz: row.timeZone ?? "UTC", joined: row.createdAt };
 }
 
@@ -286,7 +286,7 @@ export async function earnedSoFar(db: Db, userId: string): Promise<Map<BadgeId, 
 }
 
 /**
- * Awards the badges an upload may have earned (ADR 0014), for the sessions it just stored. Call
+ * Awards the badges an upload may have earned (ADR 0026), for the sessions it just stored. Call
  * it after `ingestSessions` has committed.
  *
  * Guarantees:

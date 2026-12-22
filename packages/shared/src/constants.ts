@@ -13,14 +13,14 @@ export const LIMITS = {
 } as const;
 
 /**
- * Friend requests one person can send per UTC day (ADR 0017). There's no cap on friends or on
+ * Friend requests one person can send per UTC day (ADR 0027). There's no cap on friends or on
  * pending requests; this only stops someone flooding strangers.
  */
 export const FRIEND_REQUESTS_PER_DAY = 20;
 
 /**
  * Live-event streams (`GET /v1/me/events`) one person may hold open on one API server: a few tabs
- * and devices, not thousands of idle connections from one account (ADR 0017).
+ * and devices, not thousands of idle connections from one account (ADR 0027).
  */
 export const MAX_EVENT_STREAMS_PER_USER = 5;
 
@@ -53,13 +53,13 @@ export type LeaderboardRange = (typeof LEADERBOARD_RANGES)[number];
 export const LEADERBOARD_SIZE = 100;
 
 /**
- * How far back each board looks for rank movement (ADR 0016): the 24-hour board compares with an
+ * How far back each board looks for rank movement (ADR 0023): the 24-hour board compares with an
  * hour ago, the 7- and 30-day boards with yesterday. The API ranks that moment; the web labels it.
  */
 export const RANK_CHANGE_HOURS: Record<LeaderboardRange, number> = { day: 1, week: 24, month: 24 };
 
 /**
- * Staff roles, least trusted first (ADR 0009). Admins and moderators are appointed; super admins
+ * Staff roles, least trusted first (ADR 0024). Admins and moderators are appointed; super admins
  * come from the server's configuration and can't be appointed.
  */
 export const STAFF_ROLES = ["moderator", "admin", "super_admin"] as const;

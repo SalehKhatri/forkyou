@@ -11,7 +11,7 @@ import {
 } from "./row-styles.js";
 
 describe("ROW_STYLES and TITLES", () => {
-  it("has the six styles and seventeen titles of ADR 0015", () => {
+  it("has the six styles and seventeen titles of ADR 0026", () => {
     expect(ROW_STYLE_IDS).toEqual(["plain", "neon", "ember", "night", "pixel", "gold"]);
     expect(TITLE_IDS).toHaveLength(17);
   });

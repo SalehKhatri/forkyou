@@ -14,7 +14,7 @@ const path = (username: string) => `/v1/staff/members/${encodeURIComponent(usern
 const aRole = (role: Appointable) => (role === "admin" ? "an admin" : "a moderator");
 
 type StaffMembersProps = {
-  /** The staff you may see: everyone ranked at or below you (ADR 0013). */
+  /** The staff you may see: everyone ranked at or below you (ADR 0024). */
   members: StaffMember[];
   /** Super admins appoint, change and remove staff; everyone else only sees the list. */
   canManage: boolean;
@@ -23,7 +23,7 @@ type StaffMembersProps = {
 };
 
 /**
- * Who's on staff (ADR 0009, 0013). Everyone sees the staff ranked at or below them; super admins
+ * Who's on staff (ADR 0024). Everyone sees the staff ranked at or below them; super admins
  * also appoint, change and remove them. Super admins come from the server's config, so nobody can
  * grant or remove them here.
  */

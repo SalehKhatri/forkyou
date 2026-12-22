@@ -84,7 +84,7 @@ describe("findRank", () => {
     expect(findRank(board, "grace")).toBeNull();
   });
 
-  it("carries how you moved since yesterday (ADR 0016)", () => {
+  it("carries how you moved since yesterday (ADR 0023)", () => {
     const moved = board.map((e) => (e.username === "demo" ? { ...e, previousRank: 6 } : e));
 
     expect(findRank(moved, "demo")?.movement).toEqual({ kind: "up", places: 3 });

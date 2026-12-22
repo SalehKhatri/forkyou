@@ -51,13 +51,13 @@ function refused(refusal: Refusal): never {
 }
 
 /**
- * Staff tools (ADR 0009). Mounted at /v1/staff. Browser sessions only: an API key never reaches
+ * Staff tools (ADR 0024). Mounted at /v1/staff. Browser sessions only: an API key never reaches
  * these, even a super admin's.
  */
 export const staffRoutes = new Hono<AppEnv>()
   .use(requireAuth("session"))
 
-  // Every staff member sees the staff at or below their rank (ADR 0013); managing stays below.
+  // Every staff member sees the staff at or below their rank (ADR 0024); managing stays below.
   .get("/members", requireStaff("viewStaff"), async (c) =>
     c.json(await listStaff(c.var.deps.db, c.var.deps.env, actor(c).role)),
   )

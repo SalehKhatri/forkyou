@@ -1,7 +1,7 @@
 import { BADGE_IDS, BADGES, type BadgeId, type MeBadgesResponse } from "@forkyou/shared";
 
 /**
- * Turns `GET /v1/me/badges` into what the Badges card and the "earned" toast show (ADR 0014,
+ * Turns `GET /v1/me/badges` into what the Badges card and the "earned" toast show (ADR 0026,
  * docs/brand.md → Badges). Every number here comes from the API; nothing is made up.
  */
 
@@ -123,7 +123,7 @@ function earnedItem(badge: BadgeId, tier: number): ShelfBadge {
 }
 
 /**
- * Someone else's shelf on their public profile (ADR 0012): only what they've earned, as the API
+ * Someone else's shelf on their public profile (ADR 0027): only what they've earned, as the API
  * sends it (each badge at its highest tier, in catalogue order). Never progress: that's theirs.
  */
 export function earnedShelf(badges: ReadonlyArray<{ badge: BadgeId; tier: number }>): ShelfBadge[] {

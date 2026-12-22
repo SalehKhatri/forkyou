@@ -68,8 +68,8 @@ changes, deleting data or migrations, or reversing an ADR.
 ## Agents
 
 Which reviews a change gets is decided by the paths it touches, not by judgement:
-`node scripts/reviews-needed.mjs` prints them (its rules are the source; it checks the PR's Review
-section too, with `--body`).
+`node scripts/reviews-needed.mjs` prints them (its rules are the source; a file whose diff only
+changes comments needs just the reviewer; with `--body` it checks the PR's Review section too).
 
 | Agent                | Owns while it runs              | Blocks                |
 | -------------------- | ------------------------------- | --------------------- |
@@ -142,9 +142,10 @@ Docs change in the same change as the code:
   architecture, security. Everything else goes in the PR description. A new one copies
   `docs/adr/TEMPLATE.md` (Context, Decisions, Why; one page; an Area from the index), is never
   rewritten after acceptance (supersede it with a new one, delete the old one, and add it to the
-  index's Replaced table), and gets a row in `docs/adr/README.md`.
+  index's Replaced table). `pnpm docs:gen` writes the Active table; `pnpm docs:check` fails on a
+  comment or doc citing a replaced number (`node scripts/adr.mjs --fix` rewrites them).
 - **Generated docs are never edited by hand.** Text between `<!-- generated:… -->` markers in
-  `docs/api.md` and `docs/data-model.md` comes from the code; change the code and run
+  `docs/api.md`, `docs/data-model.md` and `docs/adr/README.md` comes from the code; change the code and run
   `pnpm docs:gen`. `pnpm lint:ci` fails while they're out of date.
 - **No dated logs or changelogs in `docs/`.** History lives in PRs and git; docs say what is true
   now (`performance.md` keeps current numbers only). The extension's `CHANGELOG.md` is the

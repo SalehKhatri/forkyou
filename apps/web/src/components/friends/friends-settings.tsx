@@ -9,7 +9,7 @@ import { Button, Card, Notice } from "../ui";
 import { FriendGroups } from "./friend-groups";
 
 /**
- * Settings → Friends (ADR 0017): your friend link and the people you've blocked. Requests and
+ * Settings → Friends (ADR 0027): your friend link and the people you've blocked. Requests and
  * friends are on your profile (`FriendsDialog`). A new link is shown once, as an API key is, since
  * only its hash is kept; making another stops the old one working.
  */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BADGE_IDS, BADGES, isBadgeId } from "./badges.js";
 
 describe("BADGES", () => {
-  it("has the twenty badges of ADR 0014", () => {
+  it("has the twenty badges of ADR 0026", () => {
     expect(BADGE_IDS).toHaveLength(20);
   });
 
