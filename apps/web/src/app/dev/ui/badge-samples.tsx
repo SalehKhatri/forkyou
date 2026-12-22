@@ -49,7 +49,6 @@ const SAMPLE: MeBadgesResponse = {
   }),
 };
 
-/** The profile's Badges card with made-up progress, in one theme. */
 export function BadgeSamples({ theme }: { theme: "light" | "dark" }) {
   return (
     <div

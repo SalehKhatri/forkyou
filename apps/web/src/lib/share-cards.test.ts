@@ -19,7 +19,7 @@ import {
 const H = 3600;
 const M = 60;
 
-/** demo's week, from the design: Friday 27 Nov to today, Thursday 3 Dec. */
+/** demo's week: Friday 27 Nov to today, Thursday 3 Dec. */
 function week(overrides: Partial<StatsResponse> = {}): StatsResponse {
   const days = [110, 45, 20, 190, 372, 160, 185].map((minutes, i) => ({
     day: `2026-${i < 4 ? "11" : "12"}-${String(i < 4 ? 27 + i : i - 3).padStart(2, "0")}`,

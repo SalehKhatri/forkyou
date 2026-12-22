@@ -1,3 +1,4 @@
+// Server-side calls to the API. Profiles and friends follow ADR 0027.
 import "server-only";
 import type {
   ApiKey,
@@ -28,15 +29,14 @@ import { cookies } from "next/headers";
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
 /**
- * Whether the visitor sends a session cookie (`__Host-fy_session` in production, `fy_session` in
- * development), so pages can skip calls that would only answer 401. Not proof of a valid session.
+ * Whether the visitor sends a session cookie, so pages can skip calls that would only answer 401.
+ * Not proof of a valid session.
  */
 export async function hasSessionCookie(): Promise<boolean> {
   const jar = await cookies();
   return jar.has("__Host-fy_session") || jar.has("fy_session");
 }
 
-/** Server-side fetch to the API, forwarding the visitor's cookies. */
 async function apiFetch(path: string, init: RequestInit & { revalidate?: number } = {}) {
   const { revalidate, ...rest } = init;
   const cookieHeader = (await cookies()).toString();
@@ -47,7 +47,6 @@ async function apiFetch(path: string, init: RequestInit & { revalidate?: number 
   });
 }
 
-/** The signed-in user, or null. Never throws for a signed-out visitor. */
 export async function getMe(): Promise<MeResponse | null> {
   try {
     const res = await apiFetch("/v1/me");
@@ -58,8 +57,8 @@ export async function getMe(): Promise<MeResponse | null> {
 }
 
 /**
- * A public board. Not kept in Next's cache: the API already caches each board for 30 s and clears
- * it when a row is saved or staff hide or show someone, which a second copy here would hide.
+ * Not kept in Next's cache: the API caches each board and clears it on writes, which a second copy
+ * here would hide.
  */
 export async function getLeaderboard(range: LeaderboardRange): Promise<LeaderboardResponse> {
   const res = await fetch(`${API_URL}/v1/leaderboard?range=${range}`, { cache: "no-store" });
@@ -68,12 +67,8 @@ export async function getLeaderboard(range: LeaderboardRange): Promise<Leaderboa
 }
 
 /**
- * Someone's public profile (ADR 0027), or null when there's none to show: no such account, the
- * profile is switched off, staff hid them (all one 404), or a name too long to be a username (400).
- * Sends the visitor's cookies, because a friend sees a switched-off profile (ADR 0027); the API
- * answers that view `private, no-store`, and everyone else the public one. Never kept in Next's
- * cache: when a revalidation answers 404 it goes on serving its last good copy, and a profile
- * switched off would stay up. The API caches the public one for 30 s already.
+ * Sends cookies, as friends see switched-off profiles. Never in Next's cache, which keeps serving
+ * its last copy after a 404, so a profile switched off would stay up.
  */
 export async function getPublicProfile(username: string): Promise<PublicProfile | null> {
   const res = await apiFetch(`/v1/users/${encodeURIComponent(username)}`);
@@ -83,10 +78,8 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
 }
 
 /**
- * The private page of a switched-off profile (ADR 0027): username and avatar. For someone the
- * owner blocked, the same page for any profile, with `blockedYou`. Null for anything else (no such
- * account, a public profile, one hidden by staff: one 404), so ask after `getPublicProfile` comes
- * back empty. Not kept in Next's cache, for the same reason as that.
+ * A switched-off profile's private page, or any profile's with `blockedYou` if its owner blocked
+ * you. Null otherwise, so ask after `getPublicProfile` comes back empty. Not cached, as that one.
  */
 export async function getPrivateProfile(username: string): Promise<PrivateProfile | null> {
   const res = await apiFetch(`/v1/users/${encodeURIComponent(username)}/private`);
@@ -95,15 +88,15 @@ export async function getPrivateProfile(username: string): Promise<PrivateProfil
   return (await res.json()) as PrivateProfile;
 }
 
-/** Your friends, requests, blocks and link (ADR 0027), or null if they didn't load. */
+/** Your friends, requests, blocks and link, or null if they didn't load. */
 export async function getFriends(): Promise<FriendsResponse | null> {
   const res = await apiFetch("/v1/friends");
   return res.ok ? ((await res.json()) as FriendsResponse) : null;
 }
 
 /**
- * You and your friends ranked by the public board's rules (ADR 0027), or null signed out or on
- * error. Per user, so never cached here; the API answers it `private, no-store`.
+ * You and your friends ranked by the public board's rules, or null signed out or on error. Per
+ * user, so never cached here.
  */
 export async function getFriendsBoard(
   range: LeaderboardRange,
@@ -148,9 +141,8 @@ export async function getOnline(): Promise<{ count: number; users: OnlineUser[] 
 }
 
 /**
- * Your own stats for a range, in your time zone, or null if they didn't load. Like the profile,
- * it sends `tz`, so the API keeps your zone for badges. `{ streak: false }` leaves out the
- * all-time streak, which costs a scan of your whole history, when the caller doesn't need it.
+ * Sends `tz`, so the API keeps your zone for badges. `{ streak: false }` leaves out the all-time
+ * streak, which costs a scan of your whole history.
  */
 export async function getMyStats(range: StatsRange, tz: string): Promise<StatsResponse | null>;
 export async function getMyStats(
@@ -168,7 +160,7 @@ export async function getMyStats(
   return res.ok ? ((await res.json()) as StatsResponse | StatsWithoutStreak) : null;
 }
 
-/** Your badges (ADR 0026), or null if they didn't load: pages that show them work without. */
+/** Null if they didn't load: pages that show them work without. */
 export async function getMyBadges(): Promise<MeBadgesResponse | null> {
   const res = await apiFetch("/v1/me/badges");
   return res.ok ? ((await res.json()) as MeBadgesResponse) : null;
@@ -179,7 +171,7 @@ export async function getApiKeys(): Promise<ApiKey[]> {
   return res.ok ? ((await res.json()) as ApiKey[]) : [];
 }
 
-/** The staff overview (ADR 0024). The page checks the role first, so a failure here is a bug. */
+/** The page checks the role first, so a failure here is a bug. */
 export async function getStaffOverview(): Promise<StaffOverview> {
   const res = await apiFetch("/v1/staff/overview");
   if (!res.ok) throw new Error(`staff overview: ${res.status}`);
@@ -193,7 +185,6 @@ export async function getReviewQueue(): Promise<ReviewQueueEntry[]> {
   return (await res.json()) as ReviewQueueEntry[];
 }
 
-/** One account for review, with 30 days of stats in UTC; null when there's no such account. */
 export async function getStaffUser(username: string): Promise<StaffUser | null> {
   const res = await apiFetch(`/v1/staff/users/${encodeURIComponent(username)}?range=30d&tz=UTC`);
   if (res.status === 404) return null;
@@ -201,7 +192,6 @@ export async function getStaffUser(username: string): Promise<StaffUser | null> 
   return (await res.json()) as StaffUser;
 }
 
-/** The most recently seen accounts, for the staff Accounts tab before anything is typed. */
 export async function getRecentStaffUsers(): Promise<StaffUserListItem[]> {
   const res = await apiFetch("/v1/staff/users");
   if (!res.ok) throw new Error(`staff users: ${res.status}`);
@@ -222,7 +212,7 @@ export async function getAuditPage(): Promise<AuditPage> {
   return (await res.json()) as AuditPage;
 }
 
-/** The staff ranked at or below you, most trusted first (ADR 0024). */
+/** The staff ranked at or below you, most trusted first. */
 export async function getStaffMembers(): Promise<StaffMember[]> {
   const res = await apiFetch("/v1/staff/members");
   if (!res.ok) throw new Error(`staff members: ${res.status}`);

@@ -1,62 +1,56 @@
+// Leaderboard copy and goals. Rank changes compare with an earlier snapshot (ADR 0023).
 import type { LeaderboardEntry, LeaderboardRange } from "@forkyou/shared";
 import type { EmberLine } from "./ember";
 import { formatDuration, percent } from "./format";
 
-/** The time-window dropdown. The API's windows are rolling, so the labels say so. */
+/** The API's windows are rolling, so the labels say so. */
 export const WINDOW_LABEL: Record<LeaderboardRange, string> = {
   day: "Last 24 hours",
   week: "Last 7 days",
   month: "Last 30 days",
 };
 
-/** The board opens on the last 24 hours. */
 export const DEFAULT_WINDOW: LeaderboardRange = "day";
 
-/** "Your spot today", "… this week", "… this month", for the card's heading. */
 export const SPOT_HEADING: Record<LeaderboardRange, string> = {
   day: "Your spot today",
   week: "Your spot this week",
   month: "Your spot this month",
 };
 
-/** Whose board: the public top 100, or you and your friends (ADR 0027). */
+/** The public top 100, or you and your friends. */
 export type WhoseBoard = "everyone" | "friends";
 
-/** The same heading on the friends board. */
 export const FRIENDS_SPOT_HEADING: Record<LeaderboardRange, string> = {
   day: "Among your friends today",
   week: "Among your friends this week",
   month: "Among your friends this month",
 };
 
-/** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st. */
 export function ordinal(n: number): string {
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
   return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 }
 
-/** Each board's comparison point in words (ADR 0023, `RANK_CHANGE_HOURS`). */
+/** `RANK_CHANGE_HOURS` from @forkyou/shared, in words: keep them in step. */
 export const CHANGE_SINCE: Record<LeaderboardRange, string> = {
   day: "in the last hour",
   week: "since yesterday",
   month: "since yesterday",
 };
 
-/** "today", "this week", "this month", for Ember's line about a pass. */
 const PERIOD: Record<LeaderboardRange, string> = {
   day: "today",
   week: "this week",
   month: "this month",
 };
 
-/** How someone moved since the board's comparison point. */
 export type Movement = { kind: "up" | "down"; places: number } | { kind: "new" };
 
 /**
- * How someone moved, from their earlier rank: up or down some places, new (no time back then), or
- * null when they're where they were. A missing `previousRank` (an API that predates it) is
- * unknown, which also shows nothing, never "new" (ADR 0023).
+ * Null when they're where they were, or when `previousRank` is missing (an older API): unknown,
+ * never "new". New means they had no time back then.
  */
 export function rankMovement(
   entry: Pick<LeaderboardEntry, "rank" | "previousRank">,
@@ -69,7 +63,6 @@ export function rankMovement(
   return null;
 }
 
-/** "Up 3 places since yesterday", "New on the board in the last hour". */
 export function movementText(movement: Movement, range: LeaderboardRange): string {
   const since = CHANGE_SINCE[range];
   if (movement.kind === "new") return `New on the board ${since}`;
@@ -78,10 +71,8 @@ export function movementText(movement: Movement, range: LeaderboardRange): strin
 }
 
 /**
- * Who you passed since the comparison point (ADR 0023): someone now below you who was above you
- * then, the one now closest below if there are several. Only if you moved up yourself, so a
- * person falling past you while you also dropped isn't a pass, and someone new hasn't passed
- * anyone yet. Only people on the board have earlier ranks, so only they can be named.
+ * The closest person now below you who was above you then, only if you moved up yourself: someone
+ * falling past you while you dropped isn't a pass, and someone new hasn't passed anyone yet.
  */
 export function passedSomeone(
   entries: LeaderboardEntry[],
@@ -98,13 +89,11 @@ export function passedSomeone(
 }
 
 export type Goal = {
-  /** "Pass tove", "Reach the top 10". */
   title: string;
   /** "for #11" ("for 2nd" among friends), "pass matz". */
   sub: string;
-  /** How much more time it takes to get there. */
   leftSeconds: number;
-  /** Your time as a share of the target's, 0 to 100, for the progress bar. */
+  /** 0 to 100. */
   progress: number;
   /** Passing the next person is cyan (you); a milestone like the top 10 is amber (a win). */
   tone: "accent" | "win";
@@ -114,25 +103,19 @@ export type Spot = {
   rank: number;
   seconds: number;
   goals: Goal[];
-  /** The person right behind you, and by how much; null at the bottom of the board. */
   behind: { username: string; rank: number; gapSeconds: number } | null;
-  /** How you moved since the comparison point, and who you passed (ADR 0023). */
   movement: Movement | null;
   passed: string | null;
 };
 
-/** The milestones worth chasing once the next person is passed, nearest first. */
 const MILESTONES = [
   { top: 3, title: "Reach the top 3" },
   { top: 10, title: "Reach the top 10" },
 ];
 
 /**
- * Where you are on a board and what to chase next: the person above you, and then the next
- * milestone (top 10, then top 3) unless passing that person already gets you there. The friends
- * board (`board: "friends"`) has no milestones, since the top 10 of five people means nothing, and
- * names places as on its spot ("for 2nd"). Null
- * when you're not on the board. Every number comes from the board itself.
+ * Goals: the person above you, then the next milestone unless passing them gets you there. The
+ * friends board has no milestones, since the top 10 of five people means nothing.
  */
 export function findSpot(
   entries: LeaderboardEntry[],
@@ -192,7 +175,6 @@ export function findSpot(
   };
 }
 
-/** "ken at #13 is 38m behind you." ("ada in 2nd …" on the friends board). */
 export function behindNote(spot: Spot, board: WhoseBoard = "everyone"): string | null {
   const b = spot.behind;
   if (!b) return null;
@@ -207,10 +189,7 @@ function sizeUp(seconds: number): string {
   return "Chip away at it.";
 }
 
-/**
- * Ember's lines beside your spot, in order: who you passed, the next person, the milestone, who's
- * behind. The pass is the one place a line names someone you overtook (docs/brand.md → Voice).
- */
+/** The pass is the only line that names someone you overtook (docs/brand.md → Voice). */
 export function spotLines(
   spot: Spot,
   range: LeaderboardRange,
@@ -254,17 +233,14 @@ export function spotLines(
   return lines;
 }
 
-/**
- * What to say when you're signed in but not on the board: how much the last place has, when the
- * board is full, so there's a number to aim for.
- */
+/** Once the board is full, gives #100's time, so there's a number to aim for. */
 export function offBoardNote(entries: LeaderboardEntry[]): string {
   const last = entries[entries.length - 1];
   if (!last || entries.length < 100) return "Code a little and you're on it.";
   return `#100 has ${formatDuration(last.totalSeconds)}. Get past that and you're on it.`;
 }
 
-/** "37 people coding right now"; nothing when nobody is, so the landing page never says "0". */
+/** Null when nobody is, so the landing page never says "0". */
 export function codingNowLabel(count: number): string | null {
   if (count <= 0) return null;
   return `${count} ${count === 1 ? "person" : "people"} coding right now`;

@@ -5,7 +5,6 @@ import { formatDuration } from "./format";
 export const HEAT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const FULL_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-/** The four six-hour bands over the hour labels, as on the profile design. */
 export const DAY_PARTS = [
   { name: "Night", from: 0 },
   { name: "Morning", from: 6 },
@@ -18,13 +17,11 @@ export type DayPart = (typeof DAY_PARTS)[number]["name"];
 /** How many of each weekday a range holds, so a cell can show an average week. */
 const WEEKS: Record<StatsRange, number> = { "7d": 1, "30d": 30 / 7, "365d": 365 / 7 };
 
-/** 0 -> "12 am", 14 -> "2 pm". */
 export function hourName(hour: number): string {
   const h = ((hour % 24) + 24) % 24;
   return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "am" : "pm"}`;
 }
 
-/** The labels above the columns: every third hour ("12am", "3am", …), the rest empty. */
 export const HOUR_LABELS = Array.from({ length: 24 }, (_, h) =>
   h % 3 === 0 ? hourName(h).replace(" ", "") : "",
 );
@@ -35,21 +32,18 @@ export type HeatCell = {
   seconds: number;
   /** 0 for none, up to 1 for a full hour in an average week. */
   level: number;
-  /** "Monday, 2 pm to 3 pm". */
   when: string;
-  /** For screen readers: "Monday, 2 pm to 3 pm: 42m". */
+  /** For screen readers. */
   label: string;
 };
 
-/** "2 pm to 3 pm". */
 function span(hour: number): string {
   return `${hourName(hour)} to ${hourName(hour + 1)}`;
 }
 
 /**
- * Turns the stats API's heatmap (7 rows, Monday first, of 24 hours of seconds, summed over the
- * range) into cells. The shade is the time in an average week, so a full hour is the brightest
- * in every range; the label keeps the real total.
+ * `heatmap` is 7 rows, Monday first, of 24 hours of seconds summed over the range. The shade is the
+ * time in an average week, so a full hour is the brightest in every range.
  */
 export function buildHeatmap(heatmap: number[][], range: StatsRange): HeatCell[][] {
   return HEAT_DAYS.map((_, day) =>
@@ -68,7 +62,7 @@ export function buildHeatmap(heatmap: number[][], range: StatsRange): HeatCell[]
   );
 }
 
-/** The cell with the most time, the first one on a tie; null when there's none at all. */
+/** The first one on a tie; null when every cell is empty. */
 export function busiestCell(cells: HeatCell[][]): HeatCell | null {
   let best: HeatCell | null = null;
   for (const row of cells) {
@@ -120,7 +114,6 @@ export function findPeak(heatmap: number[][]): Peak | null {
   return { part, days, from, to };
 }
 
-/** Ember's line beside the heatmap, from the real peak. */
 export function peakComment(peak: Peak | null): EmberLine {
   if (peak === null) {
     return { mood: "sleep", text: "No hours here yet. Code a little and I'll find your peak." };

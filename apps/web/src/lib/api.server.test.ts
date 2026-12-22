@@ -25,8 +25,8 @@ function stubFetch(status: number, body: unknown) {
 }
 
 describe("getLeaderboard", () => {
-  // The API keeps the board for 30 s and clears it when a row is saved or staff hide someone; a
-  // second copy in Next's cache would keep showing the old board after either (#171).
+  // The API clears its cached board on writes; a second copy in Next's cache would hide them
+  // (#171).
   it("never keeps a copy in Next's cache, so a saved row or a staff hide shows on the next view", async () => {
     const fetch = stubFetch(200, { range: "week", entries: [] });
 
@@ -40,7 +40,7 @@ describe("getLeaderboard", () => {
 
 describe("getPublicProfile", () => {
   // Next's data cache keeps serving its last good copy when a revalidation answers 404, so a
-  // profile switched off would stay up. The API caches it for 30 s already (ADR 0027).
+  // profile switched off would stay up.
   it("never keeps a copy in Next's cache, so switching a profile off takes it down", async () => {
     const fetch = stubFetch(200, { username: "ada" });
 

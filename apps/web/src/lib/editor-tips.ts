@@ -8,10 +8,7 @@ const STALE_DAYS = 60;
 /** A key created this long ago and never used was probably never set up. */
 const UNUSED_DAYS = 7;
 
-/**
- * What Ember says next to your API keys, worked out from the keys themselves (docs/brand.md:
- * her lines come from your real numbers). The first line is the most useful one.
- */
+/** Worked out from the keys themselves. The first line is the most useful one. */
 export function editorTips(keys: ApiKey[], now: Date): EmberLine[] {
   if (keys.length === 0) {
     return [

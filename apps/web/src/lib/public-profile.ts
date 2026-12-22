@@ -8,28 +8,25 @@ import { languageName } from "./languages";
  * from that response, so it never says more than the board already does, plus the streak.
  */
 
-/** "today's board", "this week's board": the 24-hour board is "today", as in lib/board.ts. */
+/** The 24-hour board is "today", as in board.ts. */
 const BOARD: Record<LeaderboardRange, string> = {
   day: "today's",
   week: "this week's",
   month: "this month's",
 };
 
-/** Where they are on one board, `previousRank` as on the board's entry (ADR 0023). */
 export type PublicBoard = PublicProfile["boards"][number];
 
 const ORDER: LeaderboardRange[] = ["day", "week", "month"];
 
-/** Each board they're in the top 100 of, shortest window first. */
+/** Shortest window first. */
 export function publicBoards(profile: Pick<PublicProfile, "boards">): PublicBoard[] {
   return [...profile.boards].sort((a, b) => ORDER.indexOf(a.range) - ORDER.indexOf(b.range));
 }
 
 /**
- * Ember's lines on someone's profile: a place in the top 3 first, then coding now, then their week.
- * A place further down is left to the board panel right under her, where it has its window, and
- * the streak to its own card. Only lines with numbers behind them (docs/brand.md → Ember). She
- * talks about them in the third person, since the visitor is usually someone else.
+ * A place below the top 3 is left to the board panel under her, and the streak to its own card.
+ * Third person, since the visitor is usually someone else.
  */
 export function publicLines(profile: PublicProfile): EmberLine[] {
   const { username, week, codingNow } = profile;

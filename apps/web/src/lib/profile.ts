@@ -21,7 +21,6 @@ const MONTH = [
 ];
 const RANGE_DAYS: Record<StatsRange, number> = { "7d": 7, "30d": 30, "365d": 365 };
 
-/** The range tabs and the total tile's label. */
 export const RANGE_LABEL: Record<StatsRange, string> = {
   "7d": "7 days",
   "30d": "30 days",
@@ -50,13 +49,12 @@ function days(n: number) {
 
 export type Rank = {
   rank: number;
-  /** The person one place up, and how far behind them you are; null at #1. */
   ahead: { username: string; gapSeconds: number } | null;
-  /** How you moved since yesterday (ADR 0023), or null if you didn't or it's unknown. */
+  /** Since yesterday; null if you didn't move or it's unknown. */
   movement: Movement | null;
 };
 
-/** Your place on this week's board (its top 100), or null when you're not on it. */
+/** Null outside this week's top 100, the only places the board holds. */
 export function findRank(entries: LeaderboardEntry[], username: string): Rank | null {
   const i = entries.findIndex((e) => e.username === username);
   const me = entries[i];
@@ -71,10 +69,7 @@ export function findRank(entries: LeaderboardEntry[], username: string): Rank | 
   };
 }
 
-/**
- * "Showing the last 7 days, Saturday 14 to Friday 20 November, in Asia/Kolkata time." The month
- * and year are only repeated when they change.
- */
+/** The month and year are only repeated when they change. */
 export function showing(range: StatsRange, dayList: Array<{ day: string }>, timeZone: string) {
   const first = dayList[0];
   const last = dayList[dayList.length - 1];
@@ -92,7 +87,6 @@ export function showing(range: StatsRange, dayList: Array<{ day: string }>, time
   return { period, span: `${start} to ${end}${a.y !== b.y ? ` ${b.y}` : ""}`, timeZone };
 }
 
-/** The notes under the four tiles, from the real numbers. */
 export function tileNotes(stats: StatsResponse, rank: Rank | null, hidden: boolean) {
   const today = stats.days[stats.days.length - 1]?.seconds ?? 0;
   const average = stats.highlights.dailyAverageSeconds;
@@ -135,10 +129,6 @@ export function tileNotes(stats: StatsResponse, rank: Rank | null, hidden: boole
   return { today, todayNote, totalNote, streakNote, rankNote };
 }
 
-/**
- * Ember's lines in the profile header, in order: your streak, your best day, the person to pass,
- * your top language. Lines without numbers behind them are left out (docs/brand.md → Ember).
- */
 export function headerLines(
   username: string,
   stats: StatsResponse,
@@ -193,7 +183,6 @@ export function headerLines(
   return lines;
 }
 
-/** "+3 more: Markdown, YAML and Shell, 1h 15m together", or null when there's nothing more. */
 export function moreLanguages(languages: StatsResponse["languages"], shown: number): string | null {
   const rest = languages.slice(shown);
   if (rest.length === 0) return null;
@@ -213,7 +202,7 @@ const EDITOR_NAMES: Record<Editor, string> = {
   other: "Other editors",
 };
 
-/** "vscode" -> "VS Code". Unknown ids are shown as they are. */
+/** Unknown ids are shown as they are. */
 export function editorName(editor: string): string {
   return EDITOR_NAMES[editor as Editor] ?? editor;
 }

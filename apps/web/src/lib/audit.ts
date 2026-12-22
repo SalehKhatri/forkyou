@@ -10,11 +10,7 @@ const role = (value: unknown): string =>
 
 const text = (value: unknown): string | null => (typeof value === "string" && value ? value : null);
 
-/**
- * One audit entry as a sentence: "ada" "hid" "rook" "from the board", with a detail line when
- * there's more to say. Deleted accounts read "a deleted account". An action this version doesn't
- * know is shown by its name, so nothing is ever left out.
- */
+/** An action this version doesn't know is shown by its name, so nothing is ever left out. */
 export function describeAudit(entry: AuditEntry): {
   actor: string;
   verb: string;
@@ -67,7 +63,7 @@ function aRole(value: unknown): string {
   return `${/^[aeiou]/.test(r) ? "an" : "a"} ${r}`;
 }
 
-/** "Today 06:02", "Yesterday 22:10", "28 Nov 14:31", in UTC like the rest of the staff pages. */
+/** In UTC, like the rest of the staff pages. */
 export function auditTime(iso: string, now: Date): string {
   const at = new Date(iso);
   const day = (d: Date) => d.toISOString().slice(0, 10);

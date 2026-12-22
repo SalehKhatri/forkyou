@@ -13,7 +13,7 @@ import { ToastArea } from "@/components/ui";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme";
 import "./globals.css";
 
-// Self-hosted by next/font at build time; no request to Google from the browser. Roles: docs/brand.md.
+// Self-hosted by next/font at build time; no request to Google from the browser.
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });

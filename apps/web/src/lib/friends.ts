@@ -48,8 +48,7 @@ export function friendLinkLine(owner: string | null, status: Status): EmberLine 
 }
 
 /**
- * What Ember says on a switched-off profile's private page (ADR 0027), for where you stand with
- * them. The pill already says it's private, so she gives the next step. Not on your own page,
+ * The pill already says the profile is private, so she gives the next step. Not on your own page,
  * where the notice says it all.
  */
 export function privateProfileLine(

@@ -27,7 +27,6 @@ const RANGES: Array<{ range: StatsRange; label: string; days: number; weeks: num
   { range: "365d", label: "Year", days: 365, weeks: 365 / 7 },
 ];
 
-/** The profile charts with sample data, in one theme. */
 export function ChartSamples({ theme }: { theme: "light" | "dark" }) {
   const [pick, setPick] = useState(0);
   const r = RANGES[pick] ?? RANGES[0];

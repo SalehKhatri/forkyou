@@ -41,7 +41,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** Every primitive in one theme. The page renders it twice, light and dark, side by side. */
 export function Showcase({ theme }: { theme: "light" | "dark" }) {
   const [online, setOnline] = useState(true);
   const [language, setLanguage] = useState(true);

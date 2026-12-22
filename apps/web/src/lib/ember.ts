@@ -1,4 +1,4 @@
-/** Ember's moods, one artwork each in public/brand/ (docs/brand.md → Ember, the mascot). */
+/** One artwork each in public/brand/. */
 export type EmberMood = "happy" | "focus" | "party" | "shades" | "sleep" | "sad";
 
 /**
@@ -14,7 +14,6 @@ export function emberSrc(mood: EmberMood): string {
   return `/brand/ember-${mood}.svg`;
 }
 
-/** The line after `index`, wrapping round to the first. */
 export function nextLineIndex(index: number, count: number): number {
   if (count <= 0) return 0;
   return (index + 1) % count;

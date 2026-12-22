@@ -7,8 +7,7 @@ import {
 } from "@forkyou/shared";
 
 /**
- * What each share card says (ADR 0010, docs/brand.md → Share cards), from the user's own stats
- * and their entry on this week's board. Pure, so every card is tested without rendering, and so
+ * What each share card says (ADR 0010). Pure, so every card is tested without rendering, and so
  * the image route can't put anything on a card that isn't here. Cards never carry project names,
  * or anyone but the user.
  */
@@ -37,11 +36,14 @@ export function cardTime(seconds: number): string {
   return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
 }
 
-/** One light is 30 minutes; 16 fill 8 hours, as on the profile (docs/brand.md). */
+/**
+ * One light is 30 minutes. A card row is always 16 lights (8 hours), on purpose: unlike the
+ * profile's Day by day rows, it doesn't grow with the busiest day.
+ */
 export const LIGHT_SECONDS = 30 * 60;
 export const LIGHTS = 16;
 
-/** How many of a row's 16 lights a day lights. Any time at all lights one. */
+/** Any time at all lights one. */
 export const lit = (seconds: number) =>
   seconds <= 0 ? 0 : Math.min(LIGHTS, Math.max(1, Math.round(seconds / LIGHT_SECONDS)));
 
@@ -60,7 +62,6 @@ export type CardContent = {
   sub: string;
   /** Streaks and longest days glow amber; time and rank glow the accent. */
   tone: "accent" | "amber";
-  /** Ember's mood in the footer: shades for a week or a rank, party for a streak or a best day. */
   mood: "shades" | "party";
   detail: CardDetail;
   /** The text to post with it; editable in the dialog, never on the image. */
@@ -70,9 +71,8 @@ export type CardContent = {
 export type CardInput = {
   /** `/v1/me/stats?range=7d`, in the user's time zone. */
   week: StatsResponse;
-  /** `/v1/me/stats?range=365d`, for the longest day; only the Longest day card needs it. */
+  /** `/v1/me/stats?range=365d`, only for the Longest day card. */
   year?: StatsWithoutStreak;
-  /** The user's entry on this week's board, or null when they're not on it. */
   entry: LeaderboardEntry | null;
 };
 
@@ -90,10 +90,7 @@ const short = (day: string, style: "weekday" | "long") => {
 
 const SITE = "forkyou.dev";
 
-/**
- * Which cards a user can make now. Rank needs a place on this week's board (the top 100, and
- * not hidden by staff, who leave the board); Streak needs a streak; Longest day needs a day.
- */
+/** Rank needs a place in this week's top 100, which staff-hidden users never have. */
 export function availableCards(input: CardInput): CardKind[] {
   return CARD_KINDS.filter((kind) => {
     if (kind === "rank") return input.entry !== null;
@@ -103,7 +100,6 @@ export function availableCards(input: CardInput): CardKind[] {
   });
 }
 
-/** The card's content, or null when the user can't make that card (see `availableCards`). */
 export function cardContent(kind: CardKind, input: CardInput): CardContent | null {
   if (!availableCards(input).includes(kind)) return null;
   const { week, entry } = input;
@@ -230,7 +226,6 @@ export type CardOptions = {
   tz: string;
 };
 
-/** The image route's URL for these options (`/share/card`, ADR 0010). */
 export function cardUrl(o: CardOptions): string {
   const query = new URLSearchParams({
     card: o.card,
@@ -243,12 +238,11 @@ export function cardUrl(o: CardOptions): string {
   return `/share/card?${query}`;
 }
 
-/** A card the share dialog lists: whether it can be made now, and the caption it starts with. */
 export type CardChoice = { kind: CardKind; available: boolean; caption: string | null };
 
 /**
- * Every card, with whether it can be made from `input` and its default caption. `/share/card/options`
- * answers this from the same inputs the image is drawn from, so the dialog and the image agree.
+ * `/share/card/options` answers this from the same inputs the image is drawn from, so the dialog
+ * and the image agree.
  */
 export function cardChoices(input: CardInput): CardChoice[] {
   return CARD_KINDS.map((kind) => {
@@ -257,19 +251,16 @@ export function cardChoices(input: CardInput): CardChoice[] {
   });
 }
 
-/** `/share/card/options?tz=…`, with `&year=1` when the Longest day card needs the year. */
 export function cardChoicesUrl(tz: string, year: boolean): string {
   const query = new URLSearchParams({ tz, ...(year ? { year: "1" } : {}) });
   return `/share/card/options?${query}`;
 }
 
-/** "forkyou-week-square.png". */
 export const cardFileName = (o: Pick<CardOptions, "card" | "size">) =>
   `forkyou-${o.card}-${o.size}.png`;
 
 /**
- * Links that open a new post with the caption filled in. None of these can take an image through
- * a link, so the user attaches the downloaded card (ADR 0010).
+ * None of these can take an image through a link, so the user attaches the downloaded card.
  */
 export function captionLinks(caption: string): { name: string; href: string }[] {
   const text = encodeURIComponent(caption);
@@ -285,9 +276,8 @@ const STREAK_BADGES = ["spark", "kindling", "bonfire", "centurion", "eternal"] a
 export type ShareNudge = { card: CardKind; text: string; key: string };
 
 /**
- * The moment worth posting, if there is one today (ADR 0010): a streak badge just earned (still
- * unseen, so it's shown once), or today being the longest day this year. `today` is the last day
- * of the 7-day stats, in the user's time zone. Null otherwise.
+ * A streak badge just earned (still unseen, so it's shown once), or today being the year's longest
+ * day. `today` is the last day of the 7-day stats, in the user's time zone.
  */
 export function shareNudge(input: {
   week: StatsResponse;
