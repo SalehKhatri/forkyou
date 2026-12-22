@@ -10,7 +10,7 @@
 
 - **reviewer:** <!-- verdict, or "not needed because …" -->
 - **design-critic:** <!-- verdict, or "not needed because …" (e.g. nothing people see changed) -->
-- **perf-bench:** <!-- verdict, "running", or "not needed because …" -->
+- **perf-bench:** <!-- `pnpm perf:bench` verdict, or "not needed because …" -->
 - **ship-check:** <!-- result, or "not needed because …" -->
 
 <!-- Then each finding and its outcome: fixed, or why not (CLAUDE.md → Agents).

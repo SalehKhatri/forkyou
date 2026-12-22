@@ -42,22 +42,27 @@ has a year at 6 h/day (about 32,850 sessions).
 - **Stack:** a throwaway Docker stack sized like a small VPS: API 1 CPU / 1 GB, Postgres 1 CPU /
   2 GB with default settings (web 1 CPU / 1 GB when a page is measured). Never the dev database.
 - **Data:** `apps/api/scripts/load/seed.sql`: 2,000 users with 30 days of sessions, friendships,
-  login sessions and one profile in ten switched off: about 2.4 million sessions, every one
-  240 s long, so all totals tie. Where ranks matter, the numbers below were measured after
+  login sessions and one profile in ten switched off: about 2.7 million sessions, varying by a
+  few hundred thousand between seeds ([#233](https://github.com/SalehKhatri/forkyou/issues/233)),
+  every one 240 s long, so all totals tie. Where ranks matter, the numbers below were measured after
   randomising session lengths to 60–240 s on the throwaway database (2.8–3.0 million sessions).
-  Per-user costs add the heavy user.
+  Per-user costs add the heavy user (`heavy-user.sql`).
 - **Traffic:** `run.ts`, where 800 clients behave like 800 people coding at once (about 23
   requests a second); `SPEED=5` approximates 4,000. Latencies come from the load generator, so they
   include the hop into the container.
-- **How to run it:** [`apps/api/scripts/load/README.md`](../apps/api/scripts/load/README.md). The
-  `perf-bench` agent (`.claude/agents/perf-bench.md`) runs `main` and a branch on the same data
-  and drafts the rows to change here.
+- **How to run it:** `pnpm perf:bench` (`scripts/perf-bench.mjs`) compares `main` and a branch:
+  four runs (main, branch, branch, main), each on a fresh copy of the same seeded database with
+  Postgres restarted, averaged per build. A difference counts only past twice that metric's noise
+  (the gap between main's two runs), ±15 % and ±2 ms; **Slower, needs work** is +50 % and +5 ms. It
+  prints the rows to change here. The quick default loads each run for 2 minutes;
+  `--full` loads each for 6 minutes at 1× and 4 at 5×, and only it gives the under-load rows. By hand: [`apps/api/scripts/load/README.md`](../apps/api/scripts/load/README.md).
 - **Query budgets, in CI:** [`apps/api/test/query-budgets.test.ts`](../apps/api/test/query-budgets.test.ts)
   counts the SQL statements one request sends to the leaderboard, `/v1/me/today`, a public profile
   and the friends board, with 3 people and with 30, and expects the same exact number. It catches
   an N+1 or an extra round trip in `pnpm test`, where timings would be noise. A change that adds a
   query on purpose updates the budget in that file and says why in the PR.
-- **Query timings:** warm, p50 of at least 20 runs. Compare with `jit=off`: with Postgres's default
+- **Query timings:** warm, p50 of 50 runs (`apps/api/scripts/load/queries.ts`), with the API
+  stopped so its background refreshes don't share Postgres's CPU. Compare with `jit=off`: with Postgres's default
   `jit=on` the same 30-day stats request read 17 to 63 ms across runs.
 - **Time of day matters:** a board's partial first and last days each read up to half a day of raw
   sessions, and the seed's activity is 09:00–16:30 UTC, so 12:00 UTC is the worst case. Quote it.

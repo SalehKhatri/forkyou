@@ -51,9 +51,8 @@ Everything committed (code, tests, docs, messages, history) is public and perman
 8. **One checkpoint: "Ship #N?"** Tell the user in at most 5 bullets what changed, how it was
    checked, what the reviews found (and any call you made between agents that disagreed), the
    issues it will close, with the PR link, and ask once. A yes covers the commit, push, PR, a
-   squash merge after CI is green (once `perf-bench`'s `docs/performance.md` rows are pushed, if
-   it's still running), closing the listed issues and ticking them on the launch plan #67. If
-   `perf-bench` says **Slower, needs work**, stop and ask instead.
+   squash merge after CI is green, closing the listed issues and ticking them on the launch plan
+   #67.
 9. **After merging,** run the `track` skill (closes the listed issues, ticks #67, says what's
    next).
 10. **Report honestly.** Say what you ran and what happened, including failures, skips and what
@@ -71,15 +70,23 @@ Which reviews a change gets is decided by the paths it touches, not by judgement
 `node scripts/reviews-needed.mjs` prints them (its rules are the source; a file whose diff only
 changes comments needs just the reviewer; with `--body` it checks the PR's Review section too).
 
-| Agent                | Owns while it runs              | Blocks                |
-| -------------------- | ------------------------------- | --------------------- |
-| `perf-bench`         | Docker (its own stack)          | The merge, not the PR |
-| `reviewer`           | The test database               | Shipping              |
-| `design-critic`      | The browser, :3000, its account | Shipping              |
-| `ship-check` (skill) | Nothing                         | Shipping              |
+| Agent                | Owns while it runs              | Blocks   |
+| -------------------- | ------------------------------- | -------- |
+| `reviewer`           | The test database               | Shipping |
+| `design-critic`      | The browser, :3000, its account | Shipping |
+| `ship-check` (skill) | Nothing                         | Shipping |
 
-**Order.** `perf-bench` starts first, as it's the slowest; open the PR with it marked "running" and
-push its `docs/performance.md` rows before merging. Then `reviewer` and `design-critic` start
+**Speed (`perf-bench`).** It's a script, not an agent: when `reviews-needed.mjs` lists
+`perf-bench`, the main session runs `pnpm perf:bench` before the reviews start (about 17 min; it
+owns Docker while it runs) and puts the `docs/performance.md` rows it prints in the change, with
+`#PR` replaced by the PR's number once it's open. It investigates by hand
+(`explain (analyze, buffers)`) only when the verdict is **Slower, acceptable** or an endpoint isn't
+measured (exit 2), and says what it found in the PR. **Slower, needs work** stops: ask the user.
+**Failed** (exit 1: a non-2xx response, a stall such as the machine sleeping, unexpected data, or
+something left over) is never a verdict: fix the cause and run it again. A later fix reruns it only
+if the fix touches a path `reviews-needed.mjs` lists `perf-bench` for.
+
+**Order.** `pnpm perf:bench` first, when it's needed. Then `reviewer` and `design-critic` start
 together. While they run, the main session makes no edits, runs no tests and doesn't drive the
 browser: they read the checkout, the test database and :3000. Never change an agent's scope
 mid-run.
@@ -107,8 +114,8 @@ user. If agents disagree, the main session picks, says why in the PR, and flags 
 
 **Reports.** Agents write their full report to a scratchpad file and return the verdict, one line
 per finding and the file's path. The PR's **Review** section has a line for each of `reviewer`,
-`design-critic`, `perf-bench` and `ship-check` (its verdict, or "not needed because …"), then each
-finding and its outcome. It's public: no private details, security problems only once fixed.
+`design-critic`, `perf-bench` and `ship-check`: its verdict (for `perf-bench`, the script's), or
+"not needed because …". Then each finding and its outcome. It's public: no private details, security problems only once fixed.
 
 **Accounts.** Each agent writes to the dev database only as its own account: `agent-main` (the main
 session) and `agent-critic` (the `design-critic`), logins in `.agent-main-session` and
