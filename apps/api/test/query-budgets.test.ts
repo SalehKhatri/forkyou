@@ -87,7 +87,8 @@ const ENDPOINTS = [
   {
     name: "a public profile",
     path: "/v1/users/viewer",
-    budget: 9,
+    // Signed in: the session, then whether the owner blocked the caller (ADR 0027).
+    budget: 11,
     auth: "cookie",
     entries: [undefined, undefined],
   },

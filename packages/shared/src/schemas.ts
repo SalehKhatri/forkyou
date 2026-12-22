@@ -185,12 +185,14 @@ export const friendsBoardResponseSchema = z.object({
 export type FriendsBoardResponse = z.infer<typeof friendsBoardResponseSchema>;
 
 /**
- * `GET /v1/users/:username/private`, the page a switched-off profile shows everyone (ADR 0019):
- * who they are, already public on the board, and nothing else.
+ * `GET /v1/users/:username/private`, the page a switched-off profile shows everyone (ADR 0027):
+ * who they are, already public on the board, and nothing else. Also what someone the owner blocked
+ * gets instead of their profile, with `blockedYou` (added later: read missing as false).
  */
 export const privateProfileSchema = z.object({
   username: z.string(),
   avatarUrl: z.string().nullable(),
+  blockedYou: z.boolean().optional(),
 });
 export type PrivateProfile = z.infer<typeof privateProfileSchema>;
 
@@ -266,8 +268,11 @@ export type FriendLinkResolve = z.infer<typeof friendLinkResolveSchema>;
 export const friendLinkOwnerSchema = z.object({
   username: z.string(),
   avatarUrl: z.string().nullable(),
-  /** How you're connected already: `self` when it's your own link, `blocked` if you blocked them. */
-  status: z.enum(["none", "outgoing", "incoming", "friends", "self", "blocked"]),
+  /**
+   * How you're connected already: `self` when it's your own link, `blocked` if you blocked them,
+   * `blocked_you` if they blocked you (added later).
+   */
+  status: z.enum(["none", "outgoing", "incoming", "friends", "self", "blocked", "blocked_you"]),
 });
 export type FriendLinkOwner = z.infer<typeof friendLinkOwnerSchema>;
 
@@ -315,10 +320,11 @@ export type FriendRequestResult = z.infer<typeof friendRequestResultSchema>;
 /**
  * `GET /v1/friends/status/:username`: how you're connected to someone, for their profile's "Add
  * friend" button. `none` for anyone you have nothing with, an unknown name included, so it never
- * says whether an account exists.
+ * says whether an account exists. `blocked` when you blocked them, `blocked_you` when they blocked
+ * you (ADR 0027, added later).
  */
 export const friendStatusSchema = z.object({
-  status: z.enum(["none", "outgoing", "incoming", "friends", "blocked", "self"]),
+  status: z.enum(["none", "outgoing", "incoming", "friends", "blocked", "blocked_you", "self"]),
 });
 export type FriendStatus = z.infer<typeof friendStatusSchema>;
 

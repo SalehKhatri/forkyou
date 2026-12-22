@@ -80,17 +80,19 @@ Your row on the leaderboard can carry a style, a title and up to three badges, a
 from the badges you've earned ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Everyone who sees the board sees
 them; anything from a moment badge only while you show those.
 
-Your public profile at `/u/<username>` ([ADR 0025](adr/0025-profiles-and-friends.md)) shows what the
+Your public profile at `/u/<username>` ([ADR 0027](adr/0027-profiles-and-friends.md)) shows what the
 board already does (your ranks, this week's time and top language, your row, whether you're coding
 now if you allow it), your badges, and one more figure: your current streak, as a number of days.
 Never which days, your hours, projects, lines or editors. Search engines are asked not to index it,
 and "Public profile" in Settings → Privacy turns it off. Off, everyone but your friends sees only a
-private page ([ADR 0025](adr/0025-profiles-and-friends.md)): your username and avatar, as on the board,
+private page ([ADR 0027](adr/0027-profiles-and-friends.md)): your username and avatar, as on the board,
 "Private profile" and Add friend, and your board row links there. So anyone can tell your account
 exists, and send you a friend request.
 
-Friends ([ADR 0025](adr/0025-profiles-and-friends.md)) are people you've both said yes to: one of you asks, the
-other accepts, and either can remove the other or block them at any time, without them being told.
+Friends ([ADR 0027](adr/0027-profiles-and-friends.md)) are people you've both said yes to: one of you asks, the
+other accepts, and either can remove the other without them being told, or block them at any time.
+Someone you block still sees you on the boards, like everyone, but your profile shows them only
+your avatar, name and that you've blocked them, and they can't send you friend requests.
 A friend sees what's on your public profile even when you've switched it off, and your time and top
 language on the friends board in every window (24 hours, 7 days, 30 days), even when you aren't in
 the public top 100. The online dot and your language there follow your privacy switches, as

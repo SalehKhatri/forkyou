@@ -1,7 +1,7 @@
-# 0025: Profiles and friends: who sees what
+# 0027: Profiles and friends: who sees what
 
-**Status:** accepted · **Date:** 2026-12-19 · **Area:** profiles · Merges ADR 0012, 0017, 0018 and
-0019
+**Status:** accepted · **Date:** 2026-12-21 · **Area:** profiles · Replaces ADR 0025 (which merged
+0012, 0017, 0018 and 0019): a block is now shown to the person blocked (decisions 6, 7, 11 and 17)
 
 ## Context
 
@@ -36,14 +36,14 @@ links**, in code, docs and the UI.
    hiding from it is a moderation action, not a privacy setting.
 6. **The API keeps the full profile and the private page apart.** `GET /v1/users/:username`
    answers 404 for a switched-off profile, except to a friend. `GET /v1/users/:username/private`
-   answers `{ username, avatarUrl }` for one, 404 otherwise. The web asks for it after a 404. The
-   private page is the same for everyone, so it's cached like a public profile.
+   answers `{ username, avatarUrl }` for one, 404 otherwise. The web asks for it after a 404. Both
+   answer someone the owner blocked as decision 11 says. A signed-out answer is the same for
+   everyone and cached like a public profile; a signed-in one depends on blocks, so it's sent
+   `private, no-store`.
 7. **A staff-hidden account looks exactly like an unknown name.** It answers like a username that
-   doesn't exist everywhere: profile, private page and every friend endpoint. Blocking isn't
-   hiding: someone you blocked sees what everyone sees of you (your public profile, or the private
-   page while it's off), and their friend requests fail exactly like a request to an unknown name.
-   Only a switched-off profile's existence may be revealed; your own block is yours to see. Tests
-   use `expectSameAnswer`.
+   doesn't exist everywhere: profile, private page and every friend endpoint, also to someone it
+   blocked. Only a switched-off profile's existence and a block (decision 11) may be revealed.
+   Tests use `expectSameAnswer`.
 8. **Profiles aren't indexed, and renames don't redirect.** Pages and the API answer carry
    `noindex`, so searching a name doesn't find someone's hours; sharing a link works. A renamed
    account's old `/u/` URL stops working.
@@ -53,9 +53,13 @@ links**, in code, docs and the UI.
     or not, or a link you paste anywhere. At most one link each, stored as a SHA-256 hash; you can
     replace it (the old one stops working) or turn it off. Signed out, it signs you in and comes
     back. It never gets anyone past the invite-only site.
-11. **Declining, removing and blocking are quiet.** A declined request disappears for both, and the
-    asker may ask again. Either side removes a friend at once. Blocking ends any friendship or
-    request and stops requests by name or link. Nobody is told; you can unblock.
+11. **Declining and removing are quiet; a block shows to the person blocked.** A declined request
+    disappears for both, and the asker may ask again. Either side removes a friend at once.
+    Blocking ends any friendship or request and stops requests by name or link. Someone you blocked
+    still sees you on the boards like everyone does, but your profile shows them only your avatar,
+    name and "<you> has blocked you": no ranks, time, streak, badges or row. Their requests, by name
+    or link, answer `403 blocked_you`, and your link's page says the same. Your own block is yours
+    to see, and never hides them from you. You can unblock.
 12. **A friend sees the friends board and your profile even when it's switched off.** The friends
     board ranks you and your friends in each window (24 hours, 7 days, 30 days) by time, with top
     language, top 100 or not, using the public board's rules and tie-break. Never more than a
@@ -75,10 +79,11 @@ links**, in code, docs and the UI.
 16. **Your friends and requests live on your profile; Settings keeps the link and blocks.** The
     header's "N friends" opens a dialog to accept, decline, cancel, remove or block; both places use
     `FriendGroups`.
-17. **Friend endpoints are session-only; the public profile stays the same for everyone.** API keys
-    can't read or change friends. A friend's view of a switched-off profile is built outside the
-    shared cache and sent `private, no-store`; how you're connected comes from a separate endpoint
-    (`/v1/friends/status/:username`).
+17. **Friend endpoints are session-only; the public profile is the same for everyone signed out.**
+    API keys can't read or change friends. A friend's view of a switched-off profile, and any
+    signed-in answer, is built outside the shared cache and sent `private, no-store`; how you're
+    connected comes from a separate endpoint (`/v1/friends/status/:username`, `blocked_you` when
+    they blocked you).
 18. **Data: `friendships` holds each pair once, plus `friend_blocks` and a link hash on `users`.**
     Each pair is stored in a fixed order with who asked, `pending` or `accepted`, when, and whether
     the asker saw the acceptance. Deleting an account deletes its rows. The export lists friends,
@@ -94,6 +99,10 @@ links**, in code, docs and the UI.
   reachable only by link. What the switch protects is their numbers, badges and row. Opening
   requests by name to them invites spam, which the daily limit, quiet declines and blocks answer;
   if they don't, staff tooling needs its own decision.
+- **A block shows, as on most social sites.** The blocked person sees the name on the board
+  anyway, so a profile that answered only them with "no such account" hid nothing and confused
+  them; ADR 0025 kept it secret, and this replaces that. What a block protects is the profile's
+  numbers and the friend requests, so those are what it stops.
 - **Moderation must never leak.** Hidden accounts can't be trusted on any board, and answering like
   an unknown name means nobody learns someone was moderated.
 - **SSE over polling or WebSockets.** A 5-second poll costs per open tab (about 400 queries a second

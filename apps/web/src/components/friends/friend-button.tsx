@@ -87,7 +87,8 @@ export function FriendButton({
       return "friends";
     });
 
-  if (status === "self") return null;
+  // Nothing to do with yourself, or with someone who blocked you: their page says so (ADR 0027).
+  if (status === "self" || status === "blocked_you") return null;
   const locked = busy !== null;
 
   return (

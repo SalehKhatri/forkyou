@@ -321,15 +321,18 @@ describe("GET /v1/users/:username for a friend", () => {
     expect((await app().request("/v1/users/linus", { headers: ada.cookie })).status).toBe(404);
   });
 
-  it("answers a public profile the same, publicly cached, whoever asks", async () => {
+  it("answers a friend's public profile the same as anyone's, kept private as they're signed in", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     await befriend(ada, linus, "ada");
 
-    const res = await app().request("/v1/users/linus", { headers: ada.cookie });
+    const friend = await app().request("/v1/users/linus", { headers: ada.cookie });
+    const anyone = await app().request("/v1/users/linus");
 
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("public, max-age=30");
+    expect(friend.status).toBe(200);
+    expect(await friend.json()).toEqual(await anyone.json());
+    // Blocks decide a signed-in answer (ADR 0027), so it's never shared.
+    expect(friend.headers.get("cache-control")).toBe("private, no-store");
   });
 
   it("never puts a friend's view in the shared cache for the next visitor", async () => {
@@ -381,12 +384,21 @@ describe("GET /v1/friends/status/:username", () => {
     ]);
   });
 
-  it("answers none for an unknown name and for someone who blocked you", async () => {
+  it("answers none for an unknown name, and blocked_you for someone who blocked you", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     await app().request("/v1/friends/blocks", json({ username: "ada" }, linus.cookie));
 
     expect(await status(ada.cookie, "nobody")).toBe("none");
+    expect(await status(ada.cookie, "linus")).toBe("blocked_you");
+  });
+
+  it("answers none, as for an unknown name, when the account that blocked you is hidden by staff", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const linus = await createUserWithSession(db, "linus");
+    await app().request("/v1/friends/blocks", json({ username: "ada" }, linus.cookie));
+    await setUser(linus.user.id, { leaderboardHiddenAt: NOW, leaderboardHiddenReason: "spam" });
+
     expect(await status(ada.cookie, "linus")).toBe("none");
   });
 

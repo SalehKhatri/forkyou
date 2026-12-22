@@ -6,7 +6,7 @@
 
 Badges give people something to reach for beyond the leaderboard: a streak to keep, hours to
 build up, a habit to show, a week to win. They feed row styles, public profiles
-([ADR 0025](0025-profiles-and-friends.md)) and share cards ([ADR 0010](0010-share-cards.md)). So
+([ADR 0025](0027-profiles-and-friends.md)) and share cards ([ADR 0010](0010-share-cards.md)). So
 they are data, not decoration: they need agreed rules, storage, and a clear answer to who sees
 them, because some describe habits. Some rules depend on the local time of day or calendar, while
 the server stores only UTC instants. People show badges on their leaderboard row, which must never
@@ -33,7 +33,7 @@ change the ranking or need moderation.
 5. **Your time zone is saved, and local rules use it.** The API keeps the IANA zone from your
    latest `/v1/me/stats?tz=` request (`users.time_zone`, null until then; rules use UTC until it's
    known). It's used for the badges' local days, nights, mornings and weeks, the public profile
-   streak's days ([ADR 0025](0025-profiles-and-friends.md)) and drawing your own first week.
+   streak's days ([ADR 0025](0027-profiles-and-friends.md)) and drawing your own first week.
 6. **Only you see your time zone.** Your own `/v1/me` (`timeZone`, `private, no-store`) and your
    data export return it. Never a profile, the leaderboard, the staff lookup or any public
    response. Any new use, or showing it to anyone else, needs a new ADR and the privacy docs first.

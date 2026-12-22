@@ -128,7 +128,7 @@ choose (`leaderboard_hidden_reason_visible`), on their dashboard.
 ([ADR 0024](adr/0024-moderation-and-staff.md)). Super admins aren't stored: `SUPER_ADMIN_GITHUB_IDS`
 overrides this column. `show_moment_badges` (default false) lets others see the user's moment
 badges, and `profile_public` (default true) turns their public profile on
-([ADR 0025](adr/0025-profiles-and-friends.md)). `time_zone` is the IANA zone from their latest
+([ADR 0027](adr/0027-profiles-and-friends.md)). `time_zone` is the IANA zone from their latest
 `/v1/me/stats?tz=` request, null until then. The zone is used for the badges' local days,
 nights, mornings and weeks, the days of the public profile's streak, and your own profile's first
 week, drawn on the server ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)); it's never shown to anyone else (only
@@ -139,14 +139,14 @@ so `users_username_lower_idx` indexes `lower(username)`. `row_style` (default `p
 renamed; one the catalogue no longer knows reads as the default.
 
 `friend_requests_day` and `friend_requests_sent` count the friend requests the user sent on one UTC
-day, for the daily limit (`FRIEND_REQUESTS_PER_DAY`, [ADR 0025](adr/0025-profiles-and-friends.md)). It's a
+day, for the daily limit (`FRIEND_REQUESTS_PER_DAY`, [ADR 0027](adr/0027-profiles-and-friends.md)). It's a
 counter rather than a count of `friendships` rows, because cancelling or declining a request deletes
 its row, and the limit has to hold anyway. `friend_link_hash` is the SHA-256 of the user's friend
 link token (unique, null while they have no link), and `friend_link_created_at` when they made it.
 Making a new link replaces the hash, so the old link stops working; the token itself is never
 stored.
 
-**`friendships`**: friendships and friend requests (ADR 0025), one row per pair. `user_a` is always
+**`friendships`**: friendships and friend requests (ADR 0027), one row per pair. `user_a` is always
 the smaller id (a check constraint), so a pair can't be stored twice in either order. `requested_by`
 is whoever asked; `status` is `pending` until the other person accepts, then `accepted` with
 `accepted_at` set. `accept_seen_at` is when the person who asked saw that it was accepted (null until
@@ -157,7 +157,7 @@ and a request crossing a cancel never acts on a row that's gone. The primary key
 rows as `user_a`; `friendships_user_b_idx` finds them as `user_b`. Hidden accounts keep their rows:
 moderation keeps them off boards, not out of friends.
 
-**`friend_blocks`**: who has blocked whom (ADR 0025). Blocking deletes the pair's `friendships` row,
+**`friend_blocks`**: who has blocked whom (ADR 0027). Blocking deletes the pair's `friendships` row,
 under the same pair lock as sending, so a request racing a block can't slip in after it. A row is
 written only for someone the blocker can already see (a public profile or a switched-off one's
 private page, or a request or friendship between them), so the blocked list never reveals an

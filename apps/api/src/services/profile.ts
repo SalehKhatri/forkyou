@@ -20,11 +20,16 @@ import { isOnline } from "./presence.js";
 import { countStreaks } from "./stats.js";
 
 /**
- * The private page of a switched-off profile (ADR 0019): username and avatar, nothing else. Null
+ * The private page of a switched-off profile (ADR 0027): username and avatar, nothing else. Null
  * for no account by that name, a public profile (show that instead), or an account hidden by staff,
  * which answers exactly like no account at all. The same for everyone, so it may be cached.
+ * `blockedYou` gives the page to someone the owner blocked whatever the switch, marked so.
  */
-export async function getPrivateProfile(db: Db, username: string): Promise<PrivateProfile | null> {
+export async function getPrivateProfile(
+  db: Db,
+  username: string,
+  { blockedYou = false }: { blockedYou?: boolean } = {},
+): Promise<PrivateProfile | null> {
   const [user] = await db
     .select({
       username: users.username,
@@ -35,7 +40,9 @@ export async function getPrivateProfile(db: Db, username: string): Promise<Priva
     .from(users)
     .where(usernameIs(username))
     .limit(1);
-  if (!user || user.profilePublic || user.leaderboardHiddenAt !== null) return null;
+  if (!user || user.leaderboardHiddenAt !== null) return null;
+  if (blockedYou) return { username: user.username, avatarUrl: user.avatarUrl, blockedYou: true };
+  if (user.profilePublic) return null;
   return { username: user.username, avatarUrl: user.avatarUrl };
 }
 

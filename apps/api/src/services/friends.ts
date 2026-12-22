@@ -24,8 +24,9 @@ import { notifyFriend } from "../lib/events.js";
  * requests; accepting, declining and removing are single conditional statements.
  *
  * A block ends anything between two people and stops the blocked one asking again, by name or by
- * friend link. Nothing here ever tells someone they were blocked or declined, or whether a username
- * exists: those all answer like nothing is there.
+ * friend link, and it tells them so (`blocked_you`, ADR 0027). Nothing here tells someone they were
+ * declined, or whether a username exists or was hidden by staff: those answer like nothing is
+ * there.
  */
 
 /** The pair's two ids in the order they're stored. */
@@ -55,6 +56,34 @@ async function findOther(db: Db | Tx, me: User, username: string): Promise<User 
  * to everyone (ADR 0019), so it's reachable by name like a public one.
  */
 const askableByName = (u: User) => u.leaderboardHiddenAt === null;
+
+/** The answer to someone `username` blocked, wherever they'd act (ADR 0027): they're told. */
+const blockedYou = (username: string) =>
+  new AppError(403, "blocked_you", `${username} has blocked you`);
+
+/**
+ * Whether the account named `username` has blocked `viewer`, for its profile and private page
+ * (ADR 0027). False for an unknown name, for a staff-hidden account (which must look unknown even
+ * to someone it blocked), and whenever `viewer` blocked them too: your own block comes first and
+ * never hides them from you, so their blocking you back changes nothing you see. One query.
+ */
+export async function blockedByName(db: Db, username: string, viewer: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: friendBlocks.blockerId })
+    .from(friendBlocks)
+    .innerJoin(users, eq(users.id, friendBlocks.blockerId))
+    .where(
+      and(
+        usernameIs(username),
+        eq(friendBlocks.blockedId, viewer),
+        isNull(users.leaderboardHiddenAt),
+        sql`not exists (select 1 from ${friendBlocks} mine
+          where mine.blocker_id = ${viewer} and mine.blocked_id = ${users.id})`,
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
 
 /** Whether `blocker` has blocked `blocked`. */
 async function hasBlocked(db: Db | Tx, blocker: string, blocked: string): Promise<boolean> {
@@ -176,10 +205,11 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
  * already asked you, this accepts theirs instead (`friends`). Asking again while your request
  * waits changes nothing and isn't counted.
  *
- * Refuses with 404 when there's nobody to ask: an unknown name or link, someone who blocked you,
- * or, by name, someone hidden by staff (a link is its owner's consent, so it reaches them anyway).
- * A switched-off profile is reached by name like a public one (ADR 0019). Also 400 for yourself, 409 if you're already friends or you've blocked them, and
- * 429 past FRIEND_REQUESTS_PER_DAY.
+ * Refuses with 404 when there's nobody to ask: an unknown name or link, or, by name, someone hidden
+ * by staff (a link is its owner's consent, so it reaches them anyway), even if they blocked you.
+ * A switched-off profile is reached by name like a public one (ADR 0027). Also 403 `blocked_you`
+ * when they blocked you, 400 for yourself, 409 if you're already friends or you've blocked them,
+ * and 429 past FRIEND_REQUESTS_PER_DAY.
  */
 export async function sendFriendRequest(
   db: Db,
@@ -213,11 +243,12 @@ export async function sendFriendRequest(
     if (await hasBlocked(tx, me.id, other.id)) {
       throw new AppError(409, "blocked", `You've blocked ${other.username}. Unblock them first.`);
     }
-    // Someone who blocked you looks exactly like nobody, so they're never told.
-    if (await hasBlocked(tx, other.id, me.id)) throw nobody();
     // With nothing between you yet, someone hidden by staff looks like an unknown name. Once
-    // they've asked you, their name is already in your list, so asking back works.
+    // they've asked you, their name is already in your list, so asking back works. Checked before
+    // their block, so a block never reveals a hidden account.
     if (!existing && !viaLink && !askableByName(other)) throw nobody();
+    // Someone who blocked you says so (ADR 0027).
+    if (await hasBlocked(tx, other.id, me.id)) throw blockedYou(other.username);
 
     if (existing?.status === "accepted") {
       throw new AppError(409, "already_friends", `You're already friends with ${other.username}`);
@@ -326,8 +357,8 @@ export async function removeFriend(db: Db, me: User, username: string): Promise<
 
 /**
  * Whose friend link this is, and how you're connected already, for the page a link opens:
- * `blocked` if you've blocked them. 404 for an unknown or replaced link, and for one whose owner
- * has blocked you, which look the same. Your own block is checked first, as when sending.
+ * `blocked` if you've blocked them, `blocked_you` if they blocked you (ADR 0027). 404 for an
+ * unknown or replaced link. Your own block is checked first, as when sending.
  */
 export async function resolveFriendLink(db: Db, me: User, token: string): Promise<FriendLinkOwner> {
   const owner = await linkOwner(db, token);
@@ -335,7 +366,7 @@ export async function resolveFriendLink(db: Db, me: User, token: string): Promis
   const person = { username: owner.username, avatarUrl: owner.avatarUrl };
   if (owner.id === me.id) return { ...person, status: "self" };
   if (await hasBlocked(db, me.id, owner.id)) return { ...person, status: "blocked" };
-  if (await hasBlocked(db, owner.id, me.id)) throw notFound("Friend link");
+  if (await hasBlocked(db, owner.id, me.id)) return { ...person, status: "blocked_you" };
   const row = await pairRow(db, me.id, owner.id);
   if (!row) return { ...person, status: "none" };
   if (row.status === "accepted") return { ...person, status: "friends" };
@@ -436,8 +467,9 @@ export async function areFriends(db: Db, x: string, y: string): Promise<boolean>
 
 /**
  * How you're connected to `username`, for their profile's "Add friend" button. Answers `none` for
- * anyone you have nothing with, including unknown names and anyone who blocked you, so it never
- * says whether an account exists or that you were blocked. Your own block shows as `blocked`.
+ * anyone you have nothing with, unknown names and staff-hidden accounts included, so it never says
+ * whether an account exists. Your own block shows as `blocked`; theirs on you as `blocked_you`
+ * (ADR 0027).
  */
 export async function friendStatus(db: Db, me: User, username: string): Promise<FriendStatus> {
   const [other] = await db.select().from(users).where(usernameIs(username)).limit(1);
@@ -445,6 +477,9 @@ export async function friendStatus(db: Db, me: User, username: string): Promise<
   if (other.id === me.id) return { status: "self" };
   if (await hasBlocked(db, me.id, other.id)) return { status: "blocked" };
   const row = await pairRow(db, me.id, other.id);
+  // A block ends any friendship, so a block on you means no row. A hidden account stays unknown.
+  if (!row && askableByName(other) && (await hasBlocked(db, other.id, me.id)))
+    return { status: "blocked_you" };
   if (!row) return { status: "none" };
   if (row.status === "accepted") return { status: "friends" };
   return { status: row.requestedBy === me.id ? "outgoing" : "incoming" };

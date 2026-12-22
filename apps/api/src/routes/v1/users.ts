@@ -4,6 +4,7 @@ import type { AppEnv } from "../../context.js";
 import { notFound } from "../../lib/errors.js";
 import { validate } from "../../lib/validate.js";
 import { sessionUser } from "../../middleware/auth.js";
+import { blockedByName } from "../../services/friends.js";
 import {
   getPrivateProfile,
   getProfileForFriend,
@@ -20,15 +21,18 @@ export const userRoutes = new Hono<AppEnv>()
     async (c) => {
       const { username } = c.req.valid("param");
       const { db, profileCache, now } = c.var.deps;
+      // The page carries noindex (ADR 0012); so does the data behind it, reachable via /api.
+      c.header("X-Robots-Tag", "noindex");
+      // Someone the owner blocked sees only the private page, saying so (ADR 0027): the profile
+      // answers them like an unknown name, so the web asks for that page next.
+      const viewer = await sessionUser(c);
+      if (viewer && (await blockedByName(db, username, viewer.id))) throw notFound("User");
       const profile = await profileCache.getOrSet(username.toLowerCase(), async () =>
         getPublicProfile(db, username, await allBoards(c), now()),
       );
-      // The page carries noindex (ADR 0012); so does the data behind it, reachable via /api.
-      c.header("X-Robots-Tag", "noindex");
       if (!profile) {
         // A friend sees a switched-off profile anyway (ADR 0017). It's their view alone, so it's
         // built outside the shared cache and never cached anywhere.
-        const viewer = await sessionUser(c);
         const forFriend = viewer
           ? await getProfileForFriend(db, viewer, username, () => allBoards(c), now())
           : null;
@@ -37,7 +41,8 @@ export const userRoutes = new Hono<AppEnv>()
         c.header("Cache-Control", "private, no-store");
         return c.json(forFriend);
       }
-      c.header("Cache-Control", "public, max-age=30");
+      // A signed-in answer depends on blocks, so only a signed-out one may be shared.
+      c.header("Cache-Control", viewer ? "private, no-store" : "public, max-age=30");
       return c.json(profile);
     },
   )
@@ -46,13 +51,18 @@ export const userRoutes = new Hono<AppEnv>()
     validate("param", z.object({ username: z.string().min(1).max(39) })),
     async (c) => {
       const { db } = c.var.deps;
-      const page = await getPrivateProfile(db, c.req.valid("param").username);
+      const { username } = c.req.valid("param");
+      const viewer = await sessionUser(c);
+      const blockedYou = viewer ? await blockedByName(db, username, viewer.id) : false;
+      const page = await getPrivateProfile(db, username, { blockedYou });
       c.header("X-Robots-Tag", "noindex");
-      // Unknown, public and hidden by staff all answer alike; only a switched-off profile has one.
+      // Unknown, public and hidden by staff all answer alike; only a switched-off profile has one,
+      // and someone the owner blocked gets it for any profile (ADR 0027).
       if (!page) throw notFound("User");
-      // The same for everyone, and only a username and avatar: cached like a public profile, but
-      // not in the server's own cache, so switching the profile off shows it at once.
-      c.header("Cache-Control", "public, max-age=30");
+      // Only a username and avatar: a signed-out answer is the same for everyone and cached like a
+      // public profile (not in the server's own cache, so switching the profile off shows at
+      // once); a signed-in one depends on blocks.
+      c.header("Cache-Control", viewer ? "private, no-store" : "public, max-age=30");
       return c.json(page);
     },
   );
