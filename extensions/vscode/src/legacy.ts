@@ -8,8 +8,8 @@ export interface StateStore {
 }
 
 /**
- * Deletes a 1.x API key left in `globalState`. 1.x keys no longer exist on the server, so the key
- * is never sent anywhere. Returns true if one was found, so the caller can ask for a new key.
+ * Deletes a 1.x key left in `globalState` without ever sending it (the server no longer has them).
+ * True if one was found, so the caller can ask for a new key.
  */
 export async function removeLegacyKey(state: StateStore): Promise<boolean> {
   if (state.get(LEGACY_KEY) === undefined) return false;

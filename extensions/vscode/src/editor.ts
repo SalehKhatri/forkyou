@@ -17,21 +17,17 @@ const TICK_MS = 10_000;
 const MAX_PROJECT_LENGTH = 128;
 
 /**
- * Feeds activity in this window to `tracker` until disposed. Disposing closes the open session.
- * Only the language and the workspace folder name are read; file names and paths never leave this
- * function. Nothing counts while the window isn't focused.
+ * Feeds this window's activity to `tracker` until disposed (disposing closes the open session).
+ * Reads only the language and folder name, never file names or paths. Unfocused time never counts.
  */
 export function watchEditor(tracker: ActivitySink): vscode.Disposable {
-  /** Activity in a code document: attributed to its language and project. */
   const onCode = (document: vscode.TextDocument, lines?: { added: number; removed: number }) => {
     if (!vscode.window.state.focused) return;
     const context = workContext(document);
     if (context) tracker.activity(context, lines);
   };
-  /**
-   * Activity elsewhere in VS Code (terminal, debugger, tasks, notebooks, focusing the window).
-   * Attributed to the active editor if there is one; otherwise it only extends the open session.
-   */
+  // Activity outside a document (terminal, debugger, tasks, notebooks, refocusing) is credited to
+  // the active editor; without one it only extends the open session.
   const onWorkspace = () => {
     if (!vscode.window.state.focused) return;
     const document = vscode.window.activeTextEditor?.document;
@@ -42,10 +38,10 @@ export function watchEditor(tracker: ActivitySink): vscode.Disposable {
   const timer = setInterval(() => tracker.tick(), TICK_MS);
 
   return vscode.Disposable.from(
-    // Code: edits, cursor moves, scrolling, switching editors.
     vscode.workspace.onDidChangeTextDocument((event) => {
-      // Edits to background documents (formatters, Git, other extensions) aren't the user typing.
+      // Also fires with no content change when only the dirty state changes (e.g. a save).
       if (event.contentChanges.length === 0) return;
+      // Edits to background documents (formatters, Git, other extensions) aren't the user typing.
       if (event.document !== vscode.window.activeTextEditor?.document) return;
       onCode(event.document, countLines(event.contentChanges));
     }),
@@ -57,7 +53,6 @@ export function watchEditor(tracker: ActivitySink): vscode.Disposable {
       if (state.focused) onWorkspace();
       else tracker.end();
     }),
-    // Terminal, tasks, debugger, notebooks.
     vscode.window.onDidChangeActiveTerminal(onWorkspace),
     vscode.window.onDidChangeTerminalState(onWorkspace),
     ...optionalEvents(vscode.window, [

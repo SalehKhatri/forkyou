@@ -25,7 +25,6 @@ export class Credentials {
     return this.secrets.get(SECRET_API_KEY);
   }
 
-  /** Checks `key` with the server and saves it if valid and nothing newer happened meanwhile. */
   async signIn(
     key: string,
     verify: (key: string) => Promise<ApiResult<MeResponse>>,
@@ -43,7 +42,6 @@ export class Credentials {
   }
 }
 
-/** What to tell the user when checking a key failed. */
 export function keyCheckMessage(failure: ApiFailure, apiUrl: string): string {
   switch (failure) {
     case "unauthorized":

@@ -2,9 +2,9 @@ import { type MeResponse, meResponseSchema } from "@forkyou/shared";
 
 /** How a failed request should be handled. See docs/extensions.md → Sync. */
 export type ApiFailure =
-  /** 401: the key is missing, wrong or revoked. Stop and ask for a new one. */
+  /** The key is missing, wrong or revoked. Stop and ask for a new one. */
   | "unauthorized"
-  /** 410: this extension version is no longer supported. Ask the user to update. */
+  /** This extension version is no longer supported. Ask the user to update. */
   | "outdated"
   /** Other 4xx: a bug in the extension. Don't retry the same request. */
   | "rejected"
@@ -28,7 +28,7 @@ export interface ApiClientOptions {
   timeoutMs?: number;
 }
 
-/** Thin client for the ForkYou API. Never throws: every outcome is an `ApiResult`. */
+/** Never throws: every outcome is an `ApiResult`. */
 export class ApiClient {
   private readonly fetchFn: FetchFn;
   private readonly timeoutMs: number;
@@ -38,7 +38,6 @@ export class ApiClient {
     this.timeoutMs = options.timeoutMs ?? 15_000;
   }
 
-  /** The key's owner. Used to check a key before saving it. */
   me(apiKey: string): Promise<ApiResult<MeResponse>> {
     return this.request("GET", "/v1/me", apiKey, undefined, meResponseSchema);
   }

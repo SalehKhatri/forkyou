@@ -22,7 +22,6 @@ beforeEach(() => {
   });
 });
 
-/** Moves the fake clock forward. */
 const advance = (ms: number) => {
   now += ms;
 };

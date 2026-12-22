@@ -1,13 +1,11 @@
 import type { Presence } from "./presence.js";
 import type { SessionTracker } from "./tracker.js";
 
-/** What receives activity: the session tracker, and presence alongside it. */
 export type ActivitySink = Pick<SessionTracker, "activity" | "keepAlive" | "end" | "tick">;
 
 /**
- * Every editor event goes to both the session tracker and presence. Ending a session (the window
- * lost focus or tracking stopped) only stops the heartbeat (`Presence.leftWindow`); signing out and
- * closing VS Code call `presence.inactive()` themselves.
+ * Sends every event to both. `end()` (blur, tracking stopped) only stops presence's heartbeat;
+ * signing out and closing VS Code call `presence.inactive()` themselves.
  */
 export function activitySink(tracker: ActivitySink, presence: Presence): ActivitySink {
   return {

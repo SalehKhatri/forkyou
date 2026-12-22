@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LEGACY_KEY, removeLegacyKey } from "./legacy.js";
 
-/** An in-memory stand-in for `vscode.Memento`. */
 function memento(initial: Record<string, unknown> = {}) {
   const values = new Map(Object.entries(initial));
   return {
