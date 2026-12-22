@@ -79,9 +79,10 @@ this change. Most changes won't need it; say which way you decided.
 needed one "not needed" or leaves one out. Check each one reviewed
 the current snapshot (`git diff --cached <tree>` shows nothing it hasn't seen, beyond fixes for
 should-fix and nits) and that every blocker was fixed and re-checked. If one is missing, start it
-now with the brief there. `perf-bench` may still be running: the PR opens with it marked
-"running", and its rows are pushed before merging. Show the user its
-verdict, each finding with what was done about it, and the report file's path.
+now with the brief there. When `perf-bench` is listed, `pnpm perf:bench` ran on the snapshot the
+reviews saw, or again after a fix to a path it's listed for: its verdict goes on the Review line,
+and the `docs/performance.md` rows it printed are in the diff, with the PR's number for `#PR`. Show the user each verdict, each finding with what was done about it, and the report
+file's path.
 
 ## 7. Nothing private
 

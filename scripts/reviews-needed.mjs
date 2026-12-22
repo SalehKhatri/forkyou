@@ -2,10 +2,10 @@
 /**
  * Which reviews a change needs, from the paths it touches. These rules are the only copy, so it's
  * decided the same way every time. A file whose diff only changes comments needs the reviewer, not
- * the design critic or perf-bench, except that a comment edit on a schema.ts line containing
- * `index(` or `uniqueIndex(` still gets perf-bench. With `--body`, it also checks a PR
- * description's Review section gives every agent a line, and doesn't call a needed one "not
- * needed". The ship-check skill runs both.
+ * the design critic or perf-bench (the `pnpm perf:bench` script), except that a comment edit on
+ * a schema.ts line containing `index(` or `uniqueIndex(` still gets perf-bench. With `--body`, it
+ * also checks a PR description's Review section gives every agent a line, and doesn't call a
+ * needed one "not needed". The ship-check skill runs both.
  *
  *   node scripts/reviews-needed.mjs                          # against main, staged work included
  *   node scripts/reviews-needed.mjs --base origin/main --body <pr-body.md>
@@ -20,7 +20,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 export const AGENTS = ["reviewer", "design-critic", "perf-bench", "ship-check"];
 
-/** The services whose queries carry the busiest endpoints: a change there gets perf-bench. */
+/** The services whose queries carry the busiest endpoints: a change there gets `pnpm perf:bench`. */
 export const BUSY_SERVICES = [
   "ingest",
   "rollups",

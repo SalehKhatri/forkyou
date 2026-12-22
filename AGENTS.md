@@ -38,7 +38,7 @@ pnpm --filter @forkyou/api db:reset-agent agent-critic  # start an agent's dev a
 pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from coding_sessions
 pnpm --filter @forkyou/api db:award-badges     # award the badges everyone's history earned
 pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
-pnpm perf:bench [--full]  # main vs the working tree on a throwaway Docker stack: verdict + docs rows (~15 min)
+pnpm perf:bench [--full]  # main vs the working tree on a throwaway Docker stack: verdict + docs rows (~17 min)
 node .claude/skills/verify-ui/sweep.mjs --pages '/' --session-file .agent-main-session  # look at pages (docs/development.md)
 ```
 

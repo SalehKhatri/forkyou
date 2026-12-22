@@ -2,11 +2,12 @@
 
 Checks how the API copes with realistic traffic and data volume. The current numbers and
 conclusions are in [docs/performance.md](../../../../docs/performance.md); rerun this before a
-release that touches ingestion, presence, stats, the leaderboard, profiles or friends. AI agents can run the whole
-comparison of `main` and a branch with the `perf-bench` agent (`.claude/agents/perf-bench.md`).
+release that touches ingestion, presence, stats, the leaderboard, profiles or friends.
+`pnpm perf:bench` runs the whole comparison of `main` and a branch (below).
 
 - `seed.sql` creates 2,000 users with API keys (`fy_load_1` … `fy_load_2000`), browser login
-  sessions (cookie `fy_load_session_1` …) and 30 days of sessions, about 2.4 million rows. It also
+  sessions (cookie `fy_load_session_1` …) and 30 days of sessions, about 2.7 million
+  rows, varying by a few hundred thousand between seeds ([#233](https://github.com/SalehKhatri/forkyou/issues/233)). It also
   makes friends ([ADR 0027](../../../../docs/adr/0027-profiles-and-friends.md)): user N with N+1 … N+5, so most
   people have about 10; every hundredth user with the next 200 as well; and `load1`
   with everyone (1,999), the worst case. One profile in ten is switched off.
