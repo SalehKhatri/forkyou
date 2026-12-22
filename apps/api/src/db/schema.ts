@@ -255,9 +255,10 @@ export const friendships = pgTable(
 );
 
 /**
- * Who has blocked whom (ADR 0017). A block ends any friendship or request between the two and stops
- * the blocked person sending requests, by name or by link. They aren't told. Both sides' rows go
- * with either account.
+ * Who has blocked whom (ADR 0027). A block ends any friendship or request between the two and stops
+ * the blocked person sending requests, by name or by link. They're told when they next act: their
+ * requests answer `403 blocked_you` and the profile says so. Both sides' rows go with either
+ * account.
  */
 export const friendBlocks = pgTable(
   "friend_blocks",
