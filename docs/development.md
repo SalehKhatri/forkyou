@@ -109,6 +109,14 @@ alongside the demo users, deleting nothing of yours, and writes their logins to
 changed, recreates it with a week of sample coding and writes a new login file. Run it when an
 agent's data gets in the way or its login expires (after 30 days).
 
+## Session status
+
+A Claude Code session in this repo starts by running `node scripts/session-status.mjs`
+(`.claude/settings.json` → SessionStart): the branch and its uncommitted files, the branch's open
+PR and its CI, the next open issue on the launch plan (#67), and open issues that aren't on it. It
+reads git and `gh`, so it's never stale; without `gh` it prints only what git knows. Run it yourself
+any time.
+
 ## GitHub
 
 Ruleset and environment: [deployment.md → Pipelines](deployment.md#pipelines).

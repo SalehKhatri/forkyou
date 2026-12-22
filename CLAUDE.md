@@ -197,6 +197,8 @@ Docs change in the same change as the code:
 
 ## Local environment notes
 
+- Each session starts with `scripts/session-status.mjs`'s summary (branch, open PR and its CI, next
+  issue): where the work stands comes from git and GitHub, not a note.
 - Tests need Postgres (`pg_isready`, or `docker compose up -d postgres`). If it's down, say so;
   never skip tests.
 - **Work in the main checkout, on a branch.** The user's `pnpm dev` runs from it, so they see each
