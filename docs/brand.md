@@ -150,8 +150,9 @@ the pixel font. On your row the style replaces the cyan tint; ring, tag and Embe
 - **Styles.** _Scoreboard_ is the LED panel, pixel figures glowing cyan (amber for streaks and
   longest days). _Daylight_ is `bg` with `accent` figures; _Ember_ a `win` to `win-deep` gradient
   with `fg` text; both use Bricolage with `tabular-nums`, as light surfaces do.
-- **Lights mean what they do on the profile** (one is 30 minutes, 16 fill 8 hours, best day amber).
-  **Ember sits in the footer**, never over a number: shades for a week or rank, party otherwise.
+- **A light is 30 minutes, as on the profile**, and the best day is amber. A card row is always 16
+  lights (8 hours), unlike the profile's rows, which grow with the busiest day. **Ember sits in the
+  footer**, never over a number: shades for a week or rank, party otherwise.
 - `next/og` has no CSS variables or image filters, so `ShareCard` writes the colours out (keep them
   in step with the tokens), and dark language logos sit on a light tile on Scoreboard, not inverted.
 
