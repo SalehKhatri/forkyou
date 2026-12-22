@@ -1,13 +1,12 @@
 import { BADGE_IDS, BADGES, type BadgeId, type MeBadgesResponse } from "@forkyou/shared";
 
 /**
- * Turns `GET /v1/me/badges` into what the Badges card and the "earned" toast show (ADR 0026,
- * docs/brand.md → Badges). Every number here comes from the API; nothing is made up.
+ * Turns `GET /v1/me/badges` into what the Badges card and the "earned" toast show (ADR 0026).
+ * Every number here comes from the API; nothing is made up.
  */
 
 const ROMAN = ["", "", " II", " III"];
 
-/** A badge's name with its tier, for tiered badges past the first: "Night owl II". */
 export function tierName(badge: BadgeId, tier: number): string {
   const { name, tiers } = BADGES[badge];
   if (badge === "anniversary") return tier > 1 ? `${name}, year ${tier}` : name;
@@ -26,7 +25,6 @@ export function badgeArt(badge: BadgeId, tier: number): { src: string; scale: nu
     : { src: `/brand/badge-${badge}.svg`, scale: 1 };
 }
 
-/** Short units for the shelf: "25 nights", "10 hours". */
 const SHORT_UNIT: Record<BadgeId, [one: string, many: string]> = {
   spark: ["day", "days"],
   kindling: ["day", "days"],
@@ -55,7 +53,6 @@ const count = (badge: BadgeId, n: number) => {
   return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 };
 
-/** What an earned tier was for: "7 days", "25 nights", "Top 3", "Year 2". */
 function earnedFor(badge: BadgeId, tier: number): string {
   if (badge === "podium") return "Top 3";
   if (badge === "champion") return "#1";
@@ -74,13 +71,12 @@ export type ShelfBadge = {
   scale: number;
   /** Under the name: what it was for, or progress towards it ("12 of 30"). */
   status: string;
-  /** For screen readers: "Bonfire, not earned yet, 12 of 30 days". */
+  /** For screen readers. */
   label: string;
   /** Anniversary's year ("2Y"), drawn on the artwork by the web because it keeps counting. */
   yearTag: string | null;
 };
 
-/** Every badge in the catalogue's order, each at the highest tier earned. */
 export function shelf(data: MeBadgesResponse): ShelfBadge[] {
   const best = new Map<BadgeId, number>();
   for (const e of data.earned) best.set(e.badge, Math.max(best.get(e.badge) ?? 0, e.tier));
@@ -106,7 +102,6 @@ export function shelf(data: MeBadgesResponse): ShelfBadge[] {
   });
 }
 
-/** An earned tier on a shelf: its name, artwork and what it was for. */
 function earnedItem(badge: BadgeId, tier: number): ShelfBadge {
   const name = tierName(badge, tier);
   const status = earnedFor(badge, tier);
@@ -123,8 +118,8 @@ function earnedItem(badge: BadgeId, tier: number): ShelfBadge {
 }
 
 /**
- * Someone else's shelf on their public profile (ADR 0027): only what they've earned, as the API
- * sends it (each badge at its highest tier, in catalogue order). Never progress: that's theirs.
+ * Someone else's shelf: only what they've earned, in the API's order. Never progress: that's
+ * theirs.
  */
 export function earnedShelf(badges: ReadonlyArray<{ badge: BadgeId; tier: number }>): ShelfBadge[] {
   return badges.filter((b) => b.tier > 0).map((b) => earnedItem(b.badge, b.tier));
@@ -137,11 +132,9 @@ export type NextBadge = {
   next: number;
   /** 0 to 100, for the bar. */
   percent: number;
-  /** The number left to go, from the user's own progress. */
   hint: string;
 };
 
-/** What each badge's next tier needs, said plainly. `left` is what's still to go. */
 function hintFor(badge: BadgeId, next: number, left: number): string {
   const family = BADGES[badge].family;
   if (family === "streaks") return `A ${next}-day streak earns it. Keep coding every day.`;
@@ -179,10 +172,8 @@ export function nextBadge(data: MeBadgesResponse): NextBadge | null {
   return pick;
 }
 
-/** The tier a threshold belongs to. */
 const tierOf = (badge: BadgeId, threshold: number) => BADGES[badge].tiers.indexOf(threshold) + 1;
 
-/** "You earned Bonfire!", or "You earned Bonfire and 2 more!" for several at once. */
 export function earnedMessage(unseen: { badge: BadgeId; tier: number }[]): string | null {
   const [first, ...rest] = unseen;
   if (!first) return null;

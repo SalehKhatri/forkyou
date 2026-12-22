@@ -2,7 +2,7 @@ import type { LeaderboardEntry } from "@forkyou/shared";
 
 type Row = Pick<LeaderboardEntry, "style" | "title" | "badges">;
 
-/** The round 8 rows: what a few people chose from the badges they earned. */
+/** What a few people chose from the badges they earned. */
 const ROWS: Record<string, Row> = {
   ada: {
     style: "gold",
@@ -33,11 +33,7 @@ const ROWS: Record<string, Row> = {
 };
 const PLAIN: Row = { style: "plain", title: null, badges: [] };
 
-/**
- * Where a few of them were at the comparison point (ADR 0023), so every kind of movement shows:
- * linus up one, grace down one, demo new, and "you" up from #14 past ken. Everyone else is where
- * they were.
- */
+/** Where a few of them were at the comparison point, so every kind of movement shows. */
 const PREVIOUS: Record<string, number | null> = {
   linus: 3,
   grace: 2,
@@ -48,9 +44,8 @@ const PREVIOUS: Record<string, number | null> = {
 };
 
 /**
- * A made-up board for /dev/ui and tests: 16 invented people, "you" at #12 with tove just above
- * and ken just below, as on the leaderboard design, and four with row styles. Never shown as real
- * people.
+ * A made-up board for /dev/ui and tests, never shown as real people: "you" at #12 with tove just
+ * above and ken just below.
  */
 const PEOPLE: Array<[string, string | null, number, boolean]> = [
   ["ada", "rust", 1868, true],

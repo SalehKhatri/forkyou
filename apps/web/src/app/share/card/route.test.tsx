@@ -57,7 +57,8 @@ beforeEach(() => {
 });
 
 describe("GET /share/card", () => {
-  // Every card, at every size, in every style: 36 images. SHARE_CARDS_OUT=<dir> saves them to look at.
+  // Every card, at every size, in every style: 36 images. SHARE_CARDS_OUT=<dir> saves them to
+  // look at.
   for (const kind of CARD_KINDS) {
     for (const size of Object.keys(CARD_SIZES) as (keyof typeof CARD_SIZES)[]) {
       for (const style of CARD_STYLES) {

@@ -10,7 +10,7 @@ import { getFriendStatus, getMe, getPrivateProfile, getPublicProfile } from "@/l
 type Props = { params: Promise<{ username: string }> };
 
 // Profiles stay out of search engines, so searching someone's name doesn't turn up their coding
-// hours (ADR 0027). A shared link still works.
+// hours. A shared link still works.
 const robots: Metadata["robots"] = { index: false };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -20,10 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Someone's public profile at `/u/<username>`, for anyone, signed in or not, with Add friend
- * (ADR 0027). A friend also sees a switched-off profile; anyone else sees its private page, with
- * only the name and avatar. Someone the owner blocked sees that page for any profile, saying so.
- * A missing account and one hidden by staff get the same 404 as any page that doesn't exist.
+ * Open to anyone (ADR 0027). Friends see a switched-off profile, others its private page; a missing
+ * or staff-hidden account gets the same 404 as any page that doesn't exist.
  */
 export default async function PublicProfilePage({ params }: Props) {
   const { username } = await params;

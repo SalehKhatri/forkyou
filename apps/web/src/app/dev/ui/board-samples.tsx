@@ -1,7 +1,6 @@
 import { Board } from "@/components/board/board";
 import { SAMPLE_BOARD } from "@/lib/sample-board";
 
-/** The board with made-up people and "you" at #12, in one theme. */
 export function BoardSamples({ theme }: { theme: "light" | "dark" }) {
   return (
     <div

@@ -1,3 +1,4 @@
+// Live friend events (ADR 0027).
 import { type FriendEventData, type FriendEventType, friendEventDataSchema } from "@forkyou/shared";
 
 /** The parts of `EventSource` this uses, so tests can pass a fake. */
@@ -6,7 +7,6 @@ export type EventSourceLike = {
   addEventListener(type: string, listener: (event: MessageEvent<string>) => void): void;
   close(): void;
 };
-/** The parts of `document` this uses. */
 export type VisibilityLike = {
   readonly visibilityState: DocumentVisibilityState;
   addEventListener(type: "visibilitychange", listener: () => void): void;
@@ -22,13 +22,8 @@ export type FriendEventHandlers = {
 const EVENT_TYPES: FriendEventType[] = ["friend_request", "friend_accepted"];
 
 /**
- * Keeps one live friend-event stream (ADR 0027, `GET /v1/me/events`) open while the page is
- * visible, and closed while it's hidden, so a background tab costs the server nothing. Events sent
- * while it's closed aren't kept, so every `ready` (the first open, the browser reconnecting by
- * itself, the tab coming back) asks the caller to catch up.
- *
- * A stream the server refuses (401 signed out, 429 too many tabs) stays closed until the tab is
- * shown again, rather than retrying in a loop. Returns a function that stops everything.
+ * Open only while the page is visible; a refused stream waits for the tab to show again. Events
+ * sent while closed are lost, so every `ready` (reconnects too) asks the caller to catch up.
  */
 export function watchFriendEvents(
   handlers: FriendEventHandlers,
@@ -94,16 +89,11 @@ export function announceFriendsChanged() {
   window.dispatchEvent(new Event(FRIENDS_CHANGED));
 }
 
-/** Calls `listener` after each `announceFriendsChanged()`; returns a function that stops it. */
 export function onFriendsChanged(listener: () => void): () => void {
   window.addEventListener(FRIENDS_CHANGED, listener);
   return () => window.removeEventListener(FRIENDS_CHANGED, listener);
 }
 
-/**
- * What a toast says about acceptances: "ada accepted your friend request." for one, "ada and 2
- * others accepted your friend requests." for more. Null for none.
- */
 export function acceptedLine(usernames: string[]): string | null {
   const [first, ...rest] = usernames;
   if (first === undefined) return null;

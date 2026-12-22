@@ -7,12 +7,10 @@ export type DayRow = {
   key: string;
   /** "Mon" ("Today" for today), or "Nov" by month. */
   name: string;
-  /** "14 Nov", or "2026" by month. */
   sub: string;
-  /** For screen readers: "Saturday, 14 November: 2h 14m". */
+  /** For screen readers. */
   label: string;
   seconds: number;
-  /** How many of the row's lights are lit. */
   lit: number;
   tone: "today" | "best" | "normal";
 };
@@ -21,14 +19,12 @@ export type RowGroup = "day" | "month";
 
 export type DayChart = {
   rows: DayRow[];
-  /** Lights per row, the same for every row so they line up. */
+  /** The same for every row so they line up. */
   lights: number;
-  /** What one light stands for: 30 minutes by day, 10 hours by month. */
   unitSeconds: number;
-  /** The legend's right-hand end: the time a full row stands for. */
+  /** The legend's right-hand end. */
   fullLabel: string;
   range: StatsRange;
-  /** What a row is: a day, or a month over a year. */
   group: RowGroup;
   /** The mean of the rows with any time, so equal to the API's daily average by day. */
   averageSeconds: number;
@@ -120,10 +116,8 @@ function byMonth(days: Array<{ day: string; seconds: number }>, today: string): 
 }
 
 /**
- * Builds the "Day by day" chart from the stats API's days (one per local calendar day, oldest
- * first): a row per day, each light 30 minutes, or over a year a row per month, each light 10
- * hours. The lights share one scale across the whole range, so pages of it compare. Today (or
- * this month) is cyan and the best row amber.
+ * `days` has one entry per local calendar day, oldest first. The lights share one scale across the
+ * whole range, so its pages compare.
  */
 export function buildDayChart(
   days: Array<{ day: string; seconds: number }>,
@@ -173,10 +167,6 @@ const AVERAGE: Record<RowGroup, string> = {
   month: "monthly average",
 };
 
-/**
- * What Ember says about a picked row: its label, then a comment from the real numbers
- * (docs/brand.md → Ember), compared with the average of the active rows.
- */
 export function dayComment(row: DayRow, chart: DayChart): EmberLine {
   const say = (mood: EmberLine["mood"], comment: string): EmberLine => ({
     mood,
@@ -208,9 +198,8 @@ export function pageCount(rows: DayRow[]): number {
 }
 
 /**
- * Page 0 is the newest rows, ending today; higher pages go back in time. Pages run on from the
- * first row without gaps or overlap, and every page is full: only the newest page, which always
- * ends today, overlaps the one before it when the rows don't divide into sevens.
+ * Page 0 is the newest rows, ending today. Every page is full, so when the rows don't divide into
+ * sevens the newest page overlaps the one before it.
  */
 export function pageOf(rows: DayRow[], page: number): DayRow[] {
   const fromOldest = pageCount(rows) - 1 - page;
@@ -218,7 +207,6 @@ export function pageOf(rows: DayRow[], page: number): DayRow[] {
   return rows.slice(start, start + PAGE_SIZE);
 }
 
-/** What a page covers: "14 to 20 Nov", "28 Nov to 4 Dec", "Jun to Dec 2026", "Dec 2025 to May 2026". */
 export function pageLabel(rows: DayRow[], group: RowGroup): string {
   const first = rows[0];
   const last = rows[rows.length - 1];

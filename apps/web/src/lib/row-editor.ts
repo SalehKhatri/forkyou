@@ -23,7 +23,6 @@ import { tierName } from "./badges";
  * the preview around you and the line under it. The API checks the same rules when you save.
  */
 
-/** Your best tier of each badge earned. */
 export function earnedTiers(data: MeBadgesResponse): Map<BadgeId, number> {
   const best = new Map<BadgeId, number>();
   for (const e of data.earned) best.set(e.badge, Math.max(best.get(e.badge) ?? 0, e.tier));
@@ -35,13 +34,12 @@ export type Option<Id> = {
   label: string;
   /** Null when you can pick it; otherwise what's in the way, said plainly. */
   locked: string | null;
-  /** Under the label: "For everyone", "Unlocked by Kindling", "Earn Top 10". */
   note: string;
 };
 
 /**
- * `saved` is the choice already on your row: hiding moment badges keeps it without showing it
- * (ADR 0026), so it stays pickable rather than locked once you look at something else.
+ * `saved` is the choice already on your row: hiding moment badges keeps it without showing it,
+ * so it stays pickable rather than locked once you look at something else.
  */
 function lockOf(
   unlock: Unlock | null,
@@ -62,7 +60,6 @@ function lockOf(
   return { locked: null, note: `Unlocked by ${name}` };
 }
 
-/** Row styles; `saved` is the style already on your row. */
 export function styleOptions(
   earned: ReadonlyMap<BadgeId, number>,
   showMoments: boolean,
@@ -75,10 +72,7 @@ export function styleOptions(
   }));
 }
 
-/**
- * Titles, the ones you can pick first, each group in catalogue order. `saved` is the title already
- * on your row.
- */
+/** The ones you can pick first, each group in catalogue order. */
 export function titleOptions(
   earned: ReadonlyMap<BadgeId, number>,
   showMoments: boolean,
@@ -94,19 +88,19 @@ export function titleOptions(
 
 export type PinOption = {
   badge: BadgeId;
-  /** With its tier: "Night owl II". */
+  /** With its tier. */
   label: string;
   tier: number;
   pinned: boolean;
   /** Why it can't be pinned. Never set on a pinned badge: you can always unpin. */
   locked: string | null;
-  /** Pinned, but not on your public row while your moment badges are hidden (ADR 0026). */
+  /** Pinned, but not on your public row while your moment badges are hidden. */
   hidden: boolean;
 };
 
 /**
- * Only badges you've earned can be pinned, at most three, and moment ones only while shown. A
- * moment badge pinned before you hid them stays pinned and keeps its slot, hidden, until you unpin it.
+ * Moment badges pin only while shown. One pinned before you hid them keeps its slot, hidden, until
+ * you unpin it.
  */
 export function pinOptions(
   earned: ReadonlyMap<BadgeId, number>,
@@ -136,8 +130,8 @@ export function pinOptions(
 }
 
 /**
- * The preview: your row among the people around you on this week's board, two either side, or
- * the top two and you when you're not on it (with no rank or time, never made-up ones).
+ * Two either side of you on this week's board, or the top two and you when you're not on it (with
+ * no rank or time, never made-up ones).
  */
 export function previewRows(
   entries: LeaderboardEntry[],
@@ -154,10 +148,7 @@ export function previewRows(
   return { rows, youIndex: i - from };
 }
 
-/**
- * The line under your row on the profile: what others see, from your real choices, and what
- * stays hidden while your moment badges are.
- */
+/** The line under your row: what others see, and what stays hidden with your moment badges. */
 export function describeRow(
   shown: PublicRow,
   chosen: { style: RowStyle; title: TitleId | null; pinnedBadges: BadgeId[] },

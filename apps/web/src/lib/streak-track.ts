@@ -1,9 +1,13 @@
+// Streak tracks. The public one shows only the count (ADR 0027).
 import type { EmberLine } from "./ember";
 
 export type StreakSlot = {
   /** The last day this slot stands for (1-based). */
   day: number;
-  /** lit: in the current streak. ghost: the rest of your record run, to race. off: beyond it. */
+  /**
+   * lit: in the current streak. ghost: the rest of your record run, to race. off: beyond the
+   * record. record: the slot holding the record's pill.
+   */
   state: "lit" | "ghost" | "record" | "off";
 };
 
@@ -15,9 +19,8 @@ export type StreakTrack = {
   todaySlot: number;
   /** Day numbers under the track: 1, then every fifth slot. */
   ticks: Array<{ slot: number; day: number }>;
-  /** "Code any time tomorrow to make it 13." */
   next: string;
-  /** When the current streak started, "Mon 9 Nov"; null without one. */
+  /** "Mon 9 Nov"; null without a streak. */
   started: string | null;
   ember: EmberLine;
   /** For screen readers, since the track itself is a picture. */
@@ -42,10 +45,7 @@ function dayBefore(today: string, back: number): string {
   return `${WEEKDAY[date.getUTCDay()]} ${date.getUTCDate()} ${MONTH[date.getUTCMonth()]}`;
 }
 
-/**
- * The slots for a streak of `current` days on a track `days` long, at most `maxSlots` wide. With
- * `pill`, the record gets its pill: ahead of today, or on today's slot once you're on it.
- */
+/** With `pill`, the record gets its pill: ahead of today, or on today's slot once you're on it. */
 function trackSlots(
   current: number,
   longest: number,
@@ -72,9 +72,8 @@ function trackSlots(
 }
 
 /**
- * Someone's streak on their public profile (ADR 0027), where only the number is public: lit
- * flames for the days in a row, on a track to the next ten, and nothing more. No record to race,
- * no start date, no "today", since which days they coded, and their longest run, stay theirs.
+ * No record to race, no start date and no "today": which days they coded, and their longest run,
+ * stay theirs.
  */
 export function buildPublicStreakTrack(
   current: number,
@@ -100,9 +99,8 @@ export function buildPublicStreakTrack(
 }
 
 /**
- * The streak track from the stats API's streak. Lit flames run to today; a ghost run continues to
- * your record, so there's something to race. `codedToday` matters because a streak still counts
- * on a day you haven't coded yet (see countStreaks in the API).
+ * `codedToday` matters because a streak still counts on a day you haven't coded yet (the API's
+ * countStreaks).
  */
 export function buildStreakTrack(
   streak: { current: number; longest: number },

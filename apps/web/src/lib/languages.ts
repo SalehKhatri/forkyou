@@ -69,13 +69,13 @@ const LANGUAGES: Record<string, Language> = {
   zig: { name: "Zig", logo: "zig" },
 };
 
-/** "typescriptreact" → "TSX"; ids we don't list show as they are; a missing language as "—". */
+/** Ids we don't list show as they are; a missing language as "—". */
 export function languageName(id: string | null | undefined): string {
   if (!id) return "—";
   return LANGUAGES[id]?.name ?? id;
 }
 
-/** The logo to show for a language, or null for the neutral icon. */
+/** Null means the neutral icon. */
 export function languageLogo(id: string | null | undefined): { src: string; dark: boolean } | null {
   const logo = id ? LANGUAGES[id]?.logo : undefined;
   if (!logo) return null;
@@ -87,7 +87,6 @@ export function logoFiles(): string[] {
   return [...new Set(Object.values(LANGUAGES).flatMap((l) => (l.logo ? [l.logo] : [])))];
 }
 
-/** The first `max` languages, and how many more there are ("+3"). */
 export function topLanguages<T>(languages: T[], max = 4): { shown: T[]; more: number } {
   return { shown: languages.slice(0, max), more: Math.max(0, languages.length - max) };
 }

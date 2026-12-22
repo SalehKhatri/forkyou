@@ -14,11 +14,9 @@ export type Placement = {
 export type StickerId = "kindling" | "passed" | "owl" | "best" | "idle" | "streak";
 
 /**
- * Where each hero sticker sits, the same for everyone. The order goes round the hero clockwise
- * from the top left: above the headline's short first line, above the board (Ember has its left
- * end), off the board's right edge, below the board twice, and beside the buttons. Each spot
- * keeps clear of the headline, the buttons and the board's numbers, at the sticker's size and
- * tilt. Tilts are never straight and alternate round the loop, so neighbours lean opposite ways.
+ * The same for everyone, clockwise from the top left. Each spot keeps clear of the headline, the
+ * buttons and the board's numbers at the sticker's size and tilt. Tilts are never straight and
+ * alternate round the loop, so neighbours lean opposite ways.
  */
 export const PLACEMENTS: Record<StickerId, Placement> = {
   kindling: { left: 29, top: -3, rotate: -8, scale: 1.15 },

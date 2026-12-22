@@ -21,7 +21,6 @@ export type DemoPayload = {
   linesRemoved: number;
 };
 
-/** The file the demo opens with. Visitors can change any of it. */
 export const SAMPLE_CODE = `// Days in a row with any coding.
 export function countStreak(days: string[]) {
   let streak = 0;
@@ -43,7 +42,6 @@ export type DemoState = {
   text: string;
   /** Lines in the file when the open session started, to count lines added and removed since. */
   linesAtStart: number;
-  /** Seconds coded today, as the status bar shows. */
   totalSeconds: number;
   uploads: number;
   lastPayload: DemoPayload | null;
@@ -72,7 +70,6 @@ function lineChanges(state: DemoState): { linesAdded: number; linesRemoved: numb
   return { linesAdded: Math.max(0, delta), linesRemoved: Math.max(0, -delta) };
 }
 
-/** What the demo needs from outside, injected so tests can make it predictable. */
 export type DemoDeps = { newId: () => string; stamp: (ms: number) => string };
 
 /**
@@ -101,9 +98,8 @@ export function demoActivity(
 }
 
 /**
- * The clock moving on. Closes the open session once the visitor has been quiet for the idle
- * limit, ending it at their last activity, or splits it at 15 minutes; either way it's
- * "uploaded", which is the only time the status bar total changes.
+ * Closes the open session after the idle limit, ending it at the last activity, or splits it at
+ * 15 minutes; either way it's "uploaded", the only time the status bar total changes.
  */
 export function demoTick(state: DemoState, now: number, deps: DemoDeps): DemoState {
   if (!state.open) return state;
@@ -136,7 +132,6 @@ export function demoTick(state: DemoState, now: number, deps: DemoDeps): DemoSta
   };
 }
 
-/** Everything the demo shows, worked out from its state at `now`. */
 export function demoView(state: DemoState, now: number) {
   const liveSeconds = state.open ? demoSeconds(state.startMs, Math.min(now, state.lastMs)) : 0;
   const payload: DemoPayload | null = state.open
@@ -149,7 +144,7 @@ export function demoView(state: DemoState, now: number) {
     : state.lastPayload;
 
   const added = payload?.linesAdded ?? 0;
-  // What Ember says, and what she says when poked, in a different mood so a poke shows.
+  // A poke gets a different mood, so it shows.
   let ember: EmberLine = {
     mood: "happy",
     text: "Click into the editor and type anything. I'll keep the clock.",
@@ -186,7 +181,7 @@ export function demoView(state: DemoState, now: number) {
   } as const;
 }
 
-/** "2h 14m", "5m", "0m": minutes only, like the extension's status bar. */
+/** Minutes only, like the extension's status bar. */
 export function formatMinutes(seconds: number): string {
   const m = Math.floor(seconds / 60);
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;

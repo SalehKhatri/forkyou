@@ -15,11 +15,8 @@ export function timeZone(value: string | null): string | null {
 }
 
 /**
- * What the signed-in user's share cards are made from (ADR 0010): their stats in `tz`, the year
- * when the Longest day card needs it, and their entry on this week's board. Both `/share/card` and
- * `/share/card/options` read it here, from the same fetches, so what the dialog offers is
- * what the image draws. Or the error response to send: 401 signed out, 502 if the stats didn't
- * load.
+ * Both `/share/card` and `/share/card/options` read their inputs here, from the same fetches, so
+ * what the dialog offers is what the image draws. Or the error response to send.
  */
 export async function cardInputFor(
   tz: string,
@@ -48,7 +45,7 @@ export async function cardInputFor(
       ),
     };
   }
-  // Hidden accounts aren't on the board, so they get no Rank card (ADR 0010).
+  // Hidden accounts aren't on the board, so they get no Rank card.
   const entry = me.leaderboardHidden
     ? null
     : (board.entries.find((e) => e.username === me.username) ?? null);
