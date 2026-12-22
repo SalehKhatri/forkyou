@@ -1,0 +1,15 @@
+language js
+
+or {
+  `vi.mock($path, $...)`,
+  `vi.doMock($path, $...)`
+} as $mock where {
+  $path <: or {
+    r".*/db/.*",
+    r".*/db.",
+    r".pg.",
+    r".*drizzle-orm.*",
+    r".*postgres.*"
+  },
+  register_diagnostic(span=$mock, message="Test against real Postgres with setupTestDb() (test/helpers.ts), not a mocked database: a mock can't catch a wrong query, a missing index or a lock (AGENTS.md → Tests).")
+}

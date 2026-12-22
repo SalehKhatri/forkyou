@@ -1,0 +1,13 @@
+language js
+
+or {
+  `$db.insert($table)`,
+  `$db.update($table)`,
+  `$db.delete($table)`
+} as $write where {
+  $table <: or {
+    `codingSessions`,
+    `$schema.codingSessions`
+  },
+  register_diagnostic(span=$write, message="Write coding_sessions only through ingestSessions (src/services/ingest.ts): it takes the per-user lock that keeps sessions from overlapping and keeps daily_stats equal to them (ADR 0023). Otherwise run db:rebuild-rollups.")
+}

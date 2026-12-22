@@ -1,0 +1,9 @@
+language js
+
+or {
+  `setTimeout($callback, $ms, $...)`,
+  `$timers.setTimeout($callback, $ms, $...)`
+} as $wait where {
+  $ms <: not `0`,
+  register_diagnostic(span=$wait, message="Don't wait for time in a test: a sleep is slow and flaky. Wait for the condition instead (untilSomeoneWaitsOnALock in test/helpers.ts for locks, findBy… queries in web tests); with fake timers, move the clock with vi.advanceTimersByTime(). setTimeout(…, 0) to let promises settle is fine.")
+}
