@@ -14,7 +14,7 @@
  * --session-file <file holding an fy_session token> (or FY_SESSION in the environment),
  * --reduced-motion reduce (pages see prefers-reduced-motion: reduce),
  * --select <css selector> (screenshot only the first visible match, not the whole page),
- * --css <file> (inject this stylesheet after load: try a fix live, then compare with a run without),
+ * --css <file> (inject this stylesheet after load: try a fix live, compare with a run without),
  * --every <px> (every <px> from 320 to 1440 instead of --widths; prints only problems, no shots),
  * --same-size '<sel>|<sel>' with --states '<click sel>|<click sel>' (click each in turn and fail if
  * a --same-size box changes width or height from the page as loaded).
@@ -98,13 +98,11 @@ const CHROMES = [
 const chromePath = CHROMES.find((p) => p && existsSync(p));
 if (!chromePath) throw new Error("Chrome not found. Set CHROME_PATH.");
 
-// ---------------------------------------------------------------- a minimal DevTools client
-
 const profile = mkdtempSync(join(tmpdir(), "forkyou-verify-ui-profile-"));
 let chrome;
 let ws;
 
-/** Starts headless Chrome and connects to it. Called inside the try, so a failure still cleans up. */
+/** Called inside the try, so a failure still cleans up. */
 async function startChrome() {
   chrome = spawn(
     chromePath,
@@ -158,8 +156,6 @@ const send = (method, params = {}, sessionId) =>
     ws.send(JSON.stringify({ id, method, params, sessionId }));
   });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// ---------------------------------------------------------------- what to look for on a page
 
 /** checks.mjs's rules, pasted into the page so inspectPage can call them. */
 const PAGE_HELPERS = [
@@ -576,8 +572,6 @@ async function checkStates(sessionId, watcher) {
   }
   return problems;
 }
-
-// ---------------------------------------------------------------- the sweep
 
 const report = [];
 try {

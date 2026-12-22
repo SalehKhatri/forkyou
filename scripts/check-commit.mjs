@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Checks a commit or pull request against CLAUDE.md → Git: a Conventional Commit title, a branch
- * named for what it does (never `main`), and no build output or env files. The commit hooks run it
- * on every commit; CI runs it on the PR's title and branch, since we squash-merge and the PR title
- * becomes the commit on `main`.
+ * Checks a commit or pull request: a Conventional Commit title, a branch named for what it does
+ * (never `main`), and no build output or env files. The commit hooks run it on every commit; CI
+ * runs it on the PR's title and branch, since we squash-merge and the PR title becomes the commit
+ * on `main`.
  *
  *   node scripts/check-commit.mjs --message <file>        # commit-msg hook: the first line
  *   node scripts/check-commit.mjs --staged                # pre-commit hook: branch and paths
@@ -29,7 +29,7 @@ export const TYPES = [
 export const SCOPES = ["api", "web", "shared", "ci", "docs", "vscode", "deps"];
 export const BRANCH_PREFIXES = ["feat", "fix", "docs", "chore", "refactor"];
 
-/** What's wrong with a commit or PR title, or null. Git's own merge and fixup lines pass. */
+/** Git's own merge and fixup lines pass. */
 export function titleProblem(title) {
   if (/^(Merge |Revert "|fixup! |squash! |amend! )/.test(title)) return null;
   const match = /^(\w+)(?:\(([\w-]+)\))?(!)?: (.+)$/.exec(title);
@@ -46,10 +46,7 @@ export function titleProblem(title) {
   return null;
 }
 
-/**
- * What's wrong with a branch name, or null. Dependabot's branches pass: it names them itself and
- * can't be told otherwise. So does no branch at all (a detached HEAD).
- */
+/** Dependabot's branches pass: it names them itself and can't be told otherwise. */
 export function branchProblem(branch) {
   // No branch: a detached HEAD, as during `git rebase -i` or `git bisect`. Those commits land on a
   // branch that was checked when it was made.
@@ -65,7 +62,6 @@ export function branchProblem(branch) {
   return null;
 }
 
-/** Staged paths that must never be committed: build output, caches, env, editor and OS files. */
 export function forbiddenPaths(paths) {
   return paths.filter(
     (p) =>
@@ -75,14 +71,14 @@ export function forbiddenPaths(paths) {
   );
 }
 
-/** Files whose changed lines don't count towards a PR's size: generated or lock files. */
+/** Not counted in a PR's size. */
 const GENERATED = [
   /^pnpm-lock\.yaml$/,
   /(^|\/)drizzle\/meta\//,
   /^apps\/api\/drizzle\/\d+_.*\.sql$/,
 ];
 
-/** Changed lines in `git diff --numstat` output, generated files left out (binary files count 0). */
+/** Generated files left out; binary files count 0. */
 export function changedLines(numstat) {
   return numstat
     .split("\n")
@@ -92,7 +88,7 @@ export function changedLines(numstat) {
     .reduce((sum, [added, removed]) => sum + (Number(added) || 0) + (Number(removed) || 0), 0);
 }
 
-/** About how big a reviewable PR gets (CLAUDE.md → Git); past it CI warns, it doesn't fail. */
+/** About how big a reviewable PR gets; past it CI warns, it doesn't fail. */
 export const PR_SIZE = 400;
 
 function git(...args) {
