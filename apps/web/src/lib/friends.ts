@@ -16,6 +16,8 @@ export function friendStatusLine(username: string, status: Status): string {
       return `You and ${username} are friends.`;
     case "blocked":
       return `You blocked ${username}.`;
+    case "blocked_you":
+      return `${username} has blocked you.`;
     case "self":
       return "This is you.";
   }
@@ -38,6 +40,8 @@ export function friendLinkLine(owner: string | null, status: Status): EmberLine 
       return { mood: "party", text: `You and ${owner} are friends. See you on the board.` };
     case "blocked":
       return { mood: "sad", text: `You blocked ${owner}.` };
+    case "blocked_you":
+      return { mood: "sad", text: `${owner} has blocked you.` };
     case "self":
       return { mood: "shades", text: "This is your link. Send it to someone you want to race." };
   }
@@ -65,5 +69,7 @@ export function privateProfileLine(
       return { mood: "party", text: `You and ${username} are friends.` };
     case "blocked":
       return { mood: "sad", text: `You blocked ${username}.` };
+    case "blocked_you":
+      return { mood: "sad", text: `${username} has blocked you.` };
   }
 }

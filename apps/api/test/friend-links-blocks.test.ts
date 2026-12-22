@@ -145,17 +145,28 @@ describe("POST /v1/friends/links/resolve", () => {
     );
   });
 
-  it("refuses with 404 for an unknown link, and the same for an owner who blocked you", async () => {
+  it("refuses with 404 for an unknown link", async () => {
+    const linus = await createUserWithSession(db, "linus");
+
+    const res = await resolve(linus.cookie, UNKNOWN_TOKEN);
+
+    expect(res.status).toBe(404);
+  });
+
+  it("says when the link's owner blocked you (ADR 0027)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     const token = await makeLink(ada.cookie);
     await block(ada.cookie, "linus");
 
-    const unknown = await resolve(linus.cookie, UNKNOWN_TOKEN);
-    const blocked = await resolve(linus.cookie, token);
+    const res = await resolve(linus.cookie, token);
 
-    expect(unknown.status).toBe(404);
-    await expectSameAnswer(blocked, unknown);
+    expect(res.status).toBe(200);
+    expect(friendLinkOwnerSchema.parse(await res.json())).toEqual({
+      username: "ada",
+      avatarUrl: null,
+      status: "blocked_you",
+    });
   });
 
   it("says you've blocked the owner, and does so even after they block you back", async () => {
@@ -267,21 +278,46 @@ describe("blocking", () => {
     expect(await db.select().from(friendships)).toEqual([]);
   });
 
-  it("stops them asking again, by name or by link, answering like nobody's there", async () => {
+  it("stops them asking again, by name or by link, and tells them why (ADR 0027)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     const token = await makeLink(ada.cookie);
     await block(ada.cookie, "linus");
 
     const byName = await askByName(linus.cookie, "ada");
-    const unknownName = await askByName(linus.cookie, "nobody");
     const byLink = await askByLink(linus.cookie, token);
-    const unknownLink = await askByLink(linus.cookie, UNKNOWN_TOKEN);
 
-    expect([byName.status, byLink.status]).toEqual([404, 404]);
-    await expectSameAnswer(byName, unknownName);
-    await expectSameAnswer(byLink, unknownLink);
+    const blockedYou = { error: { code: "blocked_you", message: "ada has blocked you" } };
+    expect([byName.status, await byName.json()]).toEqual([403, blockedYou]);
+    expect([byLink.status, await byLink.json()]).toEqual([403, blockedYou]);
     expect(await db.select().from(friendships)).toEqual([]);
+  });
+
+  it("tells you by link that a staff-hidden owner blocked you: a link reaches hidden accounts anyway", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const linus = await createUserWithSession(db, "linus");
+    const token = await makeLink(ada.cookie);
+    await block(ada.cookie, "linus");
+    await setUser(ada.user.id, { leaderboardHiddenAt: NOW, leaderboardHiddenReason: "spam" });
+
+    const res = await askByLink(linus.cookie, token);
+
+    expect([res.status, await res.json()]).toEqual([
+      403,
+      { error: { code: "blocked_you", message: "ada has blocked you" } },
+    ]);
+  });
+
+  it("never reveals a staff-hidden account through its block: by name it's like nobody's there", async () => {
+    const ada = await createUserWithSession(db, "ada");
+    const linus = await createUserWithSession(db, "linus");
+    await block(ada.cookie, "linus");
+    await setUser(ada.user.id, { leaderboardHiddenAt: NOW, leaderboardHiddenReason: "spam" });
+
+    await expectSameAnswer(
+      await askByName(linus.cookie, "ada"),
+      await askByName(linus.cookie, "nobody"),
+    );
   });
 
   it("refuses with 409 when you ask someone you've blocked, until you unblock them", async () => {
@@ -333,7 +369,7 @@ describe("blocking", () => {
     expect(await db.select().from(friendships)).toEqual([]);
   });
 
-  it("still answers 409, not 404, after they block you back, so you can't tell", async () => {
+  it("checks your own block first: 409, not 403, after they block you back", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     await block(ada.cookie, "linus");

@@ -108,7 +108,7 @@ gimmick on a white card. Columns of times use `tabular-nums` so digits line up.
   someone is named once, by Ember beside your spot ("You passed demo. You're #2 this week.").
 - **Your spot** is a light card: rank, time, then progress bars to your real neighbours ("Pass tove
   for #11, 1h 18m to go"). The friends board has no top-10 goals, meaningless among five people.
-- **Only what's theirs to show.** A profile shows what [ADR 0025](adr/0025-profiles-and-friends.md)
+- **Only what's theirs to show.** A profile shows what [ADR 0027](adr/0027-profiles-and-friends.md)
   makes public, once. Its streak is a number on a track to the next ten (so a short one doesn't look
   like it fell short), with no record or dates: which days someone coded stays theirs.
 
@@ -180,7 +180,7 @@ only (the extension shows just a clock and today's time).
   She's in the dashboard header, your board row, beside your spot and at today on the streak track.
 - **Moods** (`apps/web/public/brand/ember-<mood>.svg`): `happy` by default (sign-in, the dashboard
   header), `focus` while you code, `party` for a streak day or badge, `shades` for a personal best
-  or top-10 week, `sleep` for empty states, `sad` when a streak ends (gentle, never shaming).
+  or top-10 week, `sleep` for empty states, `sad` when a streak ends or a block stands between you (gentle, never shaming).
 
 ## Voice
 

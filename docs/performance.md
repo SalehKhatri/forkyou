@@ -9,32 +9,33 @@ Times in ms. "Under load" is `run.ts` at 800 clients (1×) and `SPEED=5` (5×), 
 streams open, reported as p50 / p99. Other rows are single requests on a warm server. The heavy user
 has a year at 6 h/day (about 32,850 sessions).
 
-| What                                            | Metric                                                    | Value                                                         | Measured in |
-| ----------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- | ----------- |
-| `GET /v1/leaderboard` (from the 30 s cache)     | under load, 1× · 5×                                       | 3.5 / 8.6 · 1.7 / 10.4                                        | #149        |
-| Leaderboard refresh, day / week / month         | p50 at 12:00 UTC (the slowest hour)                       | 52 / 79 / 109                                                 | #145        |
-| Leaderboard refresh, day / week / month         | p50 at 00:30 and 18:00 UTC                                | 18–19 / 31–33 / 56–57                                         | #132        |
-| `GET /v1/leaderboard/friends` (not cached)      | under load, 1× · 5×                                       | 11.8 / 28.8 · 6.4 / 34.7                                      | #149        |
-| Friends board by group size                     | p50, ~10 / ~207 / 2,000 members                           | 3.0–3.5 / 9–14 / 32–72 (query up to 177 at 12:00 UTC)         | #145        |
-| `GET /v1/users/:username`                       | under load, 1× · 5×                                       | 8.2 / 19.2 · 4.2 / 13.1                                       | #149        |
-| Public profile, one request                     | p50 / p95: miss · heavy-user miss · cached · unknown name | 21 / 30 · 41 / 45 · 2.0 / 2.5 · 6.1 / 8.2                     | #137        |
-| `GET /v1/me/today`                              | under load, 1× · 5×                                       | 3.0 / 8.7 · 1.8 / 5.8                                         | #149        |
-| `GET /v1/me/stats`, heavy user, `jit=off`       | p50, 7d / 30d / 365d                                      | 16.8 / 16.1 / 96; with `streak=false` 4.9 / 6.2 / 101         | #169        |
-| `GET /v1/me/badges`, heavy user                 | p50                                                       | about 110                                                     | #109        |
-| `POST /v1/sessions` (badge awards included)     | under load, 1× · 5×                                       | 16.8 / 36.2 · 7.7 / 23.6                                      | #149        |
-| Badge awards after one upload, heavy user       | p50, a day already active · first upload of a day         | 4.6 · 17–18                                                   | #107        |
-| `POST /v1/presence`                             | under load, 1× · 5×                                       | 6.3 / 14.8 · 3.3 / 14.0                                       | #149        |
-| `GET /v1/presence/online`                       | under load, 1× · 5×                                       | 4.6 / 14.5 · 2.7 / 25.2                                       | #149        |
-| `POST /v1/friends/requests`                     | under load, 1× · 5×                                       | 10.1 / 61.2 · 4.9 / 343 (one stall hit every endpoint)        | #149        |
-| `GET /v1/friends/notifications`                 | p50, typical · 1,999 unseen                               | 2.2 · 6.3 (measured before the list was capped at 500)        | #149        |
-| `GET /v1/me/events` streams                     | memory per stream · delivery p99                          | about 45 KB · under 1 ms                                      | #149        |
-| Rank badges (background, hourly)                | full ranking, 10,000 users × 1 year                       | 2.8–3.7 s                                                     | #108        |
-| Staff overview (cached 60 s)                    | each figure's query · cached p50                          | up to 250 · 5.2                                               | #35         |
-| Staff review queue (cached 60 s)                | "no breaks" query · cached p50                            | 470–610 · 2.2                                                 | #36         |
-| Staff user search, 100,000 users                | query                                                     | 6–12 (sequential scan; one account by name now uses an index) | #100, #137  |
-| Share card render (`/share/card`, web at 1 CPU) | p50 by card · first after start                           | 160–922 · about 2,800                                         | #121        |
-| `/dashboard` week on screen (server-rendered)   | p50, local machine                                        | 32                                                            | #183        |
-| Capacity at 5× (about 4,000 people coding)      | p50 · Postgres CPU average                                | every endpoint under 10 · about 14%                           | #149        |
+| What                                            | Metric                                                    | Value                                                                  | Measured in |
+| ----------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------- | ----------- |
+| `GET /v1/leaderboard` (from the 30 s cache)     | under load, 1× · 5×                                       | 3.5 / 8.6 · 1.7 / 10.4                                                 | #149        |
+| Leaderboard refresh, day / week / month         | p50 at 12:00 UTC (the slowest hour)                       | 52 / 79 / 109                                                          | #145        |
+| Leaderboard refresh, day / week / month         | p50 at 00:30 and 18:00 UTC                                | 18–19 / 31–33 / 56–57                                                  | #132        |
+| `GET /v1/leaderboard/friends` (not cached)      | under load, 1× · 5×                                       | 11.8 / 28.8 · 6.4 / 34.7                                               | #149        |
+| Friends board by group size                     | p50, ~10 / ~207 / 2,000 members                           | 3.0–3.5 / 9–14 / 32–72 (query up to 177 at 12:00 UTC)                  | #145        |
+| `GET /v1/users/:username`                       | under load, 1× · 5×                                       | 9.7 / 20.8 · 5.1 / 19.9 (same session's main: 9.7 / 32.4 · 4.3 / 17.2) | #205        |
+| Public profile, one request                     | p50 / p95: miss · heavy-user miss · cached · unknown name | 21 / 30 · 41 / 45 · 2.0 / 2.5 · 6.1 / 8.2                              | #137        |
+| Public profile, signed in, cached               | p50, before · after the block lookup (ADR 0027)           | 0.3 · 0.8 (localhost; only the difference compares with #137)          | #205        |
+| `GET /v1/me/today`                              | under load, 1× · 5×                                       | 3.0 / 8.7 · 1.8 / 5.8                                                  | #149        |
+| `GET /v1/me/stats`, heavy user, `jit=off`       | p50, 7d / 30d / 365d                                      | 16.8 / 16.1 / 96; with `streak=false` 4.9 / 6.2 / 101                  | #169        |
+| `GET /v1/me/badges`, heavy user                 | p50                                                       | about 110                                                              | #109        |
+| `POST /v1/sessions` (badge awards included)     | under load, 1× · 5×                                       | 16.8 / 36.2 · 7.7 / 23.6                                               | #149        |
+| Badge awards after one upload, heavy user       | p50, a day already active · first upload of a day         | 4.6 · 17–18                                                            | #107        |
+| `POST /v1/presence`                             | under load, 1× · 5×                                       | 6.3 / 14.8 · 3.3 / 14.0                                                | #149        |
+| `GET /v1/presence/online`                       | under load, 1× · 5×                                       | 4.6 / 14.5 · 2.7 / 25.2                                                | #149        |
+| `POST /v1/friends/requests`                     | under load, 1× · 5×                                       | 10.1 / 61.2 · 4.9 / 343 (one stall hit every endpoint)                 | #149        |
+| `GET /v1/friends/notifications`                 | p50, typical · 1,999 unseen                               | 2.2 · 6.3 (measured before the list was capped at 500)                 | #149        |
+| `GET /v1/me/events` streams                     | memory per stream · delivery p99                          | about 45 KB · under 1 ms                                               | #149        |
+| Rank badges (background, hourly)                | full ranking, 10,000 users × 1 year                       | 2.8–3.7 s                                                              | #108        |
+| Staff overview (cached 60 s)                    | each figure's query · cached p50                          | up to 250 · 5.2                                                        | #35         |
+| Staff review queue (cached 60 s)                | "no breaks" query · cached p50                            | 470–610 · 2.2                                                          | #36         |
+| Staff user search, 100,000 users                | query                                                     | 6–12 (sequential scan; one account by name now uses an index)          | #100, #137  |
+| Share card render (`/share/card`, web at 1 CPU) | p50 by card · first after start                           | 160–922 · about 2,800                                                  | #121        |
+| `/dashboard` week on screen (server-rendered)   | p50, local machine                                        | 32                                                                     | #183        |
+| Capacity at 5× (about 4,000 people coding)      | p50 · Postgres CPU average                                | every endpoint under 10 · about 14%                                    | #149        |
 
 ## How we measure
 

@@ -122,6 +122,101 @@ describe("GET /v1/users/:username", () => {
     expect(await profile("ada")).toEqual({ status: 404, body: NOT_FOUND });
   });
 
+  describe("for someone the owner blocked (ADR 0027)", () => {
+    const block = (cookie: Record<string, string>, username: string) =>
+      makeApp(db).request("/v1/friends/blocks", json({ username }, cookie));
+    const asViewer = (path: string, cookie: Record<string, string>, app = makeApp(db)) =>
+      app.request(path, { headers: cookie });
+
+    it("hides the profile, answering like an unknown name, even when it's cached", async () => {
+      const app = cachingApp();
+      const ada = await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+      await block(ada.cookie, "linus");
+      await app.request("/v1/users/ada");
+
+      await expectSameAnswer(
+        await asViewer("/v1/users/ada", linus.cookie, app),
+        await asViewer("/v1/users/nobody", linus.cookie, app),
+      );
+    });
+
+    it("gives them the private page saying so, for a public profile or a switched-off one", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      const grace = await createUserWithSession(db, "grace");
+      const linus = await createUserWithSession(db, "linus");
+      await block(ada.cookie, "linus");
+      await block(grace.cookie, "linus");
+      await setUser(grace.user.id, { profilePublic: false });
+
+      const pub = await asViewer("/v1/users/ada/private", linus.cookie);
+      const off = await asViewer("/v1/users/grace/private", linus.cookie);
+
+      expect([pub.status, pub.headers.get("cache-control"), await pub.json()]).toEqual([
+        200,
+        "private, no-store",
+        { username: "ada", avatarUrl: null, blockedYou: true },
+      ]);
+      expect([off.status, await off.json()]).toEqual([
+        200,
+        { username: "grace", avatarUrl: null, blockedYou: true },
+      ]);
+    });
+
+    it("never reveals a staff-hidden account through its block", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+      await block(ada.cookie, "linus");
+      await setUser(ada.user.id, { leaderboardHiddenAt: NOW, leaderboardHiddenReason: "spam" });
+
+      await expectSameAnswer(
+        await asViewer("/v1/users/ada/private", linus.cookie),
+        await asViewer("/v1/users/nobody/private", linus.cookie),
+      );
+      await expectSameAnswer(
+        await asViewer("/v1/users/ada", linus.cookie),
+        await asViewer("/v1/users/nobody", linus.cookie),
+      );
+    });
+
+    it("shows your own block first: blocking them back changes nothing you see", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+      await block(linus.cookie, "ada");
+      await block(ada.cookie, "linus");
+
+      const res = await asViewer("/v1/users/ada", linus.cookie);
+      const status = await asViewer("/v1/friends/status/ada", linus.cookie);
+
+      expect(res.status).toBe(200);
+      expect(await status.json()).toEqual({ status: "blocked" });
+    });
+
+    it("still shows the owner the profile of someone they blocked", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      await createUserWithSession(db, "linus");
+      await block(ada.cookie, "linus");
+
+      const res = await asViewer("/v1/users/linus", ada.cookie);
+
+      expect([res.status, ((await res.json()) as { username: string }).username]).toEqual([
+        200,
+        "linus",
+      ]);
+    });
+
+    it("keeps signed-in answers out of shared caches, and caches signed-out ones", async () => {
+      await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+
+      const signedIn = await asViewer("/v1/users/ada", linus.cookie);
+      const signedOut = await makeApp(db).request("/v1/users/ada");
+
+      expect(signedIn.headers.get("cache-control")).toBe("private, no-store");
+      expect(signedOut.headers.get("cache-control")).toBe("public, max-age=30");
+    });
+  });
+
   it("refuses a name longer than GitHub allows", async () => {
     const { status, body } = await profile("a".repeat(40));
 

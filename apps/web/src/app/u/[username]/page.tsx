@@ -21,9 +21,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * Someone's public profile at `/u/<username>`, for anyone, signed in or not, with Add friend
- * (ADR 0017). A friend also sees a switched-off profile; anyone else sees its private page, with
- * only the name and avatar (ADR 0019). A missing account and one hidden by staff get the same 404
- * as any page that doesn't exist.
+ * (ADR 0027). A friend also sees a switched-off profile; anyone else sees its private page, with
+ * only the name and avatar. Someone the owner blocked sees that page for any profile, saying so.
+ * A missing account and one hidden by staff get the same 404 as any page that doesn't exist.
  */
 export default async function PublicProfilePage({ params }: Props) {
   const { username } = await params;

@@ -83,9 +83,10 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
 }
 
 /**
- * The private page of a switched-off profile (ADR 0019): username and avatar. Null for anything
- * else (no such account, a public profile, one hidden by staff: one 404), so ask after
- * `getPublicProfile` comes back empty. Not kept in Next's cache, for the same reason as that.
+ * The private page of a switched-off profile (ADR 0027): username and avatar. For someone the
+ * owner blocked, the same page for any profile, with `blockedYou`. Null for anything else (no such
+ * account, a public profile, one hidden by staff: one 404), so ask after `getPublicProfile` comes
+ * back empty. Not kept in Next's cache, for the same reason as that.
  */
 export async function getPrivateProfile(username: string): Promise<PrivateProfile | null> {
   const res = await apiFetch(`/v1/users/${encodeURIComponent(username)}/private`);
@@ -122,8 +123,8 @@ export async function getFriendStatus(username: string): Promise<FriendStatus["s
 }
 
 /**
- * Whose friend link this is, for the page it opens, or null for an unknown or replaced link (and
- * one whose owner blocked you, which looks the same). The token goes in the body, not the URL.
+ * Whose friend link this is, for the page it opens (`blocked_you` if its owner blocked you), or
+ * null for an unknown or replaced link. The token goes in the body, not the URL.
  */
 export async function resolveFriendLink(token: string): Promise<FriendLinkOwner | null> {
   const res = await apiFetch("/v1/friends/links/resolve", {

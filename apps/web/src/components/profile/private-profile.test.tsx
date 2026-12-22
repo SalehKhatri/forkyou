@@ -33,6 +33,15 @@ describe("PrivateProfileCard", () => {
     expect(screen.queryByText(/this week/i)).toBeNull();
   });
 
+  it("tells someone the owner blocked only that, with no pill or button (ADR 0027)", () => {
+    render(<PrivateProfileCard profile={{ ...ADA, blockedYou: true }} initial="none" />);
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ada");
+    expect(screen.getByText("ada has blocked you.")).toBeDefined();
+    expect(screen.queryByText("Private profile")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("sends a request by name, and Ember follows where you stand", async () => {
     api.mockResolvedValueOnce({ status: "pending" });
     render(<PrivateProfileCard profile={ADA} initial="none" />);

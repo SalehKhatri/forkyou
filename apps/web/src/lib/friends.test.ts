@@ -6,6 +6,7 @@ describe("friendStatusLine", () => {
     expect(friendStatusLine("ada", "outgoing")).toBe("Request sent to ada.");
     expect(friendStatusLine("ada", "friends")).toBe("You and ada are friends.");
     expect(friendStatusLine("ada", "none")).toBe("No request between you and ada now.");
+    expect(friendStatusLine("ada", "blocked_you")).toBe("ada has blocked you.");
   });
 });
 
@@ -28,6 +29,13 @@ describe("friendLinkLine", () => {
     expect(friendLinkLine("eve", "friends")).toEqual({
       mood: "party",
       text: "You and eve are friends. See you on the board.",
+    });
+  });
+
+  it("says when the link's owner blocked you (ADR 0027)", () => {
+    expect(friendLinkLine("eve", "blocked_you")).toEqual({
+      mood: "sad",
+      text: "eve has blocked you.",
     });
   });
 });

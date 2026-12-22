@@ -24,12 +24,12 @@ Every endpoint behind an API key or cookie sends `Cache-Control: private, no-sto
 included (why: [AGENTS.md](../AGENTS.md) → API). Only these answer the same for everyone, and may
 be cached:
 
-| Endpoint                          | `Cache-Control`                                                                  |
-| --------------------------------- | -------------------------------------------------------------------------------- |
-| `GET /v1/leaderboard`             | `public, max-age=30`                                                             |
-| `GET /v1/presence/online`         | `public, max-age=15`                                                             |
-| `GET /v1/users/:username`         | `public, max-age=30`; a friend's view of a switched-off one: `private, no-store` |
-| `GET /v1/users/:username/private` | `public, max-age=30`                                                             |
+| Endpoint                          | `Cache-Control`                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET /v1/leaderboard`             | `public, max-age=30`                                                                      |
+| `GET /v1/presence/online`         | `public, max-age=15`                                                                      |
+| `GET /v1/users/:username`         | `public, max-age=30` signed out; `private, no-store` signed in (blocks change the answer) |
+| `GET /v1/users/:username/private` | `public, max-age=30` signed out; `private, no-store` signed in                            |
 
 The rest send none: errors from the public endpoints, unknown routes, `GET /health`, the `/auth`
 endpoints and the `410` answers to ForkYou 1.x extensions.
@@ -59,6 +59,7 @@ Every non-2xx response has this shape:
 | 401    | `unauthorized`          | Missing, unknown or revoked credentials                                        |
 | 403    | `forbidden`             | Staff endpoint, and your role doesn't allow it                                 |
 | 403    | `outranked`             | Staff action on yourself or on equal or higher staff                           |
+| 403    | `blocked_you`           | A friend request, by name or link, to someone who blocked you                  |
 | 404    | `not_found`             | Unknown route or resource (including another user's key)                       |
 | 409    | `already_friends`       | A friend request to someone who's already your friend                          |
 | 409    | `blocked`               | A friend request to someone you've blocked                                     |
@@ -248,13 +249,14 @@ by staff ([ADR 0024](adr/0024-moderation-and-staff.md)) are left out.
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
 | `style`, `title`, `badges` | The row the user chose ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): an id from `ROW_STYLES`, one from `TITLES` or `null`, and up to three pinned badges at their best tier. Never changes the ranking. Anything from a moment badge is left out while the user doesn't show those, so the row falls back to `plain`, no title and their other pins.     | `plain`, `null`, `[]`  |
 | `previousRank`             | Rank on the same board at its comparison point, `RANK_CHANGE_HOURS` ago ([ADR 0023](adr/0023-data-and-speed.md)). Recomputed from the stored sessions, by the same rules, among everyone visible, so it can be above 100 for someone who climbed onto the board, and a late upload can change it after the fact. `null`: no time in that window, so show "new". | unknown: no movement   |
-| `hasProfile`               | The row can link to `/u/<username>` ([ADR 0025](adr/0025-profiles-and-friends.md)). Always `true` on the public board: the link leads to a public profile or a switched-off profile's private page.                                                                                                                                                             | `false`: no link       |
+| `hasProfile`               | The row can link to `/u/<username>` ([ADR 0027](adr/0027-profiles-and-friends.md)). Always `true` on the public board: the link leads to a public profile or a switched-off profile's private page.                                                                                                                                                             | `false`: no link       |
 
 ### `GET /v1/users/:username` (public)
 
-Someone's public profile ([ADR 0025](adr/0025-profiles-and-friends.md)): only what the board already
+Someone's public profile ([ADR 0027](adr/0027-profiles-and-friends.md)): only what the board already
 shows, plus their current streak. Sent with `X-Robots-Tag: noindex`. With a friend's session
-cookie, a switched-off profile answers `200` with the same shape.
+cookie, a switched-off profile answers `200` with the same shape. Someone the owner blocked gets
+`404`, and `…/private` gives them the page saying so.
 
 ```json
 {
@@ -292,7 +294,7 @@ than 39 characters (GitHub's limit), here and on `…/private`.
 
 ### `GET /v1/users/:username/private` (public)
 
-The page a switched-off profile shows everyone ([ADR 0025](adr/0025-profiles-and-friends.md)): who
+The page a switched-off profile shows everyone ([ADR 0027](adr/0027-profiles-and-friends.md)): who
 they are, as the board shows them, and nothing else. Ask for it after `GET /v1/users/:username`
 answers `404`. Sent with `X-Robots-Tag: noindex`.
 
@@ -300,7 +302,11 @@ answers `404`. Sent with `X-Robots-Tag: noindex`.
 { "username": "ada", "avatarUrl": "https://avatars.githubusercontent.com/u/1" }
 ```
 
-`404 not_found` for no such account, a public profile and an account hidden by staff, all alike.
+Someone the owner blocked gets it for any profile, public or not, with `"blockedYou": true` (added
+later: read missing as `false`).
+
+`404 not_found` for no such account, a public profile and an account hidden by staff, all alike,
+also to someone a hidden account blocked.
 
 ### `GET /v1/me` (API key or cookie)
 
@@ -337,7 +343,7 @@ the first 2.0 release may be missing from older servers; read a missing one as t
 | `showMomentBadges`        | Others may see your moment badges (Night owl, Early bird, Weekend warrior, Marathon). Off by default ([ADR 0026](adr/0026-badges-rows-and-time-zone.md))                                                                | `false`       |
 | `presenceLanguage`        | The language your editor last sent to `POST /v1/presence`, or `null`. "Coding right now" shows it next to your name while `showLanguage` is on                                                                          | `null`        |
 | `row`                     | Your row on the board as you chose it ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Others may see less of it (see `GET /v1/leaderboard`)                                                                        | the plain row |
-| `profilePublic`           | Your public profile is on (default; [ADR 0025](adr/0025-profiles-and-friends.md)). Off, friends still get it from `GET /v1/users/:username`; everyone else gets `404` there and your page from `…/private`              | `true`        |
+| `profilePublic`           | Your public profile is on (default; [ADR 0027](adr/0027-profiles-and-friends.md)). Off, friends still get it from `GET /v1/users/:username`; everyone else gets `404` there and your page from `…/private`              | `true`        |
 | `timeZone`                | The zone saved for your badges: the last `tz` a `GET /v1/me/stats` request sent, or `null` until one has. The profile uses it to draw your first week on the server ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)) | `null`        |
 
 ### `PATCH /v1/me/row` (cookie)
@@ -476,18 +482,18 @@ Everything ForkYou stores about you, as a JSON download
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `user`               | The `/v1/me` response plus `githubId`, the rest of the latest presence, the time zone saved for badges and the public streak (`null` until a stats request sent one), and `friendLinkCreatedAt` (`null` without a link or when missing). `leaderboardHiddenReason` is always filled in when hidden, even if the dashboard doesn't show it (ADR 0024). |
 | `badges`             | Every tier you've earned, oldest first                                                                                                                                                                                                                                                                                                                |
-| `friends`, `blocked` | Your friends and requests either way (`friends`, `incoming`, `outgoing`) with when, and the people you've blocked ([ADR 0025](adr/0025-profiles-and-friends.md)). Added later: read missing as `[]`.                                                                                                                                                  |
+| `friends`, `blocked` | Your friends and requests either way (`friends`, `incoming`, `outgoing`) with when, and the people you've blocked ([ADR 0027](adr/0027-profiles-and-friends.md)). Added later: read missing as `[]`.                                                                                                                                                  |
 
 Never included: your friend link's token (only its hash is kept), API key and login token hashes.
 
 ### Friends (cookie)
 
 Friendships are mutual: one person asks, the other accepts
-([ADR 0025](adr/0025-profiles-and-friends.md)).
+([ADR 0027](adr/0027-profiles-and-friends.md)).
 
 | Endpoint                                     | Body / response                                                                                                                                                                                                                                                       |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/friends/status/:username`           | `{ status }`: `none`, `outgoing`, `incoming`, `friends`, `blocked` (you blocked them) or `self`, for a profile's "Add friend" button. `none` for an unknown name and for someone who blocked you.                                                                     |
+| `GET /v1/friends/status/:username`           | `{ status }`: `none`, `outgoing`, `incoming`, `friends`, `blocked` (you blocked them), `blocked_you` (they blocked you; added later) or `self`, for a profile's "Add friend" button. `none` for an unknown name and a staff-hidden account.                           |
 | `GET /v1/friends`                            | `{ friends, incoming, outgoing, blocked, link }`. The lists are `[{ username, avatarUrl, since }]`, newest first; `since` is when you became friends, the request was sent, or you blocked them. `link` is `{ createdAt }` while your friend link is on, else `null`. |
 | `POST /v1/friends/requests`                  | `{ username }` or `{ token }` (from a friend link) → `201 { "status": "pending" }`, or `200 { "status": "friends" }` if they had already asked you, which accepts theirs.                                                                                             |
 | `POST /v1/friends/requests/:username/accept` | `204`, or `404` if they haven't asked you                                                                                                                                                                                                                             |
@@ -495,20 +501,20 @@ Friendships are mutual: one person asks, the other accepts
 | `DELETE /v1/friends/:username`               | Ends the friendship, from either side: `204`, or `404` if you aren't friends. Nobody is told.                                                                                                                                                                         |
 | `POST /v1/me/friend-link`                    | Makes your friend link, replacing the old one, which stops working: `201 { "token": "…" }`. **Shown once**; only its SHA-256 is stored.                                                                                                                               |
 | `DELETE /v1/me/friend-link`                  | Turns your friend link off: `204`, also when there's none                                                                                                                                                                                                             |
-| `POST /v1/friends/links/resolve`             | `{ token }` → `{ username, avatarUrl, status }`: whose link it is, with `status` `none`, `outgoing`, `incoming`, `friends`, `self` or `blocked` (you blocked them). `404` for an unknown link.                                                                        |
+| `POST /v1/friends/links/resolve`             | `{ token }` → `{ username, avatarUrl, status }`: whose link it is, with `status` `none`, `outgoing`, `incoming`, `friends`, `self`, `blocked` (you blocked them) or `blocked_you` (they blocked you; added later). `404` for an unknown link.                         |
 | `POST /v1/friends/blocks`                    | `{ username }` → `200 { "blocked": true }` once they're blocked: any friendship or request between you ends and they can't ask again. They aren't told. `false` when nothing was stored (see **Blocks** below).                                                       |
 | `DELETE /v1/friends/blocks/:username`        | Unblocks: `204`. Nothing comes back; you'd both have to ask again.                                                                                                                                                                                                    |
 
-| Rule            | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Requests        | Asking again while your request waits changes nothing and isn't counted. Refused with `404` for an unknown account, `400 cannot_friend_self`, `409 already_friends`, `409 blocked` when you've blocked them (unblock first), and `429 friend_request_limit` past `FRIEND_REQUESTS_PER_DAY` that UTC day. Cancelled requests still count; accepting someone by asking them back doesn't.                                                                                                                                                                                                                                                                                                                                                                                             |
-| Friend links    | `/f/<token>` on the web; the token goes only in request bodies. A request by link reaches its owner even when their profile is off or hidden, and counts against the daily limit. `400 cannot_friend_self` for your own link.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Blocks          | Answer like nothing is there: a blocked person asking you, by name or link, gets the same `404` as an unknown name or link, and resolving your link answers `404` too. Your own block is checked first, so someone blocking you back never changes what you see. A block is stored only on someone you can already see (a public profile or a switched-off one's private page, anyone with a request or friendship with you, or someone you've already blocked). For an unknown name, or a staff-hidden account with nothing between you, it stores nothing and answers `{ "blocked": false }`, alike for both, so neither the answer nor your blocked list can find hidden accounts. Blocking from a request or a friend's row always takes. `400 cannot_block_self` for yourself. |
-| Hidden accounts | A staff-hidden account answers a request or block by name like an unknown one, unless it already asked you: then asking back accepts. It can still send requests and be reached through a friend link. Accept, decline and remove answer the same `404` for an unknown name as for someone with nothing between you. Who sees what: [ADR 0025](adr/0025-profiles-and-friends.md), [ADR 0024](adr/0024-moderation-and-staff.md).                                                                                                                                                                                                                                                                                                                                                     |
+| Rule            | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requests        | Asking again while your request waits changes nothing and isn't counted. Refused with `404` for an unknown account, `400 cannot_friend_self`, `409 already_friends`, `409 blocked` when you've blocked them (unblock first), and `429 friend_request_limit` past `FRIEND_REQUESTS_PER_DAY` that UTC day. Cancelled requests still count; accepting someone by asking them back doesn't.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Friend links    | `/f/<token>` on the web; the token goes only in request bodies. A request by link reaches its owner even when their profile is off or hidden, and counts against the daily limit. `400 cannot_friend_self` for your own link.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Blocks          | A block shows to the person blocked ([ADR 0027](adr/0027-profiles-and-friends.md)): asking you, by name or link, answers `403 blocked_you`, resolving your link answers `blocked_you`, and your profile shows them only your private page with `blockedYou`. A staff-hidden account still answers like an unknown name, block or not. Your own block is checked first, so someone blocking you back never changes what you see. A block is stored only on someone you can already see (a public profile or a switched-off one's private page, anyone with a request or friendship with you, or someone you've already blocked). For an unknown name, or a staff-hidden account with nothing between you, it stores nothing and answers `{ "blocked": false }`, alike for both, so neither the answer nor your blocked list can find hidden accounts. Blocking from a request or a friend's row always takes. `400 cannot_block_self` for yourself. |
+| Hidden accounts | A staff-hidden account answers a request or block by name like an unknown one, unless it already asked you: then asking back accepts. It can still send requests and be reached through a friend link. Accept, decline and remove answer the same `404` for an unknown name as for someone with nothing between you. Who sees what: [ADR 0027](adr/0027-profiles-and-friends.md), [ADR 0024](adr/0024-moderation-and-staff.md).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ### `GET /v1/leaderboard/friends?range=day|week|month` (cookie)
 
-Your friends board ([ADR 0025](adr/0025-profiles-and-friends.md)): you and your friends, ranked by
+Your friends board ([ADR 0027](adr/0027-profiles-and-friends.md)): you and your friends, ranked by
 the public board's rules, so a friend's time is the same number on both. Same shape as
 `GET /v1/leaderboard`, except:
 
@@ -522,7 +528,7 @@ the public board's rules, so a friend's time is the same number on both. Same sh
 ### Live friend notifications (cookie)
 
 Friend requests and acceptances arrive within a second while the site is open
-([ADR 0025](adr/0025-profiles-and-friends.md)), as
+([ADR 0027](adr/0027-profiles-and-friends.md)), as
 [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html):
 
 ```text

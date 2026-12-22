@@ -96,6 +96,25 @@ describe("/u/[username]", () => {
     expect(screen.queryByText("This is your private profile")).toBeNull();
   });
 
+  it("shows someone the owner blocked only the card saying so (ADR 0027)", async () => {
+    server.getPublicProfile.mockResolvedValueOnce(null);
+    server.getPrivateProfile.mockResolvedValueOnce({
+      username: "ada",
+      avatarUrl: null,
+      blockedYou: true,
+    });
+    server.getMe.mockResolvedValueOnce({ username: "linus" } as MeResponse);
+    server.getFriendStatus.mockResolvedValueOnce("blocked_you");
+
+    render(await PublicProfilePage(params("ada")));
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ada");
+    expect(screen.getByText("ada has blocked you.")).toBeDefined();
+    expect(screen.queryByText("Private profile")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add friend" })).toBeNull();
+  });
+
   it("tells you it's your own private page, with no friend button, and where to make it public", async () => {
     server.getPublicProfile.mockResolvedValueOnce(null);
     server.getPrivateProfile.mockResolvedValueOnce({ username: "ada", avatarUrl: null });

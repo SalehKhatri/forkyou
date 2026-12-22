@@ -11,10 +11,11 @@ import { Avatar, Card, Pill } from "../ui";
 type Status = FriendStatus["status"] | "signed-out";
 
 /**
- * The page a switched-off profile shows everyone but friends (ADR 0019): who they are, as the
+ * The page a switched-off profile shows everyone but friends (ADR 0027): who they are, as the
  * board already shows them, that it's private, and Add friend. Nothing else: no ranks, time,
  * streak, badges or row. Laid out like the card a friend link opens when you can't see the
- * profile, so both look the same.
+ * profile, so both look the same. Someone the owner blocked gets this page for any profile, with
+ * no pill or button: Ember says they were blocked.
  */
 export function PrivateProfileCard({
   profile,
@@ -27,7 +28,7 @@ export function PrivateProfileCard({
    */
   initial: Status | null;
 }) {
-  const [status, setStatus] = useState<Status | null>(initial);
+  const [status, setStatus] = useState<Status | null>(profile.blockedYou ? "blocked_you" : initial);
   const router = useRouter();
   function onChange(next: Status) {
     setStatus(next);
@@ -41,7 +42,7 @@ export function PrivateProfileCard({
         <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">
           {profile.username}
         </h1>
-        <Pill>Private profile</Pill>
+        {status !== "blocked_you" && <Pill>Private profile</Pill>}
       </div>
       {status !== null && status !== "self" && (
         <FriendButton
