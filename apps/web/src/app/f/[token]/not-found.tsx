@@ -2,9 +2,8 @@ import { Ember } from "@/components/ember";
 import { ButtonLink, Card } from "@/components/ui";
 
 /**
- * A friend link that doesn't work: never existed, replaced by a new one or turned off. One page for
- * all three, still a 404, so it can't be used to tell them apart (ADR 0027): saying "replaced"
- * would tell a stranger which links were real. A block shows on the link's own page instead.
+ * One 404 for a link that never existed, was replaced or was turned off (ADR 0027): telling them
+ * apart would show a stranger which links were real. A block shows on the link's own page instead.
  */
 export default function FriendLinkNotFound() {
   return (

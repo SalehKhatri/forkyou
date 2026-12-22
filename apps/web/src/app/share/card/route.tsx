@@ -38,10 +38,8 @@ async function art(content: CardContent): Promise<CardArt> {
 }
 
 /**
- * `GET /share/card?card=week&size=square&style=scoreboard&who=1&langs=1&tz=Europe/Berlin`: one of
- * the signed-in user's share cards as a PNG (ADR 0010). Made from their own stats and their row on
- * this week's board, returned to them and never stored. A card they can't make (Rank off the
- * board, Streak without one) is a 404.
+ * `GET /share/card?card=…&size=…&style=…&who=1&langs=1&tz=…`: your card as a PNG, signed in
+ * only, never stored (ADR 0010). A card you can't make (Rank off the board, no streak) is a 404.
  */
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;

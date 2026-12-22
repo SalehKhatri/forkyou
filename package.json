@@ -17,7 +17,7 @@
     "db:generate": "pnpm --filter @forkyou/api db:generate",
     "db:migrate": "pnpm --filter @forkyou/api db:migrate",
     "check": "pnpm lint && pnpm docs:check && pnpm typecheck && pnpm test && pnpm test:scripts && pnpm build",
-    "lint:ci": "biome ci . && pnpm docs:check && node scripts/check-workflows.mjs",
+    "lint:ci": "biome ci . && pnpm docs:check && node scripts/check-workflows.mjs && node scripts/check-comments.mjs",
     "test:scripts": "node --test \"scripts/*.test.mjs\" \".claude/skills/*/*.test.mjs\"",
     "prepare": "git config core.hooksPath .githooks || true",
     "docs:gen": "node scripts/gen-data-model.mjs && node scripts/adr.mjs && pnpm --filter @forkyou/api docs:gen",

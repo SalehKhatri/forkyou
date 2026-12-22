@@ -180,9 +180,8 @@ function withoutComments(path, text) {
 }
 
 /**
- * Whitespace, layout and directive comments (`biome-ignore`; lint and tests catch a deleted one
- * that mattered) don't count; strings, JSX text and moved lines do. Other file types, added or
- * deleted (null) files, and an unchanged file count as changed.
+ * Whitespace, layout and directive comments (`biome-ignore`) aren't changes; strings, JSX text
+ * and moved lines are. Non-code files, added, deleted (null) or unchanged files count as changed.
  */
 export function commentOnly(path, before, after) {
   if (!/\.(ts|tsx|js|mjs)$/.test(path) || before === null || after === null) return false;
