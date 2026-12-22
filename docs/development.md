@@ -70,6 +70,8 @@ those; `pnpm test:scripts` runs the repo scripts' and the `verify-ui` sweep's ru
 ## Commit hooks
 
 `pnpm install` runs `git config core.hooksPath .githooks`, so every commit goes through
+`scripts/check-commit.mjs` (not on `main`, a branch named `feat/…`, `fix/…`, `docs/…`, `chore/…` or
+`refactor/…`, a Conventional Commit title, no build output or env files) and
 `scripts/check-private.mjs`. It blocks added lines or messages that look like a secret (a `fy_…`
 key, a GitHub token, a private key, a password in a non-local URL) or one of your private details:
 the project is public, and a secret that reaches GitHub must be rotated, not just deleted. List your

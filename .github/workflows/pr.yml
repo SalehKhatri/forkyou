@@ -1,0 +1,50 @@
+name: Pull request rules
+
+# Separate from CI so that editing a PR's title re-checks it without rebuilding everything.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-rules-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Title, branch, privacy, size
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # We squash-merge, so the title becomes the commit on main (CLAUDE.md → Git). Dependabot
+      # writes its own titles, so its PRs are left out. The title is untrusted input: it reaches
+      # the script through env, never the command line.
+      - name: Conventional Commit title
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/check-commit.mjs --title "$TITLE"
+      # Only for branches in this repository: a fork's branch, even its main, isn't ours to name.
+      - name: Branch name
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: node scripts/check-commit.mjs --branch "$BRANCH"
+      # The commit hooks check each commit; this checks the whole PR, so a hook skipped with
+      # --no-verify still can't publish a secret.
+      - name: Nothing private in the diff
+        env:
+          BASE: ${{ github.base_ref }}
+        run: node scripts/check-private.mjs --range "origin/$BASE...HEAD"
+      - name: Size (warns, never fails)
+        env:
+          BASE: ${{ github.base_ref }}
+        run: node scripts/check-commit.mjs --size "origin/$BASE...HEAD"

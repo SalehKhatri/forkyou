@@ -68,17 +68,15 @@ changes, deleting data or migrations, or reversing an ADR.
 ## Agents
 
 Which reviews a change gets is decided by the paths it touches, not by judgement:
+`node scripts/reviews-needed.mjs` prints them (its rules are the source; it checks the PR's Review
+section too, with `--body`).
 
-| Agent                | Runs when the change touches           | Owns while it runs              | Blocks                |
-| -------------------- | -------------------------------------- | ------------------------------- | --------------------- |
-| `perf-bench`         | A busy query (below)                   | Docker (its own stack)          | The merge, not the PR |
-| `reviewer`           | Anything but `docs/` and `README.md`   | The test database               | Shipping              |
-| `design-critic`      | `apps/web/src/`, except `*.test.ts(x)` | The browser, :3000, its account | Shipping              |
-| `ship-check` (skill) | Always, last                           | Nothing                         | Shipping              |
-
-A busy query: `apps/api/src/services/` `ingest`, `rollups`, `stats`, `leaderboard`, `rank-badges`,
-`presence` or `profile`, or an index in `schema.ts`. `reviewer` covers `CLAUDE.md`, `AGENTS.md` and
-`.claude/` too.
+| Agent                | Owns while it runs              | Blocks                |
+| -------------------- | ------------------------------- | --------------------- |
+| `perf-bench`         | Docker (its own stack)          | The merge, not the PR |
+| `reviewer`           | The test database               | Shipping              |
+| `design-critic`      | The browser, :3000, its account | Shipping              |
+| `ship-check` (skill) | Nothing                         | Shipping              |
 
 **Order.** `perf-bench` starts first, as it's the slowest; open the PR with it marked "running" and
 push its `docs/performance.md` rows before merging. Then `reviewer` and `design-critic` start
@@ -156,7 +154,8 @@ Docs change in the same change as the code:
 ## CI/CD
 
 - `.github/workflows/ci.yml` (lint:ci, build, typecheck, tests on Postgres, scripts' tests, the
-  `.vsix` package and check, the API Docker image) must stay green; local-only passes are bugs.
+  `.vsix` package and check, the API Docker image) and `pr.yml` (title, branch, nothing private in
+  the diff, a size warning) must stay green; local-only passes are bugs.
 - Never bypass checks: no `--no-verify`, disabled jobs or tests, or `continue-on-error` on required
   steps.
 - Workflow changes need the user's approval. Minimal `permissions:`; pin actions to a major
@@ -173,16 +172,16 @@ Docs change in the same change as the code:
 
 ## Git and pull requests
 
-- Never commit to `main`. Branches: `feat/…`, `fix/…`, `docs/…`, `chore/…`, `refactor/…`.
-- Conventional Commits (`feat(api): add presence heartbeat`); scopes `api`, `web`, `shared`, `ci`,
-  `docs`. Breaking contract changes get `!` and a `BREAKING CHANGE:` footer. Messages explain why.
+- Branch names, Conventional Commit titles and what may be committed are checked by
+  `scripts/check-commit.mjs`, in the commit hooks and on each PR (`pr.yml`), and its errors say
+  what to write. Breaking contract changes get `!` and a `BREAKING CHANGE:` footer. Messages
+  explain why.
 - **Every commit checks `AGENTS.md` and `CLAUDE.md`:** if it adds or changes a command, path, rule,
   pattern, env var or workflow they describe (or should), update them in that commit.
 - Fill in `.github/pull_request_template.md`; keep PRs under about 400 changed lines excluding
-  generated files.
+  generated files (`pr.yml` warns past it).
 - Commit, push, open PRs and merge only on the user's "Ship #N?" yes (Workflow step 8); release only
   when they ask. Never force-push shared branches or rewrite published history.
-- Never commit `dist/`, `.next/`, `.turbo/`, `.env*` (except `.env.example`), editor or OS files.
 
 ## Code quality
 

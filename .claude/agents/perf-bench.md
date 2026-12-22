@@ -1,7 +1,7 @@
 ---
 
 name: perf-bench
-description: Measures a change's effect on API speed on a throwaway Docker stack sized like production. Times main and the branch on the same data (queries and the load test) and writes a report file with the rows to change in docs/performance.md → Current numbers. Never edits the repo. Use when a change touches the paths CLAUDE.md → Agents lists for it, or before a release.
+description: Measures a change's effect on API speed on a throwaway Docker stack sized like production. Times main and the branch on the same data (queries and the load test) and writes a report file with the rows to change in docs/performance.md → Current numbers. Never edits the repo. Use when `node scripts/reviews-needed.mjs` lists it for a change, or before a release.
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
 ---
