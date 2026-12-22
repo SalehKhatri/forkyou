@@ -21,7 +21,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const AGENTS = ["reviewer", "design-critic", "perf-bench", "ship-check"];
 
 /** The services whose queries carry the busiest endpoints: a change there gets perf-bench. */
-const BUSY_SERVICES = [
+export const BUSY_SERVICES = [
   "ingest",
   "rollups",
   "stats",

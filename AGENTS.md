@@ -38,6 +38,7 @@ pnpm --filter @forkyou/api db:reset-agent agent-critic  # start an agent's dev a
 pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from coding_sessions
 pnpm --filter @forkyou/api db:award-badges     # award the badges everyone's history earned
 pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
+pnpm perf:bench [--full]  # main vs the working tree on a throwaway Docker stack: verdict + docs rows (~15 min)
 node .claude/skills/verify-ui/sweep.mjs --pages '/' --session-file .agent-main-session  # look at pages (docs/development.md)
 ```
 
@@ -162,6 +163,10 @@ A change without tests isn't done.
 - Deterministic: fixed `NOW` and `deps.now`, no network (`fakeGithub()`), any order.
 - Names state the behaviour; arrange, act, assert; no logic in assertions; exact values, not just
   status codes.
+- A query rewritten for speed gets a test in `apps/api/test/` comparing its answer with a
+  brute-force query over `coding_sessions` on the same data, at edge moments: midnight UTC and the
+  window boundary to the millisecond (a session ending on it, one starting 1 ms after). Written with
+  the change: `pnpm perf:bench` only times it.
 - Never weaken a test to pass (deleted assertions, looser matchers, `.skip`, longer timeouts). If a
   test is wrong, explain why before changing it.
 

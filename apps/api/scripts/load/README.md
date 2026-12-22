@@ -17,6 +17,12 @@ comparison of `main` and a branch with the `perf-bench` agent (`.claude/agents/p
   live-event streams open all run (`EVENT_STREAMS`, like visible tabs) and sends friend requests
   between random users so they get real events. It prints latency per endpoint, the streams' time
   to `ready`, and how many friend events they received.
+- `heavy-user.sql` adds one user, `heavy`, with a year at 6 hours a day (32,850 sessions).
+- `queries.ts` times the busy service functions (boards, profiles, stats, badges) at fixed
+  moments, midnight UTC and the seed's busy hours included, for the heavy user too.
+
+`pnpm perf:bench` (`scripts/perf-bench.mjs`) runs all of it for `main` and the working tree on the
+stack below and prints a verdict; the steps here are for a run by hand.
 
 **Never run either against a database with real data.** Use the throwaway stack below.
 
@@ -36,6 +42,7 @@ EOF
 POSTGRES_PORT=5434 API_PORT=4100 docker compose -p forkyou-load \
   -f docker-compose.yml -f /tmp/forkyou-load.yml up -d --build --wait postgres api
 docker exec -i forkyou-load-postgres-1 psql -U forkyou -d forkyou_v2 < apps/api/scripts/load/seed.sql
+docker exec -i forkyou-load-postgres-1 psql -U forkyou -d forkyou_v2 < apps/api/scripts/load/heavy-user.sql
 ```
 
 Then run the simulation (800 clients for 10 minutes):
@@ -56,6 +63,8 @@ BASE_URL=http://localhost:4100 CLIENTS=800 DURATION_S=600 \
 | `PROFILE_RPS`     | `2`                     | Profile requests per second (half a friend's)          |
 | `EVENT_STREAMS`   | `500`                   | Live-event streams held open all run, one per user     |
 | `REQUEST_RPS`     | `0.5`                   | Friend requests per second, to send the streams events |
+| `WARMUP_S`        | `0`                     | Runs this long first without recording latencies       |
+| `REPORT_JSON`     | unset                   | Also writes the summary to this file as JSON           |
 | `BASE_URL`        | `http://localhost:4100` | API to test                                            |
 
 Watch resource use alongside with `docker stats forkyou-load-api-1 forkyou-load-postgres-1`.
