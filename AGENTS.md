@@ -63,17 +63,13 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Thin handlers: `validate()` (`src/lib/validate.ts`), call a `src/services/` function, return JSON.
   Services hold the logic and take `db` (and `now`) as arguments.
 - A `/v1` endpoint goes in its area's router in `src/routes/v1/` (one file per area, full paths,
-  no `.use()`); `src/routes/v1.ts` only mounts them. Staff endpoints are in `src/routes/staff.ts`.
+  no `.use()`). Staff endpoints are in `src/routes/staff.ts`.
 - Errors: throw `AppError(status, code, message)`. Every non-2xx uses
   `{ "error": { "code", "message" } }`. Never leak stack traces or SQL.
 - Time: `c.var.deps.now()` in handlers, never `new Date()`.
-- Never reveal whether an account exists or that staff hid it: an endpoint taking a username
-  answers an unknown name and a staff-hidden account exactly alike (status, body, headers), also
-  to someone the account blocked. Two things may be revealed (ADR 0027): a profile-off account
-  (its private page is for everyone) and a block, to the person blocked (`403 blocked_you`, and a
-  profile showing only "<name> has blocked you"). `test/api-rules.test.ts` checks every route
-  with a username in its path, and those it lists by hand (add a body or query one there); test other cases with `expectSameAnswer` (`test/helpers.ts`). ADR 0027
-  promises this publicly.
+- A username never reveals an account or a staff hide (ADR 0027 promises it publicly):
+  `test/api-rules.test.ts` enforces it on every route with one in its path. A route taking a name
+  in its body or query goes in that test's list by hand.
 - A read-then-write on a row two requests can change at once takes a lock first (advisory lock,
   `select … for update`, or one checked conditional `update … returning`). Test the race with
   `untilSomeoneWaitsOnALock` (`test/helpers.ts`), never a sleep.
@@ -88,9 +84,9 @@ One package: `pnpm --filter @forkyou/api test`. One file:
 - Auth: `requireAuth("apiKey")` for editor endpoints, `requireAuth("session")` for web-only, both
   when either works. API keys can never create API keys.
 - Staff: `requireStaff(capability)` (`src/middleware/staff.ts`); roles and capabilities fixed in
-  `packages/shared/src/staff.ts` (ADR 0024), super admins added by `src/lib/staff.ts`. Every staff
-  action writes `admin_actions` in the same transaction (`test/api-rules.test.ts` checks every
-  staff route), and locks the target user first (`lockTarget`).
+  `packages/shared/src/staff.ts` (ADR 0024), super admins added by `src/lib/staff.ts`. A staff
+  change locks the target user first (`lockTarget`) and writes its audit row in the same
+  transaction.
 - Store only SHA-256 hashes of tokens and keys (`src/lib/crypto.ts`). Plaintext API keys are
   returned once, at creation.
 - No CORS: browsers reach the API only via the web app's `/api` rewrite.

@@ -79,7 +79,11 @@ describe("a username never tells whether an account exists or was hidden (ADR 00
     );
     const listed = Object.keys(ASK).filter((r) => r.includes(":username"));
 
-    expect(listed.sort()).toEqual(withUsername.sort());
+    expect(
+      listed.sort(),
+      "A route taking a username must answer an unknown name and a staff-hidden account alike " +
+        "(ADR 0027's public promise): add it to ASK in this file.",
+    ).toEqual(withUsername.sort());
   });
 
   for (const [route, ask] of Object.entries(ASK)) {
@@ -146,7 +150,11 @@ describe("every staff change is audited (ADR 0024)", () => {
   it("covers every staff route that changes something", () => {
     const changes = served().filter((r) => r.includes("/v1/staff/") && !r.startsWith("GET "));
 
-    expect(Object.keys(CHANGE).sort()).toEqual(changes.sort());
+    expect(
+      Object.keys(CHANGE).sort(),
+      "Every staff change must be auditable (ADR 0024): add the route to CHANGE in this file, " +
+        "and write its admin_actions row in the same transaction as the change.",
+    ).toEqual(changes.sort());
   });
 
   for (const [route, change] of Object.entries(CHANGE)) {
@@ -170,7 +178,10 @@ describe("every staff change is audited (ADR 0024)", () => {
         .from(adminActions);
 
       expect(res.status, await res.clone().text()).toBeLessThan(300);
-      expect(rows).toEqual([{ actor: admin.user.id, target: target.id }]);
+      expect(
+        rows,
+        "A staff change writes exactly one admin_actions row with who did it and to whom (ADR 0024).",
+      ).toEqual([{ actor: admin.user.id, target: target.id }]);
     });
   }
 });
@@ -179,6 +190,9 @@ describe("the /v1 router only mounts the area routers", () => {
   it("defines no route itself (AGENTS.md → API: one file per area)", () => {
     const source = readFileSync(new URL("../src/routes/v1.ts", import.meta.url), "utf8");
 
-    expect(source.match(/\.(get|post|put|patch|delete|on|all|use)\(/g)).toBeNull();
+    expect(
+      source.match(/\.(get|post|put|patch|delete|on|all|use)\(/g),
+      "Put the route in its area's router in src/routes/v1/ (one file per area): v1.ts only mounts them.",
+    ).toBeNull();
   });
 });
