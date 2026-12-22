@@ -6,8 +6,8 @@ import { listFriends } from "./friends.js";
 
 /**
  * Deletes a user and everything stored for them: login sessions, API keys, coding sessions, their
- * daily_stats rollup, badges, friendships and blocks, all through `on delete cascade`. Takes the user's ingestion lock so a
- * batch that's being stored finishes first instead of failing halfway.
+ * daily_stats rollup, badges, friendships and blocks, all through `on delete cascade`. Takes the
+ * user's ingestion lock so a batch that's being stored finishes first instead of failing halfway.
  */
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
   await db.transaction(async (tx) => {

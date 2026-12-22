@@ -1,6 +1,6 @@
 import type { GithubProfile } from "./auth.js";
 
-/** The slice of GitHub OAuth the app needs. Tests substitute a fake. */
+/** The slice of GitHub OAuth the app needs. */
 export interface GithubOAuth {
   authorizationUrl(state: string): URL;
   exchangeCode(code: string): Promise<GithubProfile>;

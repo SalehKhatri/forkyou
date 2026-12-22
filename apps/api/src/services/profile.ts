@@ -92,7 +92,7 @@ export async function getProfileForFriend(
   return buildProfile(db, user, await boards(), now);
 }
 
-/** The profile itself, with the guarantees above, for a user the caller may show. */
+/** Checks no visibility: callers first decide the profile may be shown to this caller. */
 async function buildProfile(
   db: Db,
   user: User,

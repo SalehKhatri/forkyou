@@ -16,7 +16,6 @@ import type { RankStandings } from "./rank-badges.js";
 
 export type EarnedTier = { badge: BadgeId; tier: number };
 
-/** A session just stored, as much of it as the badge rules need. */
 export type NewSession = { startedAt: Date; durationSeconds: number };
 
 const HOUR = 3600;
@@ -25,7 +24,6 @@ const WINDOWS = { "night-owl": [0, 5], "early-bird": [5, 7] } as const;
 const WINDOW_BADGES = Object.keys(WINDOWS) as (keyof typeof WINDOWS)[];
 const STREAKS = ["spark", "kindling", "bonfire", "centurion", "eternal"] as const;
 const HOURS = ["seedling", "branching-out", "deep-roots", "evergreen"] as const;
-/** The badges worked out from the full list of active local days. */
 const FROM_ACTIVE_DAYS = [
   ...STREAKS,
   "perfect-week",
@@ -34,7 +32,6 @@ const FROM_ACTIVE_DAYS = [
   "anniversary",
 ] as const;
 
-/** Calendar day (YYYY-MM-DD) of `date` in `tz`. */
 export const dayIn = (date: Date, tz: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(date);
 
@@ -111,7 +108,6 @@ async function mostLanguagesInAWeek(db: Db, userId: string, touched?: string[]):
   return row?.n ?? 0;
 }
 
-/** The Monday (YYYY-MM-DD) of the UTC calendar week that contains `day`. */
 function utcMonday(day: string): string {
   const date = new Date(day);
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
@@ -124,7 +120,6 @@ async function hoursCoded(db: Db, userId: string): Promise<number> {
   return Number(row?.s ?? 0) / HOUR;
 }
 
-/** Every tier from 1 to `reached`. */
 const upTo = (badge: BadgeId, reached: number): EarnedTier[] =>
   Array.from({ length: reached }, (_, i) => ({ badge, tier: i + 1 }));
 
@@ -142,7 +137,6 @@ export type Scope = {
   windows: (keyof typeof WINDOWS)[];
 };
 
-/** What each badge counts, as far as a user has got: the numbers behind tiers and progress. */
 export type Measures = Partial<{
   hours: number;
   streak: number;
@@ -180,7 +174,6 @@ export const MEASURE_OF = {
 
 type CountKey = (typeof MEASURE_OF)[keyof typeof MEASURE_OF];
 
-/** The tiers the measures reach. */
 export function tiersFrom(measures: Measures): EarnedTier[] {
   const tiers: EarnedTier[] = [];
   for (const [badge, key] of Object.entries(MEASURE_OF) as [BadgeId, CountKey][]) {
@@ -236,7 +229,6 @@ export async function measure(
   return m;
 }
 
-/** Seconds on each of the given local days that has any, read over a range covering them. */
 async function touchedDayTotals(
   db: Db,
   user: { id: string; tz: string },
@@ -249,7 +241,7 @@ async function touchedDayTotals(
   return new Map(totals.filter((t) => localDays.includes(t.day)).map((t) => [t.day, t.seconds]));
 }
 
-/** Stores the tiers not yet earned and returns them. */
+/** Inserts the tiers not yet earned and returns only those. */
 async function store(
   db: Db,
   userId: string,
@@ -299,7 +291,7 @@ export async function earnedSoFar(db: Db, userId: string): Promise<Map<BadgeId, 
  *   the user's active local days, and only when the upload brought a day with no earlier coding.
  * - Rank badges aren't awarded here; they're awarded when a week ends.
  *
- * Returns the tiers newly earned.
+ * Returns only the tiers newly earned.
  */
 export async function awardBadgesForUpload(
   db: Db,

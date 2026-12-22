@@ -12,12 +12,10 @@ import { days } from "../lib/time.js";
 const RANGE_DAYS: Record<StatsRange, number> = { "7d": 7, "30d": 30, "365d": 365 };
 const TOP_N = 20;
 
-/** Calendar day (YYYY-MM-DD) of `date` in `tz`. */
 function dayIn(date: Date, tz: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(date);
 }
 
-/** Whole days from `a` to `b`, both YYYY-MM-DD. */
 function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(b) - Date.parse(a)) / days(1));
 }
@@ -116,7 +114,6 @@ export async function getUserStats(
         : null,
     ]);
 
-  // Dense series: one entry per day, oldest first, zero-filled.
   const byDay = new Map(dayRows.map((r) => [r.day, r.seconds]));
   const series: StatsResponse["days"] = [];
   for (let i = n - 1; i >= 0; i--) {

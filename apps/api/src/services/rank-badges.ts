@@ -83,7 +83,7 @@ export async function awardRankBadges(
 
 /**
  * How the standings are cached: refreshed in the background once they're an hour old, and the
- * old ones served meanwhile for up to a week, so no request waits for the ranking (about 3 s at
+ * old ones served meanwhile for up to 8 days, so no request waits for the ranking (about 3 s at
  * 10,000 users, measured in #108, docs/performance.md).
  */
 export const RANK_CACHE = { ttlMs: 60 * 60_000, maxStaleMs: days(8) };

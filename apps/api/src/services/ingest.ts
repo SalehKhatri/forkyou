@@ -19,7 +19,6 @@ const overlaps = (a: Interval, b: Interval) =>
  * Guarantees:
  * - Idempotent: re-sending a session id is reported as a duplicate, never double-counted.
  * - Plausible: a user's sessions never overlap, so recorded time can't exceed wall-clock time.
- *   (This replaces v1's per-batch duration check and HMAC signing.)
  * - Serialised per user: concurrent batches for the same user take an advisory lock, so two
  *   overlapping uploads can't both pass the overlap check.
  * - Rolled up: `daily_stats` is updated in the same transaction from the rows actually inserted,

@@ -47,8 +47,6 @@ export async function upsertGithubUser(db: Db, profile: GithubProfile): Promise<
   });
 }
 
-// ---------------------------------------------------------------- browser sessions
-
 export async function createAuthSession(
   db: Db,
   userId: string,
@@ -89,8 +87,7 @@ export async function validateAuthSession(
 /**
  * Deletes every login session that has expired, for all users. Expired sessions are also deleted
  * when presented, but one that's never used again (a cleared browser, a lost laptop) would
- * otherwise stay forever. Safe to run from several API instances at once. Returns how many it
- * deleted.
+ * otherwise stay forever. Safe to run from several API instances at once.
  */
 export async function deleteExpiredAuthSessions(db: Db, now: Date): Promise<number> {
   const deleted = await db
@@ -103,8 +100,6 @@ export async function deleteExpiredAuthSessions(db: Db, now: Date): Promise<numb
 export async function deleteAuthSession(db: Db, token: string): Promise<void> {
   await db.delete(authSessions).where(eq(authSessions.id, sha256(token)));
 }
-
-// ---------------------------------------------------------------- API keys
 
 const toApiKey = (k: typeof apiKeys.$inferSelect): ApiKey => ({
   id: k.id,
