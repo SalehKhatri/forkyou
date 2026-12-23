@@ -5,10 +5,10 @@
  * runs it on the PR's title and branch, since we squash-merge and the PR title becomes the commit
  * on `main`.
  *
- *   node scripts/check-commit.mjs --message <file>        # commit-msg hook: the first line
- *   node scripts/check-commit.mjs --staged                # pre-commit hook: branch and paths
- *   node scripts/check-commit.mjs --title "<t>" --branch "<b>"   # CI, for a pull request
- *   node scripts/check-commit.mjs --size <base>...<head>   # CI: warns past about 400 lines
+ *   node scripts/git/check-commit.mjs --message <file>        # commit-msg hook: the first line
+ *   node scripts/git/check-commit.mjs --staged                # pre-commit hook: branch and paths
+ *   node scripts/git/check-commit.mjs --title "<t>" --branch "<b>"   # CI, for a pull request
+ *   node scripts/git/check-commit.mjs --size <base>...<head>   # CI: warns past about 400 lines
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

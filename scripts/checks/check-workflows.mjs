@@ -7,13 +7,14 @@
  * - no `continue-on-error: true`, which lets a failing step look green;
  * - every secret a workflow reads is documented in docs/deployment.md.
  *
- *   node scripts/check-workflows.mjs
+ *   node scripts/checks/check-workflows.mjs
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { repoRoot } from "../repo-root.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = repoRoot();
 const TRUSTED = ["actions", "docker"];
 
 export function workflowProblems(text, documented = "") {

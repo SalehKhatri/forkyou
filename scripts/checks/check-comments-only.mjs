@@ -7,17 +7,18 @@
  * generated sections: some come from doc comments (`constants.ts` feeds docs/api.md), and
  * `pnpm lint:ci` proves those sections match the code.
  *
- *   node scripts/check-comments-only.mjs                     # against main, staged work included
- *   node scripts/check-comments-only.mjs --base origin/main
+ *   node scripts/checks/check-comments-only.mjs              # against main, staged work included
+ *   node scripts/checks/check-comments-only.mjs --base origin/main
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { handWritten } from "./generated-section.mjs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { handWritten } from "../docs/generated-section.mjs";
+import { repoRoot } from "../repo-root.mjs";
 import { commentOnly } from "./reviews-needed.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = repoRoot();
 
 /** `before` or `after` is null for a file added or deleted since the base. */
 export function sweepProblems(changes) {

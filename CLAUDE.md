@@ -13,7 +13,7 @@ Everything committed (code, tests, docs, messages, history) is public and perman
   contents anywhere. Use placeholders (`fy_example`, `postgres://localhost:5432/forkyou_v2`). A
   committed secret: stop and tell the user; it must be rotated.
 - The `.githooks/` commit hooks (on after `pnpm install`) block secrets and private details
-  (`scripts/check-private.mjs`; docs/development.md → Commit hooks). Never `--no-verify`.
+  (`scripts/git/check-private.mjs`; docs/development.md → Commit hooks). Never `--no-verify`.
 - **No real people's data:** made-up users only (`ada`, `linus`, `demo`).
 - **No private context:** no internal hosts, private dashboards, personal emails or local paths.
   Domains: `forkyou.dev` or `example.com`.
@@ -67,8 +67,8 @@ changes, deleting data or migrations, or reversing an ADR.
 ## Agents
 
 Which reviews a change gets is decided by the paths it touches, not by judgement:
-`node scripts/reviews-needed.mjs` prints them (its rules are the source; a file whose diff only
-changes comments needs just the reviewer; with `--body` it checks the PR's Review section too).
+`node scripts/checks/reviews-needed.mjs` prints them (its rules are the source; a file whose diff
+only changes comments needs just the reviewer; with `--body` it checks the PR's Review section too).
 
 | Agent                | Owns while it runs              | Blocks   |
 | -------------------- | ------------------------------- | -------- |
@@ -150,7 +150,7 @@ Docs change in the same change as the code:
   `docs/adr/TEMPLATE.md` (Context, Decisions, Why; one page; an Area from the index), is never
   rewritten after acceptance (supersede it with a new one, delete the old one, and add it to the
   index's Replaced table). `pnpm docs:gen` writes the Active table; `pnpm docs:check` fails on a
-  comment or doc citing a replaced number (`node scripts/adr.mjs --fix` rewrites them).
+  comment or doc citing a replaced number (`node scripts/docs/adr.mjs --fix` rewrites them).
 - **Generated docs are never edited by hand.** Text between `<!-- generated:… -->` markers in
   `docs/api.md`, `docs/data-model.md` and `docs/adr/README.md` comes from the code; change the code and run
   `pnpm docs:gen`. `pnpm lint:ci` fails while they're out of date.
@@ -165,9 +165,9 @@ Docs change in the same change as the code:
   `.vsix` package and check, the API Docker image) and `pr.yml` (title, branch, nothing private in
   the diff, a size warning) must stay green; local-only passes are bugs.
 - Never bypass checks: no `--no-verify`, or disabled jobs or tests.
-- Workflow changes need the user's approval, and never echo secrets. `scripts/check-workflows.mjs`
-  (in `lint:ci`) checks the rest: `permissions:`, pinned actions, no `continue-on-error`, and every
-  secret documented in `docs/deployment.md`.
+- Workflow changes need the user's approval, and never echo secrets.
+  `scripts/checks/check-workflows.mjs` (in `lint:ci`) checks the rest: `permissions:`, pinned
+  actions, no `continue-on-error`, and every secret documented in `docs/deployment.md`.
 - Grant only the permissions a job needs (the checker refuses only a missing block or
   `write-all`). Secrets live in GitHub Environments; each has its purpose and where it's set next
   to its name in `docs/deployment.md`.
@@ -182,7 +182,7 @@ Docs change in the same change as the code:
 ## Git and pull requests
 
 - Branch names, Conventional Commit titles and what may be committed are checked by
-  `scripts/check-commit.mjs`, in the commit hooks and on each PR (`pr.yml`), and its errors say
+  `scripts/git/check-commit.mjs`, in the commit hooks and on each PR (`pr.yml`), and its errors say
   what to write. Breaking contract changes get `!` and a `BREAKING CHANGE:` footer. Messages
   explain why.
 - **Every commit checks `AGENTS.md` and `CLAUDE.md`:** if it adds or changes a command, path, rule,
@@ -204,8 +204,8 @@ Docs change in the same change as the code:
 
 ## Local environment notes
 
-- Each session starts with `scripts/session-status.mjs`'s summary (branch, open PR and its CI, next
-  issue): where the work stands comes from git and GitHub, not a note.
+- Each session starts with `scripts/dev/session-status.mjs`'s summary (branch, open PR and its CI,
+  next issue): where the work stands comes from git and GitHub, not a note.
 - Tests need Postgres (`pg_isready`, or `docker compose up -d postgres`). If it's down, say so;
   never skip tests.
 - **Work in the main checkout, on a branch.** The user's `pnpm dev` runs from it, so they see each

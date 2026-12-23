@@ -17,12 +17,12 @@
     "db:generate": "pnpm --filter @forkyou/api db:generate",
     "db:migrate": "pnpm --filter @forkyou/api db:migrate",
     "check": "pnpm lint && pnpm docs:check && pnpm typecheck && pnpm test && pnpm test:scripts && pnpm build",
-    "lint:ci": "biome ci . && pnpm docs:check && node scripts/check-workflows.mjs && node scripts/check-comments.mjs",
-    "test:scripts": "node --test \"scripts/*.test.mjs\" \".claude/skills/*/*.test.mjs\"",
-    "perf:bench": "node scripts/perf-bench.mjs",
+    "lint:ci": "biome ci . && pnpm docs:check && node scripts/checks/check-workflows.mjs && node scripts/checks/check-comments.mjs",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\" \"biome/*.test.mjs\" \".claude/skills/*/*.test.mjs\"",
+    "perf:bench": "node scripts/perf/perf-bench.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
-    "docs:gen": "node scripts/gen-data-model.mjs && node scripts/adr.mjs && pnpm --filter @forkyou/api docs:gen",
-    "docs:check": "node scripts/gen-data-model.mjs --check && node scripts/adr.mjs --check && pnpm --filter @forkyou/api docs:check"
+    "docs:gen": "node scripts/docs/gen-data-model.mjs && node scripts/docs/adr.mjs && pnpm --filter @forkyou/api docs:gen",
+    "docs:check": "node scripts/docs/gen-data-model.mjs --check && node scripts/docs/adr.mjs --check && pnpm --filter @forkyou/api docs:check"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6",

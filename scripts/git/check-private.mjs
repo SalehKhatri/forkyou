@@ -3,9 +3,9 @@
  * Blocks a commit that would publish a secret or private detail, as the project is open source.
  * Run by the git hooks in .githooks/:
  *
- *   node scripts/check-private.mjs --staged          # the lines a commit adds
- *   node scripts/check-private.mjs --message <file>  # its message
- *   node scripts/check-private.mjs --range <base>...<head>  # a pull request's lines, in CI
+ *   node scripts/git/check-private.mjs --staged          # the lines a commit adds
+ *   node scripts/git/check-private.mjs --message <file>  # its message
+ *   node scripts/git/check-private.mjs --range <base>...<head>  # a pull request's lines, in CI
  *
  * Secrets are matched by shape (API keys, tokens, private keys, passwords in URLs). Private details
  * are personal, so they're never listed here, in a public file: each clone keeps its own in

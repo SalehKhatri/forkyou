@@ -1,7 +1,7 @@
 # Data model
 
 Defined in `apps/api/src/db/schema.ts`; migrations in `apps/api/drizzle/`. The diagram and the
-index table are generated from the latest migration's snapshot by `scripts/gen-data-model.mjs`.
+index table are generated from the latest migration's snapshot by `scripts/docs/gen-data-model.mjs`.
 
 <!-- generated:data-model-diagram start: run `pnpm docs:gen`, don't edit by hand -->
 

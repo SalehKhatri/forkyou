@@ -7,7 +7,7 @@
  * (or offline, or on output it doesn't understand) it prints only what it can, and it always
  * exits 0: it must never fail a session.
  *
- *   node scripts/session-status.mjs
+ *   node scripts/dev/session-status.mjs
  */
 import { execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/session-status.mjs",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/dev/session-status.mjs",
             "timeout": 20
           }
         ]

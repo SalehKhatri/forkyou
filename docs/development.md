@@ -40,7 +40,12 @@ The main ones are in [AGENTS.md → Commands](../AGENTS.md#commands). Also:
 | `pnpm --filter @forkyou/api leaderboard list`     | Accounts hidden from the leaderboard (`hide`, `show` too)                               |
 | `node apps/web/scripts/update-language-logos.mjs` | Recopy the language logos from Devicon (below)                                          |
 | `node apps/web/scripts/update-card-fonts.mjs`     | Recopy the share cards' fonts from Google Fonts (below)                                 |
-| `node scripts/check-comments-only.mjs`            | Fails unless the change against `main` edits only comments (and generated doc sections) |
+| `node scripts/checks/check-comments-only.mjs`     | Fails unless the change against `main` edits only comments (and generated doc sections) |
+
+The repo's own scripts are in `scripts/`, by purpose: `checks/` (`lint:ci` and the review
+checks), `git/` (the commit hooks and `pr.yml`), `docs/` (the doc generators), `perf/`
+(`pnpm perf:bench`) and `dev/` (session status, the test database). Each test sits next to its
+script; `scripts/repo-root.mjs` finds the repository root, so a script works from any folder.
 
 ### Language logos
 
@@ -61,7 +66,7 @@ to `FONTS` in both `apps/web/scripts/update-card-fonts.mjs` and
 ## Tests
 
 How to write them: [AGENTS.md → Tests](../AGENTS.md#tests). API tests (`apps/api/test/`) use
-`TEST_DATABASE_URL`, else a worktree's own database (see Worktrees), else `forkyou_v2_test`
+`TEST_DATABASE_URL`, else `forkyou_v2_test`
 (`apps/api/test/database-url.ts`). Shared (`packages/shared/src/*.test.ts`) tests schema rules; web
 (`apps/web/src/**/*.test.ts(x)`) tests pure helpers and components in jsdom with Testing Library;
 the extension's (`extensions/vscode/src/*.test.ts`) run without VS Code. `pnpm test` runs all of
@@ -71,12 +76,12 @@ those; `pnpm test:scripts` runs the repo scripts' and the `verify-ui` sweep's ru
 ## Commit hooks
 
 `pnpm install` runs `git config core.hooksPath .githooks`, so every commit goes through
-`scripts/check-commit.mjs` (not on `main`, a branch named `feat/…`, `fix/…`, `docs/…`, `chore/…` or
-`refactor/…`, a Conventional Commit title, no build output or env files) and
-`scripts/check-private.mjs`. It blocks added lines or messages that look like a secret (a `fy_…`
-key, a GitHub token, a private key, a password in a non-local URL) or one of your private details:
-the project is public, and a secret that reaches GitHub must be rotated, not just deleted. List your
-details (handle, name, internal hostname; your git email is always checked) in
+`scripts/git/check-commit.mjs` (not on `main`, a branch named `feat/…`, `fix/…`, `docs/…`,
+`chore/…` or `refactor/…`, a Conventional Commit title, no build output or env files) and
+`scripts/git/check-private.mjs`. It blocks added lines or messages that look like a secret (a
+`fy_…` key, a GitHub token, a private key, a password in a non-local URL) or one of your private
+details: the project is public, and a secret that reaches GitHub must be rotated, not just deleted.
+List your details (handle, name, internal hostname; your git email is always checked) in
 `.git/info/private-terms`, on your machine only, and text that is fine to publish in
 `.git/info/private-allow`:
 
@@ -86,7 +91,7 @@ echo "github.com/ada/forkyou" >> .git/info/private-allow
 ```
 
 The hooks need `node` on your PATH (git apps that don't load your shell may miss nvm). Never
-`--no-verify`: if the hook is wrong, fix `scripts/check-private.mjs` and its tests.
+`--no-verify`: if the hook is wrong, fix `scripts/git/check-private.mjs` and its tests.
 
 ## Checking UI changes
 
@@ -114,7 +119,7 @@ agent's data gets in the way or its login expires (after 30 days).
 
 ## Session status
 
-A Claude Code session in this repo starts by running `node scripts/session-status.mjs`
+A Claude Code session in this repo starts by running `node scripts/dev/session-status.mjs`
 (`.claude/settings.json` → SessionStart): the branch and its uncommitted files, the branch's open
 PR and its CI, the next open issue on the launch plan (#67), and open issues that aren't on it. It
 reads git and `gh`, so it's never stale; without `gh` it prints only what git knows. Run it yourself
@@ -128,29 +133,6 @@ Ruleset and environment: [deployment.md → Pipelines](deployment.md#pipelines).
   conflict, `@dependabot recreate` with one.
 - **Stacked PRs:** squash-merging the base with `--delete-branch` closes the PR on top. Retarget it
   to `main` first; force-pushing is blocked, so update it by merging `main` into it.
-
-## Worktrees
-
-For running two branches at once; daily work stays in the main checkout (CLAUDE.md):
-
-```bash
-node scripts/worktree.mjs feat/my-branch                 # new branch from origin/main, or an existing one
-node scripts/worktree.mjs feat/my-branch --from main     # start the new branch from another ref
-node scripts/worktree.mjs feat/my-branch --preview       # also a seeded database to run the branch on
-node scripts/worktree.mjs --remove feat/my-branch        # remove it (and its databases) after merging
-```
-
-It goes in `../<repo folder>-worktrees/feat-my-branch`, outside the repository, with dependencies
-installed, `packages/shared` built, a free port printed and its own test database (named in the
-gitignored `.test-database-url`, so parallel test runs don't clash; see `scripts/worktree.mjs`). Its
-own `.next` lets it build, or run its web app against your API beside `pnpm dev`:
-`API_URL=http://localhost:4000 pnpm --filter @forkyou/web exec next dev -p 3100`.
-
-**Run a branch on its own data with `--preview`**, never on its test database (the next test run
-empties it). It creates a preview database, applies the branch's migrations, seeds the demo users,
-writes `demo`'s session to `.preview-session` (for the sweep's `--session-file`) and prints the
-commands to start the branch on free ports. Rerun it after the branch gains a migration; delete
-`.preview-database-url` first to start over with fresh demo data.
 
 ## VS Code extension
 

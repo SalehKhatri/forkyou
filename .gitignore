@@ -17,9 +17,5 @@ next-env.d.ts
 # Output of the Playwright tools that agents use to drive the browser
 .playwright-mcp/
 
-# A worktree's own databases and preview session, written by scripts/worktree.mjs
-.test-database-url
-.preview-database-url
-.preview-session
 # Agents' own logins on the dev database (docs/development.md → Agent logins)
 .agent-*-session

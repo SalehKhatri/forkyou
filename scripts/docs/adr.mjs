@@ -5,17 +5,18 @@
  * - finds code comments and docs that cite a replaced ADR number, from the README's Replaced table
  *   (old → new), which `--check` fails on and `--fix` rewrites.
  *
- *   node scripts/adr.mjs           # write the index (part of `pnpm docs:gen`)
- *   node scripts/adr.mjs --check   # index current, no replaced numbers cited (`pnpm docs:check`)
- *   node scripts/adr.mjs --fix     # rewrite replaced numbers to the ADR that replaced them
+ *   node scripts/docs/adr.mjs           # write the index (in `docs:gen`)
+ *   node scripts/docs/adr.mjs --check   # index current, no replaced numbers cited (docs:check)
+ *   node scripts/docs/adr.mjs --fix     # rewrite replaced numbers to the ADR that replaced them
  */
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { repoRoot } from "../repo-root.mjs";
 import { updateDoc } from "./generated-section.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = repoRoot();
 const ADR_DIR = join(ROOT, "docs", "adr");
 const README = join(ADR_DIR, "README.md");
 
@@ -128,7 +129,7 @@ export function citationsOfReplaced(text, map) {
  * generated migrations, and this script and its tests, whose examples are old numbers on purpose.
  */
 function filesToScan() {
-  const self = ["scripts/adr.mjs", "scripts/adr.test.mjs"];
+  const self = ["scripts/docs/adr.mjs", "scripts/docs/adr.test.mjs"];
   return execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" })
     .split("\n")
     .filter((f) => /\.(ts|tsx|mjs|js|md|grit|json|yml|css|sql|sh|example)$/.test(f))
@@ -167,7 +168,7 @@ function main(argv) {
     }
     for (const hit of citationsOfReplaced(text, map)) {
       console.error(
-        `${file}:${hit} (replaced: cite the new one, or run node scripts/adr.mjs --fix)`,
+        `${file}:${hit} (replaced: cite the new one, or run node scripts/docs/adr.mjs --fix)`,
       );
       failed = true;
     }

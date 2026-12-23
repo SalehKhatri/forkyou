@@ -1,9 +1,9 @@
 #!/bin/sh
-# Blocks commit messages with a secret or a private detail (scripts/check-private.mjs) or a title
-# that isn't a Conventional Commit (scripts/check-commit.mjs).
+# Blocks commit messages with a secret or a private detail (scripts/git/check-private.mjs) or a
+# title that isn't a Conventional Commit (scripts/git/check-commit.mjs).
 command -v node >/dev/null 2>&1 || {
   echo "The commit hooks need Node.js on PATH (GUI git clients may not load nvm). See docs/development.md → Commit hooks." >&2
   exit 1
 }
-node scripts/check-private.mjs --message "$1" || exit 1
-exec node scripts/check-commit.mjs --message "$1"
+node scripts/git/check-private.mjs --message "$1" || exit 1
+exec node scripts/git/check-commit.mjs --message "$1"

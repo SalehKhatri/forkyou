@@ -45,7 +45,7 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
-      # The commit hook's secret and private-detail check (scripts/check-private.mjs).
+      # The commit hook's secret and private-detail check (scripts/git/check-private.mjs).
       - run: pnpm test:scripts
       # Packages the VS Code extension and checks the .vsix: the files it ships, that every
       # dependency is bundled, and that the bundle loads. See extensions/vscode/scripts.

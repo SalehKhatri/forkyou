@@ -7,16 +7,17 @@
  * also checks a PR description's Review section gives every agent a line, and doesn't call a
  * needed one "not needed". The ship-check skill runs both.
  *
- *   node scripts/reviews-needed.mjs                          # against main, staged work included
- *   node scripts/reviews-needed.mjs --base origin/main --body <pr-body.md>
+ *   node scripts/checks/reviews-needed.mjs                   # against main, staged work included
+ *   node scripts/checks/reviews-needed.mjs --base origin/main --body <pr-body.md>
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import ts from "typescript";
+import { repoRoot } from "../repo-root.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = repoRoot();
 
 export const AGENTS = ["reviewer", "design-critic", "perf-bench", "ship-check"];
 

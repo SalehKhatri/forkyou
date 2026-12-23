@@ -6,16 +6,17 @@
  * are checked on `export function`, `export default function` and `export const f = () => …`,
  * not on `export { f }` lists or wrapped components (`forwardRef`, `memo`).
  *
- *   node scripts/check-comments.mjs
+ *   node scripts/checks/check-comments.mjs
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import ts from "typescript";
-import { citedNumbers } from "./adr.mjs";
+import { citedNumbers } from "../docs/adr.mjs";
+import { repoRoot } from "../repo-root.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = repoRoot();
 
 const GUIDE = /\b(AGENTS|CLAUDE)\.md\b/;
 // A purpose ("is used for signing") isn't history, so the phrase needs a subject in front of it,

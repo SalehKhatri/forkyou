@@ -1,6 +1,6 @@
 /**
  * Times the busy service functions on a database seeded by seed.sql and heavy-user.sql, at fixed
- * moments, so two builds compare on the same work. `pnpm perf:bench` (scripts/perf-bench.mjs)
+ * moments, so two builds compare on the same work. `pnpm perf:bench` (scripts/perf/perf-bench.mjs)
  * runs it inside each build's tools image; by hand, against the throwaway stack only:
  *
  *   DATABASE_URL=postgres://forkyou:forkyou@localhost:5434/forkyou_v2 \

@@ -4,15 +4,16 @@
  * from the latest Drizzle snapshot in apps/api/drizzle/meta, so the doc can't drift from the
  * schema. The snapshot is plain JSON: this needs no build and no database.
  *
- *   node scripts/gen-data-model.mjs          # rewrite the section
- *   node scripts/gen-data-model.mjs --check  # exit 1 if the doc is out of date (pnpm lint:ci)
+ *   node scripts/docs/gen-data-model.mjs          # rewrite the section
+ *   node scripts/docs/gen-data-model.mjs --check  # exit 1 if the doc is out of date (pnpm lint:ci)
  */
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { repoRoot } from "../repo-root.mjs";
 import { updateDoc } from "./generated-section.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = repoRoot();
 const META = join(ROOT, "apps/api/drizzle/meta");
 const DOC = join(ROOT, "docs/data-model.md");
 

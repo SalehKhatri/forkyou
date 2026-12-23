@@ -174,7 +174,7 @@ A change without tests isn't done.
 
 - Biome (`biome.json`): 2-space indent, double quotes, 100 columns.
 - Project rules are lint rules: `biome.json` and its plugins in `biome/`, each proven by
-  `scripts/lint-rules.test.mjs`. The error says what to do and why; a new rule that can be one
+  `biome/lint-rules.test.mjs`. The error says what to do and why; a new rule that can be one
   goes there. A justified exception is `// biome-ignore lint/<group>/<rule>: <why>` on the line.
 - TypeScript strict with `noUncheckedIndexedAccess`. No `any`.
 - Comments explain why. Public service functions have a doc comment stating their guarantees (see

@@ -14,12 +14,12 @@ again. Report each step as passed, fixed or skipped, with the reason for a skip.
 
 ```bash
 git status --short                                  # anything uncommitted that belongs in it?
-node scripts/check-commit.mjs --size main           # roughly under 400 changed lines
+node scripts/git/check-commit.mjs --size main       # roughly under 400 changed lines
 ```
 
 The branch name and commit titles are checked by the hooks and `pr.yml`
-(`scripts/check-commit.mjs`); check the PR's title the same way before opening it:
-`node scripts/check-commit.mjs --title "<title>"`.
+(`scripts/git/check-commit.mjs`); check the PR's title the same way before opening it:
+`node scripts/git/check-commit.mjs --title "<title>"`.
 
 Every later step checks the whole change: `git diff main` (the commits and the uncommitted work
 together; add `--cached` for only what's staged), not just `main...HEAD`, which misses work that
@@ -74,9 +74,9 @@ this change. Most changes won't need it; say which way you decided.
 
 ## 6. Reviews
 
-`node scripts/reviews-needed.mjs` says which agents the changed paths need, and
-`node scripts/reviews-needed.mjs --body "$T/pr-body.md"` fails if the draft's Review section calls a
-needed one "not needed" or leaves one out. Check each one reviewed
+`node scripts/checks/reviews-needed.mjs` says which agents the changed paths need, and
+`node scripts/checks/reviews-needed.mjs --body "$T/pr-body.md"` fails if the draft's Review
+section calls a needed one "not needed" or leaves one out. Check each one reviewed
 the current snapshot (`git diff --cached <tree>` shows nothing it hasn't seen, beyond fixes for
 should-fix and nits) and that every blocker was fixed and re-checked. If one is missing, start it
 now with the brief there. When `perf-bench` is listed, `pnpm perf:bench` ran on the snapshot the
@@ -91,8 +91,8 @@ and the PR description before it's posted:
 
 ```bash
 T=$(mktemp -d)
-git log main..HEAD --format=%B > "$T/msgs" && node scripts/check-private.mjs --message "$T/msgs"
-node scripts/check-private.mjs --message "$T/pr-body.md"     # the draft from step 8
+git log main..HEAD --format=%B > "$T/msgs" && node scripts/git/check-private.mjs --message "$T/msgs"
+node scripts/git/check-private.mjs --message "$T/pr-body.md" # the draft from step 8
 ```
 
 Read the diff's added lines yourself too: no secrets, real people's data, internal hosts or

@@ -71,7 +71,7 @@ any important missing case and the test that should exist.
 - Clear names, accurate doc comments; clean (CLAUDE.md → Code quality), focused, under about 400
   changed lines.
 - New and changed comments follow the comment rule: keep only a surprise for the caller, a trap or
-  race, a non-obvious choice, or a `biome-ignore` reason. `scripts/check-comments.mjs` (in
+  race, a non-obvious choice, or a `biome-ignore` reason. `scripts/checks/check-comments.mjs` (in
   `pnpm lint:ci`) checks the mechanical part (one ADR per file, no AGENTS.md or CLAUDE.md pointers,
   exported docs of 2 lines at most, no history words); judge the rest.
 - Performance: queries per request, render-path work, client bundle weight.
