@@ -206,8 +206,9 @@ Motion is feedback, not decoration: a number ticking up, a ring filling, a stick
 earned. Buttons lift a pixel on hover and press on click; linked cards lift 2 px; stickers grow
 under the pointer. Under a second, no fade-in on scroll, all off under `prefers-reduced-motion`.
 Slow ambient loops are allowed (Ember breathing, the live ticker, floating hero stickers, today's
-flickering streak flame, a `Skeleton`'s pulse) and stop then too. Animate `transform`, `opacity` and
-colour, never width, height or margin: they make the page jump. The hero's stickers have one fixed
+flickering streak flame, a `Skeleton`'s pulse) and stop then too. Animate `transform`, `opacity`,
+colour and `clip-path` (the theme toggle's circle reveal: it clips what's drawn and moves nothing),
+never width, height or margin: they make the page jump. The hero's stickers have one fixed
 arrangement either side of its free space: mixed sizes, tilted opposite their neighbours, never
 covering the headline, buttons or a number, never cut off by the window (so only from 1280 px).
 Under the pointer they pop and tilt towards it; under reduced motion they only grow a little.

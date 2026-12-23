@@ -73,6 +73,69 @@ export function motionProblems(seen, minMs = 10) {
   return seen.filter((m) => m.ms > minMs).map((m) => `${m.what} runs ${Math.round(m.ms)}ms`);
 }
 
+const MAY_ANIMATE = ["transform", "translate", "scale", "rotate", "opacity", "clip-path", "color"];
+const DRAWN_IN_COLOUR = ["fill", "stroke"];
+
+/**
+ * brand.md → Motion: transform, opacity, colour and clip-path, plus switches that move nothing
+ * (`display`, `overlay` for a dialog's exit). Takes CSS or keyframe (camelCase) names.
+ */
+export function allowedToAnimate(property) {
+  const p = property.startsWith("--")
+    ? property
+    : property.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  if (p.startsWith("--")) return /color|gradient/.test(p);
+  return (
+    MAY_ANIMATE.includes(p) ||
+    DRAWN_IN_COLOUR.includes(p) ||
+    p.endsWith("-color") ||
+    ["display", "overlay", "visibility", "content-visibility", "pointer-events"].includes(p)
+  );
+}
+
+/**
+ * `seen`: what animated after a click, each `{ what, properties, ms, infinite }`, `ms` being its
+ * delay plus every run. A loop that never ends is ambient motion, which brand.md allows.
+ */
+export function clickMotionProblems(seen, maxMs = 1000) {
+  const problems = [];
+  for (const m of seen) {
+    // Chrome's own view-transition animations, not the page's. A page's script animation on a
+    // `::view-transition-…` pseudo-element is its own and counts.
+    if (m.what.startsWith("-ua-")) continue;
+    const refused = m.properties.filter((p) => !allowedToAnimate(p));
+    if (refused.length)
+      problems.push(
+        `${m.what} animates ${refused.join(", ")} (brand.md → Motion: transform, opacity, colour and clip-path only)`,
+      );
+    if (!m.infinite && m.ms > maxMs)
+      problems.push(`${m.what} runs ${Math.round(m.ms)}ms (over ${maxMs}ms)`);
+  }
+  return [...new Set(problems)];
+}
+
+/**
+ * Cumulative Layout Shift as Web Vitals counts it: the worst window of shifts each less than a
+ * second after the last, at most five seconds long. Shifts right after input don't count.
+ */
+export function cumulativeLayoutShift(shifts) {
+  let worst = 0;
+  let current = 0;
+  let start = Number.NEGATIVE_INFINITY;
+  let last = Number.NEGATIVE_INFINITY;
+  for (const s of shifts) {
+    if (s.hadRecentInput) continue;
+    if (s.startTime - last < 1000 && s.startTime - start < 5000) current += s.value;
+    else {
+      current = s.value;
+      start = s.startTime;
+    }
+    last = s.startTime;
+    worst = Math.max(worst, current);
+  }
+  return worst;
+}
+
 /**
  * `before` and `after` map a selector to the sizes of its visible matches, each with an optional
  * `name` (its heading).

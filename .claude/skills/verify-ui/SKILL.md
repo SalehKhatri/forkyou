@@ -66,6 +66,19 @@ Two options for looking closely:
 - `--same-size '<box>|<box>' --states '<click>|<click>'` clicks each state in turn (a real mouse
   press, so Radix tabs switch) and fails if a box's width or height differs from the page as it
   loaded: a card that grows when the range changes.
+- `--states` alone clicks as a person does: the pointer rests on the element for 300 ms first, so
+  hover states show. After each click, anything that started animating fails if it animates a
+  property other than transform, opacity, colour or clip-path, or runs a one-off over 1 s
+  (brand.md → Motion). Endless loops are allowed. `report.json` lists everything that animated
+  under `animated`.
+- `--frames 0,100,200,400,800` with `--states`, one `--widths` and one `--themes`: after each
+  click, screenshots of the window at those milliseconds of animation (`…-click1-100ms.png`),
+  played at a tenth of the speed so taking a screenshot doesn't skew the early ones. Add
+  `--cursor on` to draw the pointer in them. For judging how an interaction feels.
+- `--throttle slow` loads each page over a slow network (400 ms, 1.6 Mbps) and fails one whose
+  layout shifts more than 0.1, Web Vitals' "good" limit; `report.json` has the score as
+  `layoutShiftScore`. It checks shifting, not speed. With `--css`, the stylesheet's own shift
+  counts too.
 
 The sweep waits for `data-ready` on `<html>` (`apps/web/src/lib/page-ready.ts`), set once React
 has hydrated and live parts have their first data, so clicks work and counts are in. Without it
@@ -79,8 +92,9 @@ Read the output:
   (3:1 if large; `aria-hidden` decoration is exempt), controls whose tap area (an absolutely placed
   `::before`/`::after` counts) is under 44 × 44 px on phones (links inside a sentence are exempt),
   no or two `h1`s or a skipped heading level, anything animating over 10 ms under
-  `--reduced-motion reduce`, and `--same-size` boxes that changed. `·` lines have only `(look)`
-  items. The rules are in `checks.mjs`, tested by `pnpm test:scripts`.
+  `--reduced-motion reduce`, `--same-size` boxes that changed, motion after a `--states` click
+  that brand.md doesn't allow, and layout shift over 0.1 under `--throttle slow`. `·` lines have
+  only `(look)` items. The rules are in `checks.mjs`, tested by `pnpm test:scripts`.
 - `(look)` lines need your judgement: something reaching past the window's edge (cut off there,
   even when the page can't scroll), text cut off with an ellipsis, a short label broken onto two
   lines ("27h" over "42m"), text on a gradient, image or see-through layer whose contrast the
