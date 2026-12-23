@@ -110,8 +110,13 @@ click, use the Playwright MCP tools (`browser_navigate`, `browser_snapshot`, `br
   return focus to the button that opened it. Focus should be visible.
 - After each step check `browser_console_messages` for errors.
 
-If the Playwright tools aren't loaded (they appear when a session starts), say so and drive the
-flow another way, or list it under "couldn't check".
+The tools may be deferred: if you see their names but can't call them, load them with `ToolSearch`
+(`select:mcp__playwright__browser_navigate,…`) first. "Browser is already in use" means the server
+runs without `--isolated` and another session holds the browser (docs/development.md → Checking UI
+changes): that counts as not available. Never drive the browser with a script of your own. If they
+can't be loaded or used, say so in your report's first line
+(`Playwright: not available`) and list each interaction under "couldn't check": the sweep doesn't
+replace them.
 
 ## Report
 

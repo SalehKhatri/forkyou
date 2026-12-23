@@ -141,7 +141,10 @@ node .claude/skills/verify-ui/sweep.mjs --pages '/,/leaderboard' --session-file 
 
 Driving dialogs and forms by hand needs the [Playwright MCP
 server](https://github.com/microsoft/playwright-mcp) (Apache-2.0, not a project dependency): `claude
-mcp add --scope user playwright -- npx @playwright/mcp@latest`, then a new Claude Code session.
+mcp add --scope user playwright -- npx @playwright/mcp@latest --isolated`, then a new Claude Code
+session. `--isolated` gives each session its own browser profile. Without it, the first session to
+open a browser locks the shared profile, and every other session's tools fail with "Browser is
+already in use".
 
 ## Agent logins
 
