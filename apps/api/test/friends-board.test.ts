@@ -8,9 +8,9 @@ import {
 } from "@forkyou/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { users } from "../src/db/schema.js";
+import { userBadges, users } from "../src/db/schema.js";
 import { TtlCache } from "../src/lib/cache.js";
-import { getFriendsBoard } from "../src/services/leaderboard.js";
+import { bestTiers, getFriendsBoard } from "../src/services/leaderboard.js";
 import { recordPresence } from "../src/services/presence.js";
 import {
   codedAt,
@@ -204,6 +204,19 @@ describe("GET /v1/leaderboard/friends", () => {
     const result = await getFriendsBoard(db, ada.id, many, "day", NOW);
 
     expect(result.entries.map((e) => e.username)).toEqual(["ada"]);
+  });
+
+  it("reads the badges of any number of people: more ids than Postgres allows parameters", async () => {
+    const ada = await createUser(db, "ada");
+    await db.insert(userBadges).values([
+      { userId: ada.id, badge: "spark", tier: 1, earnedAt: NOW },
+      { userId: ada.id, badge: "spark", tier: 2, earnedAt: NOW },
+    ]);
+    const many = [...Array.from({ length: 70_000 }, () => randomUUID()), ada.id];
+
+    const tiers = await bestTiers(db, many);
+
+    expect([...tiers]).toEqual([[ada.id, new Map([["spark", 2]])]]);
   });
 
   it("shows no movement yet: previousRank is left out", async () => {
