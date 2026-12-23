@@ -42,10 +42,10 @@ has a year at 6 h/day (about 32,850 sessions).
 - **Stack:** a throwaway Docker stack sized like a small VPS: API 1 CPU / 1 GB, Postgres 1 CPU /
   2 GB with default settings (web 1 CPU / 1 GB when a page is measured). Never the dev database.
 - **Data:** `apps/api/scripts/load/seed.sql`: 2,000 users with 30 days of sessions, friendships,
-  login sessions and one profile in ten switched off: about 2.7 million sessions, varying by a
-  few hundred thousand between seeds ([#233](https://github.com/SalehKhatri/forkyou/issues/233)),
-  every one 240 s long, so all totals tie. Where ranks matter, the numbers below were measured after
-  randomising session lengths to 60–240 s on the throwaway database (2.8–3.0 million sessions).
+  login sessions and one profile in ten switched off: about 2.67 million sessions (0–89 a day,
+  drawn anew for every user and day), every one 240 s long, so many totals tie. Where ranks
+  matter, the numbers below were measured after randomising session lengths to 60–240 s on the
+  throwaway database (2.8–3.0 million sessions).
   Per-user costs add the heavy user (`heavy-user.sql`).
 - **Traffic:** `run.ts`, where 800 clients behave like 800 people coding at once (about 23
   requests a second); `SPEED=5` approximates 4,000. Latencies come from the load generator, so they

@@ -765,20 +765,37 @@ commit;`);
         "node_modules/.bin/tsx",
         "scripts/award-badges.ts",
       ]);
-      const [users, sessions, heavy, friendships] = lines(
+      const [users, sessions, heavy, friendships, dailyCounts] = lines(
         await psql(`select count(*) from users where username like 'load%';
 select count(*) from coding_sessions where user_id in (select id from users where username like 'load%');
 select count(*) from coding_sessions where user_id = (select id from users where username = 'heavy');
-select count(*) from friendships;`),
+select count(*) from friendships;
+select min(counts) from (
+  select count(distinct n) as counts from (
+    select date_trunc('day', started_at) as day, count(*) as n from coding_sessions
+    where duration_seconds = 240 and user_id in (select id from users where username like 'load%')
+    group by user_id, 1
+  ) per_user_day
+  group by day
+) per_day;`),
       ).map(Number);
-      const counts = { users, sessions, "heavy user's sessions": heavy, friendships };
+      const counts = {
+        users,
+        sessions,
+        "heavy user's sessions": heavy,
+        friendships,
+        "fewest different session counts on a day": dailyCounts,
+      };
       if (
         users !== 2000 ||
         heavy !== 32850 ||
-        // seed.sql draws each day's count (0-89 a user) at random, and every user gets the same
-        // count, so the total swings by hundreds of thousands between seeds: check it ran at all.
-        sessions < 1_000_000 ||
-        !friendships
+        // 0-89 a day for each user and day: 2.67 million on average, give or take about 10,000.
+        sessions < 2_600_000 ||
+        sessions > 2_750_000 ||
+        !friendships ||
+        // One count shared by every user would make every board a tie (#233). Counted per seeded
+        // day (its 240 s sessions), not from now(), so a seed that crosses midnight still passes.
+        dailyCounts < 50
       )
         throw new Error(`seeded data isn't as expected: ${JSON.stringify(counts)}`);
       return counts;
