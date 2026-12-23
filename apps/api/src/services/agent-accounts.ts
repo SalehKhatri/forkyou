@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Session } from "@forkyou/shared";
 import { eq } from "drizzle-orm";
 import type { Db } from "../db/client.js";
-import { users } from "../db/schema.js";
+import { type User, users } from "../db/schema.js";
 import { deleteAccount } from "./account.js";
 import { createAuthSession, upsertGithubUser } from "./auth.js";
 import { ingestSessions } from "./ingest.js";
@@ -10,11 +10,13 @@ import { ingestSessions } from "./ingest.js";
 /**
  * One made-up account per agent on a development database, so an agent never acts as a person.
  * The GitHub ids are beyond what GitHub hands out this decade and apart from the seed's demo users.
+ * `agent-staff` lets the design critic check /admin while `agent-critic` sees what a user sees.
  */
 export const AGENT_ACCOUNTS = {
-  "agent-main": 9_100_001,
-  "agent-critic": 9_100_002,
-} as const;
+  "agent-main": { githubId: 9_100_001, staffRole: null },
+  "agent-critic": { githubId: 9_100_002, staffRole: null },
+  "agent-staff": { githubId: 9_100_003, staffRole: "admin" },
+} as const satisfies Record<string, Pick<User, "githubId" | "staffRole">>;
 
 export type AgentName = keyof typeof AGENT_ACCOUNTS;
 
@@ -57,7 +59,7 @@ export async function resetAgentAccount(
   name: AgentName,
   now: Date = new Date(),
 ): Promise<{ token: string }> {
-  const githubId = AGENT_ACCOUNTS[name];
+  const { githubId, staffRole } = AGENT_ACCOUNTS[name];
   const [existing] = await db
     .select({ id: users.id })
     .from(users)
@@ -69,6 +71,7 @@ export async function resetAgentAccount(
     name: null,
     avatarUrl: null,
   });
+  if (staffRole) await db.update(users).set({ staffRole }).where(eq(users.id, user.id));
   await ingestSessions(db, user.id, sampleSessions(0, now), now);
   const { token } = await createAuthSession(db, user.id, now);
   return { token };

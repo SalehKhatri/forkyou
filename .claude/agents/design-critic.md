@@ -100,12 +100,15 @@ headings, made-up figures.
 - Never start, stop or restart `pnpm dev`. You're the only agent
   that drives the browser: look at the running app on :3000 (the branch being changed), signed in
   as your own account, `agent-critic`, with `--session-file .agent-critic-session` (or a cookie
-  from that file for Playwright).
+  from that file for Playwright). For the staff pages (`/admin`) sign in as `agent-staff`, an
+  admin, with `.agent-staff-session`, and only for them.
 - Try every fix you suggest (`--css` or `browser_evaluate`) and say if it worked; mark untried ones.
 - Postgres or a server down: say so and stop.
 - Write to the dev database only as `agent-critic` (saving its row, say), never as anyone else, and
-  create no other data; say what state you couldn't see. If its data gets in the way, say so: the
-  author can run `db:reset-agent agent-critic`.
+  create no other data; say what state you couldn't see. As `agent-staff` only look: no staff action
+  (hide, show, revoke keys) on any account but `agent-main` and `agent-critic`, because a reset
+  doesn't undo it. If their data gets in the way, say so: the author can run
+  `db:reset-agent <name>`.
 - Never print a session token; pass it by file.
 
 ## Your report

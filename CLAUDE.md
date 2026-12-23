@@ -47,8 +47,9 @@ Everything committed (code, tests, docs, messages, history) is public and perman
 - A branch with a new migration breaks the user's dev API until they run `pnpm db:migrate`: say so
   before switching to it.
 - Write to the dev database only as your own account, `agent-main` (or `agent-critic` for the
-  design critic), never as the user or the demo users. Logins are in `.agent-main-session` and
-  `.agent-critic-session`; `pnpm --filter @forkyou/api db:reset-agent <name>` starts one over.
+  design critic), never as the user or the demo users. `agent-staff`, an admin, is for looking at
+  `/admin` only: a staff action on someone else's account survives its reset. Logins are in
+  `.<name>-session`; `pnpm --filter @forkyou/api db:reset-agent <name>` starts one over.
 - Never `--no-verify`, force-push, `git reset --hard`, `git clean`, discard uncommitted changes or
   drop a stash: they skip the secret check or destroy work that can't be recovered.
 
