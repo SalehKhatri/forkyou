@@ -147,7 +147,11 @@ mcp add --scope user playwright -- npx @playwright/mcp@latest`, then a new Claud
 
 Agents use their own made-up accounts (CLAUDE.md → Environment). `db:seed` creates them
 alongside the demo users, deleting nothing of yours, and writes their logins to
-`.agent-main-session` and `.agent-critic-session`: gitignored, readable only by you, never printed.
+`.agent-main-session`, `.agent-critic-session` and `.agent-staff-session`: gitignored, readable
+only by you, never printed. `agent-staff` is an admin (`staff_role = 'admin'`, never a super admin),
+so agents can check the staff pages at `/admin` while `agent-critic` sees what an ordinary user
+sees. An admin can't appoint staff (that needs a super admin), and a reset doesn't undo what it did
+to other accounts (hiding one, revoking its keys), so agents only look at those pages.
 `pnpm --filter @forkyou/api db:reset-agent agent-critic` deletes that account and everything it
 changed, recreates it with a week of sample coding and writes a new login file. Run it when an
 agent's data gets in the way or its login expires (after 30 days).

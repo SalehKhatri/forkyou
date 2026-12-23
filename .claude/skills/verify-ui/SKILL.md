@@ -28,6 +28,10 @@ write it to another file.
 
 - Sign in as your own agent account: `.agent-main-session` in the repo root for the main session,
   `.agent-critic-session` for the `design-critic`. Write only as that account.
+- Staff pages (`/admin`, a 404 for anyone else) need `.agent-staff-session`, an admin, for either
+  agent. Use it only for them, so the other pages show what an ordinary user sees, and only to look:
+  no staff action (hide, show, revoke keys) on any account but `agent-main` and `agent-critic`,
+  because a reset doesn't undo it.
 - If the file is missing or expired (sessions last 30 days), or the account's data is in the way,
   run `pnpm --filter @forkyou/api db:reset-agent <name>`: it touches only that account.
 - **Never put a token in a page path** (`/f/<token>`, an invite link): the sweep writes paths into

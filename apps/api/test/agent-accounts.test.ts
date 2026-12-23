@@ -16,7 +16,7 @@ describe("resetAgentAccount", () => {
 
     const login = await validateAuthSession(db, token, NOW);
     expect(login?.user.username).toBe("agent-critic");
-    expect(login?.user.githubId).toBe(AGENT_ACCOUNTS["agent-critic"]);
+    expect(login?.user.githubId).toBe(AGENT_ACCOUNTS["agent-critic"].githubId);
     expect(await sessionCount(login?.user.id ?? "")).toBeGreaterThan(0);
   });
 
@@ -30,6 +30,19 @@ describe("resetAgentAccount", () => {
     expect(account?.rowStyle).toBe("plain");
     expect(await validateAuthSession(db, first.token, NOW)).toBeNull();
     expect((await validateAuthSession(db, second.token, NOW))?.user.id).toBe(account?.id);
+  });
+
+  it("makes only agent-staff staff, and a reset keeps its role", async () => {
+    await resetAgentAccount(db, "agent-critic", NOW);
+    await resetAgentAccount(db, "agent-staff", NOW);
+    await resetAgentAccount(db, "agent-staff", NOW);
+
+    const roles = Object.fromEntries(
+      (await db.select({ username: users.username, staffRole: users.staffRole }).from(users)).map(
+        (u) => [u.username, u.staffRole],
+      ),
+    );
+    expect(roles).toEqual({ "agent-critic": null, "agent-staff": "admin" });
   });
 
   it("leaves other accounts alone", async () => {
