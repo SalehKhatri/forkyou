@@ -207,7 +207,7 @@ becomes null, so they no longer say who.
 
 ## Indexes and checks
 
-Every index, unique constraint and check. Indexes match real queries (CLAUDE.md → Code quality).
+Every index, unique constraint and check. Indexes match real queries.
 
 <!-- generated:data-model-constraints start: run `pnpm docs:gen`, don't edit by hand -->
 
@@ -255,7 +255,8 @@ length of that window. That's the core anti-cheat property.
 
 ## Changing the schema
 
-Edit `schema.ts` and run `pnpm db:generate` ([AGENTS.md](../AGENTS.md) → Database). Migrations
+Edit `schema.ts` and run `pnpm db:generate` ([AGENTS.md](../AGENTS.md)). Migrations
 run when the API container starts ([deployment.md](deployment.md)) and must be rollback-safe
-([CLAUDE.md](../CLAUDE.md) → CI/CD). Why the leaderboard reads `daily_stats` and stats read raw
-sessions: [ADR 0023](adr/0023-data-and-speed.md); measurements: [performance.md](performance.md).
+([AGENTS.md](../AGENTS.md) → Contract and data). Why the leaderboard reads `daily_stats`
+and stats read raw sessions: [ADR 0023](adr/0023-data-and-speed.md); measurements:
+[performance.md](performance.md).

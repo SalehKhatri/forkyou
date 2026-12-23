@@ -21,7 +21,8 @@ and a browser cookie can't upload sessions.
 ## Caching
 
 Every endpoint behind an API key or cookie sends `Cache-Control: private, no-store`, refusals
-included (why: [AGENTS.md](../AGENTS.md) → API). Only these answer the same for everyone, and may
+included, so a shared cache never hands one caller's answer to another
+(`apps/api/test/cache-control.test.ts` checks it). Only these answer the same for everyone, and may
 be cached:
 
 | Endpoint                          | `Cache-Control`                                                                           |

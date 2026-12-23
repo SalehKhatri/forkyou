@@ -6,7 +6,7 @@ description: The last pass before a branch is pushed or a PR is opened. Confirms
 
 # ship-check
 
-CLAUDE.md lists what a change needs before it's public. This skill does it in one pass, in order,
+This skill checks what a change needs before it's public, in one pass, in order,
 so nothing is half-done. Stop at the first failure, fix it (or tell the user), and run the skill
 again. Report each step as passed, fixed or skipped, with the reason for a skip.
 
@@ -29,9 +29,10 @@ drive-by fix, say so and suggest the split.
 ## 2. The local checks passed
 
 CI runs everything again, builds included, so don't build here. Confirm that `pnpm lint:ci`,
-`pnpm typecheck`, `pnpm test` (CLAUDE.md → Workflow step 6) and, when `scripts/` changed,
-`pnpm test:scripts` passed on the current state of the branch. If anything changed since they last
-ran, run them again. If Postgres is down, say so; never skip the tests.
+`pnpm typecheck`, `pnpm test` (review-flow step 5) and, when `scripts/`, `biome/` or
+`.claude/skills/` changed, `pnpm test:scripts` passed on the current state of the branch. If
+anything changed since they last ran, run them again. If Postgres is down, say so; never skip
+the tests.
 
 ## 3. Tests cover the change
 
@@ -48,8 +49,23 @@ user.
 
 ## 4. Docs still true
 
-Walk the table in CLAUDE.md → Documentation against the changed files. Then hunt for sentences
-the change made false:
+Docs change in the same change as the code. Walk this table against the changed files:
+
+| The change touches                                      | Update                                                                              |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| A request/response shape, endpoint, limit or error code | `docs/api.md` (+ `packages/shared`, then `pnpm docs:gen`)                           |
+| The database schema                                     | `docs/data-model.md` + a generated migration, then `pnpm docs:gen`                  |
+| Extension behaviour or what is collected                | `docs/extensions.md` (+ an ADR if collection changes); `version` and `CHANGELOG.md` |
+| Setup, scripts or env vars                              | `docs/development.md`, the relevant `.env.example`, `README.md` if in quick start   |
+| Deployment, CI, secrets, infrastructure                 | `docs/deployment.md`                                                                |
+| Architecture or a significant trade-off                 | `docs/architecture.md`; an ADR only if hard to reverse (`docs/adr/README.md`)       |
+| What counts as coding time, anti-inflation rules        | `docs/tracking.md`                                                                  |
+| Anything visual: colours, type, Ember, badges, charts   | `docs/brand.md` (+ tokens in `apps/web/src/app/globals.css`)                        |
+| Something measured for performance                      | its row in `docs/performance.md` → Current numbers                                  |
+| Something measured about the workflow                   | its row in `docs/workflow-metrics.md` → Current numbers                             |
+| Rules for contributors or agents                        | `AGENTS.md` (code), `CLAUDE.md` (workflow) or a skill                               |
+
+Then hunt for sentences the change made false:
 
 ```bash
 git diff main --stat -- docs AGENTS.md CLAUDE.md README.md   # what docs already changed
@@ -60,17 +76,11 @@ Grep `docs/`, `AGENTS.md`, `CLAUDE.md`, `README.md` and `.env.example` for each 
 command, path, component, env var or endpoint. Every command the docs show must still work from
 the repo root.
 
-Also: a contract change in `packages/shared` is additive and in `docs/api.md`; a schema change has
-a generated migration and `docs/data-model.md`; a measured change updates its rows in
-`docs/performance.md` → Current numbers; a visual change follows (or updates) `docs/brand.md`; an
-extension change bumps `version` and adds a `CHANGELOG.md` entry; a significant trade-off has an
-ADR.
-
 ## 5. AGENTS.md and CLAUDE.md
 
-Ask the question CLAUDE.md asks of every commit: did this add or change a command, path, rule,
-pattern, env var or workflow that either file describes or should describe? If so, update them in
-this change. Most changes won't need it; say which way you decided.
+Does this change add or alter a command, path, rule, pattern, env var or workflow that either
+file, or a skill, describes or should describe? If so, update them in this change.
+Most changes won't need it; say which way you decided.
 
 ## 6. Reviews
 
@@ -79,10 +89,11 @@ this change. Most changes won't need it; say which way you decided.
 section calls a needed one "not needed" or leaves one out. Check each one reviewed
 the current snapshot (`git diff --cached <tree>` shows nothing it hasn't seen, beyond fixes for
 should-fix and nits) and that every blocker was fixed and re-checked. If one is missing, start it
-now with the brief there. When `perf-bench` is listed, `pnpm perf:bench` ran on the snapshot the
-reviews saw, or again after a fix to a path it's listed for: its verdict goes on the Review line,
-and the `docs/performance.md` rows it printed are in the diff, with the PR's number for `#PR`. Show the user each verdict, each finding with what was done about it, and the report
-file's path.
+now with the brief in review-flow step 6. When `perf-bench` is listed, `pnpm perf:bench`
+ran on the snapshot the reviews saw, or again after a fix to a path it's listed for: its verdict
+goes on the Review line, and the `docs/performance.md` rows it printed are in the diff, with the
+PR's number for `#PR`. Show the user each verdict, each finding with what was done about it, and
+the report file's path.
 
 ## 7. Nothing private
 

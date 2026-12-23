@@ -61,7 +61,7 @@ describe("reviewProblems", () => {
   });
   it("refuses a needed agent marked not needed", () => {
     assert.deepEqual(reviewProblems(body(all), ["reviewer", "design-critic", "ship-check"]), [
-      'Review section: design-critic is needed for these paths (CLAUDE.md → Agents), not "not needed".',
+      'Review section: design-critic is needed for these paths (review-flow skill), not "not needed".',
     ]);
   });
   it("counts the template's unfilled placeholder as no line, and n/a for a needed one as wrong", () => {
@@ -71,7 +71,7 @@ describe("reviewProblems", () => {
     ]);
     const na = all.replace("- **reviewer:** ready", "- **reviewer:** n/a");
     assert.deepEqual(reviewProblems(body(na), ["reviewer", "ship-check"]), [
-      'Review section: reviewer is needed for these paths (CLAUDE.md → Agents), not "not needed".',
+      'Review section: reviewer is needed for these paths (review-flow skill), not "not needed".',
     ]);
   });
 

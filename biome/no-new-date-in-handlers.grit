@@ -4,5 +4,5 @@ or {
   `new Date()`,
   `Date.now()`
 } as $now where {
-  register_diagnostic(span=$now, message="Use c.var.deps.now() here, not the real clock: tests fix the clock through deps, so a handler that reads the real one can't be tested deterministically (AGENTS.md → Tests).")
+  register_diagnostic(span=$now, message="Use c.var.deps.now() here, not the real clock: tests fix the clock through deps, so a handler that reads the real one can't be tested deterministically.")
 }

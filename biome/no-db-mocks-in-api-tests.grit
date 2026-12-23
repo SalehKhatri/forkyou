@@ -11,5 +11,5 @@ or {
     r".*drizzle-orm.*",
     r".*postgres.*"
   },
-  register_diagnostic(span=$mock, message="Test against real Postgres with setupTestDb() (test/helpers.ts), not a mocked database: a mock can't catch a wrong query, a missing index or a lock (AGENTS.md → Tests).")
+  register_diagnostic(span=$mock, message="Test against real Postgres with setupTestDb() (test/helpers.ts), not a mocked database: a mock can't catch a wrong query, a missing index or a lock.")
 }

@@ -18,9 +18,9 @@ Follow [README → Quick start](README.md#quick-start). For demo data without a 
 (`pnpm --filter @forkyou/api db:seed`), the GitHub OAuth app, tests and the commit hooks, see
 [docs/development.md](docs/development.md).
 
-Before writing code, read [AGENTS.md](AGENTS.md). It holds the project's code rules (contract first,
-thin handlers, real-database tests, and so on). It's written for AI agents, but it's the most concise
-guide for humans too.
+Before writing code, read [AGENTS.md](AGENTS.md). It holds the code rules the code can't show you
+(additive contract changes, the privacy promise, locks, the Next caching traps), each with its
+reason. How tests are written is in [docs/development.md](docs/development.md) → Tests.
 
 ## Making a change
 
@@ -29,7 +29,8 @@ guide for humans too.
 3. **Add tests.** New behaviour needs tests, and bug fixes need a test that failed before the fix.
    API tests run against a real Postgres; see `apps/api/test/helpers.ts`.
 4. **Update docs** in the same PR when you change behaviour, the API, setup or deployment. The table
-   in [CLAUDE.md](CLAUDE.md) → _Documentation_ lists which file covers what.
+   in [the ship-check skill](.claude/skills/ship-check/SKILL.md) → _Docs still true_ lists which file
+   covers what.
 5. Run the full check. CI runs the same, and also packages the VS Code extension and builds the API's Docker image:
 
    ```bash

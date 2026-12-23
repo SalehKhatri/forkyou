@@ -1,4 +1,38 @@
 {
+  "permissions": {
+    "deny": [
+      "Bash(next build*)",
+      "Bash(* next build*)",
+      "Bash(pnpm build)",
+      "Bash(pnpm build *)",
+      "Bash(pnpm run build*)",
+      "Bash(pnpm --filter @forkyou/web build*)",
+      "Bash(turbo build*)",
+      "Bash(* turbo build*)",
+      "Bash(turbo run build*)",
+      "Bash(* turbo run build*)",
+      "Bash(pnpm check)",
+      "Bash(pnpm check *)",
+      "Bash(pnpm run check)",
+      "Bash(pnpm run check *)",
+      "Bash(* --no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git -c core.hooksPath*)",
+      "Bash(git config*core.hooksPath*)",
+      "Bash(git push*--force*)",
+      "Bash(git push* -f*)",
+      "Bash(git push* +*)",
+      "Bash(git reset*--hard*)",
+      "Bash(git clean*)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore .)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(!**/.env.example)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

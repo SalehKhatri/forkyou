@@ -1,198 +1,77 @@
 # AGENTS.md
 
-Rules for AI coding agents (and humans) in this repository. `CLAUDE.md` imports this file and adds
-the workflow.
+Code rules for ForkYou: only what the code can't show you, each with its reason. `CLAUDE.md` adds
+how to work.
 
-## Project
+## Tests
 
-ForkYou tracks coding time from editor extensions.
+`pnpm test` needs Postgres (`pg_isready`, else `docker compose up -d postgres`) and uses
+`forkyou_v2_test`, never the dev database. A run empties that database's tables, so run one at a
+time. If Postgres is down, say so: never skip the tests.
 
-| Path                | What                                               | Stack                                         |
-| ------------------- | -------------------------------------------------- | --------------------------------------------- |
-| `apps/api`          | Ingestion, auth, stats, presence, staff moderation | Hono on Node, Drizzle ORM, PostgreSQL, Zod    |
-| `apps/web`          | Landing, leaderboard, dashboard, settings          | Next.js 16 (App Router), React 19, Tailwind 4 |
-| `packages/shared`   | Wire contract used by every client                 | Zod 4 schemas, types, constants               |
-| `extensions/vscode` | VS Code extension (`ForkYou.forkyou`)              | VS Code API, esbuild bundle of `shared`       |
-
-Read as needed: `docs/architecture.md` and `docs/adr/README.md` (why: the index first, then only
-the ADRs for your area), `docs/tracking.md` (what counts as
-coding time), `docs/brand.md` (look and voice).
-
-## Commands
-
-Run from the repository root.
-
-```bash
-pnpm install          # install everything
-pnpm dev              # api :4000 + web :3000
-pnpm check            # lint + typecheck + test (+ scripts) + build: CI. Not in a checkout running pnpm dev
-pnpm test             # needs Postgres; uses TEST_DATABASE_URL (default forkyou_v2_test)
-pnpm lint:fix         # Biome: format + safe lint fixes
-pnpm lint:ci          # what CI lints: formatting and Markdown, generated docs current, workflows pinned, comment rules
-pnpm docs:gen         # regenerate the generated parts of docs/api.md, docs/data-model.md, the ADR index
-pnpm test:scripts     # tests for the repo scripts (the commit hook's check) and the sweep's rules
-pnpm db:generate      # migration from schema.ts changes (never hand-write migrations)
-pnpm db:migrate       # apply migrations to DATABASE_URL
-pnpm --filter @forkyou/api db:seed             # demo users and agent accounts; prints demo's API key and cookie
-pnpm --filter @forkyou/api db:reset-agent agent-critic  # start an agent's dev account over (new login file)
-pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from coding_sessions
-pnpm --filter @forkyou/api db:award-badges     # award the badges everyone's history earned
-pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
-pnpm perf:bench [--full]  # main vs the working tree on a throwaway Docker stack: verdict + docs rows (~17 min)
-node .claude/skills/verify-ui/sweep.mjs --pages '/' --session-file .agent-main-session  # look at pages (docs/development.md)
-```
-
-One package: `pnpm --filter @forkyou/api test`. One file:
-`pnpm --filter @forkyou/api exec vitest run test/ingest.test.ts`.
-
-## Rules
-
-### Contract first
-
-- Every request/response shape lives in `packages/shared/src/schemas.ts`, every limit in
-  `packages/shared/src/constants.ts`. The API validates with them, the web imports their types.
-  Never redefine shapes locally.
-- Badges (ADR 0026) are defined once in `packages/shared/src/badges.ts` (ids, families, tier
-  thresholds). Never rename an id: it's stored in `user_badges` and names `badge-<id>.svg`.
-- Contract changes must be additive (new optional fields): shipped extensions can't upgrade.
-  Document every change in `docs/api.md`.
-- Consumers import `packages/shared`'s compiled `dist`: rebuild it after edits
-  (`pnpm --filter @forkyou/shared build`) or run through turbo.
-
-### API (`apps/api`)
-
-- Thin handlers: `validate()` (`src/lib/validate.ts`), call a `src/services/` function, return JSON.
-  Services hold the logic and take `db` (and `now`) as arguments.
-- A `/v1` endpoint goes in its area's router in `src/routes/v1/` (one file per area, full paths,
-  no `.use()`). Staff endpoints are in `src/routes/staff.ts`.
-- Errors: throw `AppError(status, code, message)`. Every non-2xx uses
-  `{ "error": { "code", "message" } }`. Never leak stack traces or SQL.
-- A username never reveals an account or a staff hide (ADR 0027 promises it publicly):
-  `test/api-rules.test.ts` enforces it on every route with one in its path. A route taking a name
-  in its body or query goes in that test's list by hand.
-- A read-then-write on a row two requests can change at once takes a lock first (advisory lock,
-  `select … for update`, or one checked conditional `update … returning`). Test the race with
-  `untilSomeoneWaitsOnALock` (`test/helpers.ts`), never a sleep.
-- Id lists with no fixed cap go as one array parameter (`= any('{…}'::uuid[])`), not `inArray`
-  (Postgres caps parameters at 65,535 and the SQL would vary by length). `inArray` is fine for small
-  capped lists.
-- A per-caller response is never stored in a shared cache (API or HTTP): it sends
-  `Cache-Control: private, no-store`. `requireAuth` sets that on every route behind it; a public
-  route that answers some callers differently (a friend's view of a profile) sets it itself.
-  Everyone-alike answers may be cached; a new one goes in `PUBLIC_ROUTES` in
-  `test/cache-control.test.ts`.
-- Auth: `requireAuth("apiKey")` for editor endpoints, `requireAuth("session")` for web-only, both
-  when either works. API keys can never create API keys.
-- Staff: `requireStaff(capability)` (`src/middleware/staff.ts`); roles and capabilities fixed in
-  `packages/shared/src/staff.ts` (ADR 0024), super admins added by `src/lib/staff.ts`. A staff
-  change locks the target user first (`lockTargetIfOutranked`) and writes its audit row in the same
-  transaction.
-- Store only SHA-256 hashes of tokens and keys (`src/lib/crypto.ts`). Plaintext API keys are
-  returned once, at creation.
-- ESM `NodeNext`: relative imports end in `.js`, in `packages/shared` too.
-
-### Database
-
-- Schema is `apps/api/src/db/schema.ts`. Change it, run `pnpm db:generate`, commit the SQL and
-  `drizzle/meta`. Never edit a merged migration.
-- Invariants (`docs/data-model.md`): a user's sessions never overlap; `coding_sessions.id` is
-  client-generated and globally unique; one user per GitHub id.
-
-### Web (`apps/web`)
-
-- Server components fetch via `src/lib/api.server.ts`; client components via `api()` in
-  `src/lib/api.client.ts` (through `/api`).
-- Next deduplicates identical GET `fetch` calls within one page render, `generateMetadata`
-  included and even with `cache: "no-store"`: the header and the page both calling `getMe()` cost
-  one `/v1/me` request. Don't add React `cache()` or a context for that (#167 measured it). It
-  only applies while rendering components, not in route handlers such as `/share/card`.
-- Next 16: `await` `cookies()`, `headers()`, `params`, `searchParams`.
-- No `revalidate` on a server fetch whose answer can become a 404 (Next keeps serving the stored
-  200): use `cache: "no-store"`, as `getPublicProfile` does.
-- No `revalidate` on a fetch of something the API caches and clears on writes (the boards,
-  profiles): a second copy in Next's cache hides the change. `getLeaderboard` is `no-store` (#171).
-- Tailwind with the tokens in `src/app/globals.css` (`bg-surface`, `text-muted`, `bg-accent`,
-  `text-win`, `font-display`, `font-pixel`, `led-matrix`, …). No hardcoded colours; light and dark
-  both work. Usage rules are in `docs/brand.md` (e.g. `font-pixel` only on dark LED panels).
-- Build visual components ourselves; for hard-to-get-accessible behaviour (dialogs, menus, tabs,
-  tooltips) use the unstyled Radix primitive, added in the PR that first needs it. No styled
-  component libraries.
-- Reuse `src/components/ui/` (import from `@/components/ui`; all shown on `/dev/ui`) before adding
-  one. Inputs labelled, ARIA roles where Biome asks, keyboard reachable.
-- Ember is `<Ember>` (`src/components/ember.tsx`): lines built from the user's real numbers, never
-  made up; still under reduced motion.
-- Share cards (ADR 0010): text from pure functions in `src/lib/share-cards.ts`, image `ShareCard`
-  (`src/components/share/`) drawn by `next/og` at `/share/card` (flexbox and inline styles; keep its
-  per-style palette in step with `globals.css`). Never a project name or anyone but the user. The
-  dialog asks `/share/card/options` which cards it can make; both routes load their inputs with
-  `cardInputFor` (`src/lib/share-card-input.server.ts`) from the same fetches, so they agree
-  unless the API's board refreshes between the two requests.
-- Charts (`DayByDay`, `WhenYouCode`, `Streak`, their `…Preview` versions) live in
-  `src/components/charts/`, rules in `src/lib/` (`day-rows.ts`, `heatmap.ts`, `streak-track.ts`).
-  Reuse them wherever stats are drawn; `src/lib/sample-week.ts` when there's no real data.
-- Badges are drawn via `badgeArt()` and the shelf/progress helpers in `src/lib/badges.ts`.
-- Board rows are always `BoardRow` (`src/components/board/`, goals in `src/lib/board.ts`); a list
-  of them is `BoardList`, and the leaderboard's Everyone / Friends tabs are `LeaderboardView`
-  (`TabList variant="led"` for tabs on an LED panel).
-- Lists of your friends, requests or blocks are `FriendGroups` (`src/components/friends/`), fed by
-  a parent that keeps the lists: your profile's `FriendsDialog` and Settings' `FriendsSettings`.
-- A part that loads data on the client when the page opens holds the page's ready marker until
-  it's in (`holdPageReady`, `src/lib/page-ready.ts`): the `verify-ui` sweep waits for it.
-- A page that should follow a live friend event gets it as fresh server data:
-  `useFriendNotifications` (account menu) calls `router.refresh()`.
-
-### Extensions (`extensions/*`)
-
-- `extension.ts`, `editor.ts` and `status.ts` are the editor boundary and only wire VS Code; the
-  logic (session tracking, queue, API client) is unit-tested (ADR 0021).
-- Follow `docs/extensions.md`; never send anything outside the shared schema.
-- Bump `version` and update `CHANGELOG.md` for every user-visible change.
-
-### Tests
-
-A change without tests isn't done.
-
-- Cover every service rule, every endpoint's success and failure paths (401, 400, 404, each
-  rejection reason), every bug fix (regression test) and pure helpers.
-- API integration tests in `apps/api/test/*.test.ts` against real Postgres, using
-  `apps/api/test/helpers.ts` (`setupTestDb`, `makeApp`, `createUserWithKey`,
-  `createUserWithSession`, `session()`). Tables are truncated between cases; setup refuses database
-  names without "test".
-- Unit tests next to the source (`*.test.ts`); web component tests next to the component
-  (`*.test.tsx`, starting `// @vitest-environment jsdom`), querying by role and label.
-- Deterministic: fixed `NOW` and `deps.now`, no network (`fakeGithub()`), any order.
-- Names state the behaviour; arrange, act, assert; no logic in assertions; exact values, not just
-  status codes.
 - A query rewritten for speed gets a test in `apps/api/test/` comparing its answer with a
-  brute-force query over `coding_sessions` on the same data, at edge moments: midnight UTC and the
-  window boundary to the millisecond (a session ending on it, one starting 1 ms after). Written with
-  the change: `pnpm perf:bench` only times it.
-- Never weaken a test to pass (deleted assertions, looser matchers, `.skip`, longer timeouts). If a
-  test is wrong, explain why before changing it.
+  brute-force query over `coding_sessions`, at midnight UTC and at the window boundary to the
+  millisecond: `pnpm perf:bench` only times it.
+- Never weaken a test to make it pass (deleted assertions, looser matchers, longer timeouts): it
+  hides the bug the test was written for. If a test is wrong, say why before changing it.
 
-### Style
+## Contract and data
 
-- Biome (`biome.json`): 2-space indent, double quotes, 100 columns.
-- Project rules are lint rules: `biome.json` and its plugins in `biome/`, each proven by
-  `biome/lint-rules.test.mjs`. The error says what to do and why; a new rule that can be one
-  goes there. A justified exception is `// biome-ignore lint/<group>/<rule>: <why>` on the line.
-- TypeScript strict with `noUncheckedIndexedAccess`. No `any`.
-- Comments explain why. Public service functions have a doc comment stating their guarantees (see
-  `ingestSessions`); keep it accurate.
+- Contract changes are additive (new optional fields): shipped extensions can't upgrade.
+- Request and response shapes live only in `packages/shared` (schemas and limits): the API, the web
+  and the extension must agree, so a local copy drifts silently.
+- Store only SHA-256 hashes of tokens and keys (`src/lib/crypto.ts`): a database leak must not leak
+  logins.
+- Migrations stay rollback-safe (expand, migrate, contract; new columns nullable or defaulted):
+  the previous API keeps running on the new schema during a deploy.
 
-## Definition of done
+## API
 
-1. `pnpm lint:ci`, `pnpm typecheck` and `pnpm test` pass locally, and CI (`pnpm check`) is green.
-2. Tests cover the change, failure paths included.
-3. Docs updated (`CLAUDE.md` → Documentation); decisions that are hard to reverse get an ADR.
-4. `AGENTS.md`, `CLAUDE.md` and `docs/` still describe the project as it is.
+- A username never reveals whether an account exists or was hidden: ADR 0027 promises it
+  publicly. `test/api-rules.test.ts` finds routes with a name in the path; a route taking one in
+  its body or query goes in its list by hand, because the test can't see it.
+- A read-then-write on a row two requests can change at once takes a lock first (advisory lock,
+  `select … for update`, or one checked conditional `update … returning`), or both requests pass
+  the check. Test the race with `untilSomeoneWaitsOnALock`.
+- An id list with no fixed cap goes as one array parameter (`= any('{…}'::uuid[])`), not
+  `inArray`: Postgres caps a query at 65,535 parameters.
+- API keys can never create API keys: a leaked key must not be able to mint more.
+
+## Web
+
+- No `revalidate` on a server fetch whose answer can become a 404: Next keeps serving the stored
+  200. Use `cache: "no-store"`, as `getPublicProfile` does.
+- No `revalidate` on a fetch of something the API caches and clears on writes (the boards,
+  profiles): a second copy in Next's cache hides the change (#171).
+- Next already deduplicates identical GET fetches within one render, `generateMetadata` included
+  and even with `no-store`. Don't add React `cache()` or a context for it (#167 measured it).
+  Route handlers such as `/share/card` don't get this.
+- Ember's lines come from the user's real numbers, never made up: it's a promise about their data.
+- Share cards show only the user: never a project name or anyone else (ADR 0010).
 
 ## Don'ts
 
-- No features 2.0 cut (colleges, devlogs, experience, "wrapped", configurable roles) without an
-  ADR. Staff roles are fixed in code (ADR 0024).
-- No shared-secret request signing in extensions: client secrets are public (ADR 0022).
-- No Redis, queues or more rollup tables without a measured need (ADR 0023), recorded in
-  `docs/performance.md`.
-- No `.env` files, real API keys or production data in commits.
-- No TypeScript 7.x yet: Next.js and tooling need the 6.x JS API.
+- No Redis, queues, brokers or more rollup tables without a measured need recorded in
+  `docs/performance.md` (ADR 0023): Postgres has been fast enough, and each adds something to run.
+- No shared-secret request signing in extensions: a client's secret is public (ADR 0022).
+- No TypeScript 7.x yet: Next.js and the tooling need 6.x's JS API.
+- No feature 2.0 cut (colleges, devlogs, experience, "wrapped", configurable roles) without an
+  ADR: they were cut on purpose.
+
+## Until #203's checks land
+
+Each line goes when its check in #203 ships.
+
+- Colours come from the tokens in `apps/web/src/app/globals.css`, never hardcoded, in light and
+  dark: `docs/brand.md` gives each one meaning.
+- Every package declares `"license": "MIT"`; dependencies are MIT-compatible (MIT, BSD, ISC,
+  Apache-2.0): the project is MIT. Ask before GPL, AGPL, SSPL, BUSL or non-commercial ones.
+- No styled component libraries: we draw our own, with unstyled Radix only for dialogs, menus,
+  tabs and tooltips, which are hard to make accessible.
+- Never rename a badge id: it's stored in `user_badges` and names `badge-<id>.svg`.
+- Schema changes go through `pnpm db:generate`; never hand-write a migration or edit a merged one:
+  databases that already ran it would drift from the code.
+- A user-visible extension change bumps `version` and adds a `CHANGELOG.md` entry: users read it
+  in the Marketplace.
+- `docs/` says what's true now: no dated logs or archive folders, since git keeps history
+  (`CHANGELOG.md` is the exception). A `TODO` names its issue (`TODO(#N)`), or nothing tracks it.
