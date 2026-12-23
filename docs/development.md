@@ -31,7 +31,30 @@ admin: add `SUPER_ADMIN_GITHUB_IDS=9000001` to `apps/api/.env` and restart `pnpm
 
 ## Everyday commands
 
-The main ones are in [AGENTS.md → Commands](../AGENTS.md#commands). Also:
+Run from the repository root.
+
+```bash
+pnpm install          # install everything
+pnpm dev              # api :4000 + web :3000
+pnpm test             # needs Postgres; uses TEST_DATABASE_URL (default forkyou_v2_test)
+pnpm lint:fix         # Biome: format + safe lint fixes
+pnpm lint:ci          # what CI lints: formatting, generated docs current, workflows, comments, guide sizes
+pnpm typecheck        # every package
+pnpm test:scripts     # the repo scripts' tests, the lint rules' and the sweep's
+pnpm check            # all of CI, build included: not in a checkout running pnpm dev
+pnpm docs:gen         # regenerate the generated parts of docs/api.md, docs/data-model.md, the ADR index
+pnpm db:generate      # a migration from schema.ts changes (never hand-write one)
+pnpm db:migrate       # apply migrations to DATABASE_URL
+pnpm --filter @forkyou/api db:seed             # demo users and agent accounts; prints demo's API key and cookie
+pnpm --filter @forkyou/api db:reset-agent agent-critic  # start an agent's dev account over (new login file)
+pnpm --filter @forkyou/api db:rebuild-rollups  # recompute daily_stats from coding_sessions
+pnpm --filter @forkyou/api db:award-badges     # award the badges everyone's history earned
+pnpm --filter forkyou package && pnpm --filter forkyou check:package  # build and check the .vsix
+pnpm perf:bench [--full]  # main vs the working tree on a throwaway Docker stack (~17 min)
+```
+
+One package: `pnpm --filter @forkyou/api test`. One file:
+`pnpm --filter @forkyou/api exec vitest run test/ingest.test.ts`. Also:
 
 | Command                                           | Notes                                                                                   |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -65,7 +88,19 @@ to `FONTS` in both `apps/web/scripts/update-card-fonts.mjs` and
 
 ## Tests
 
-How to write them: [AGENTS.md → Tests](../AGENTS.md#tests). API tests (`apps/api/test/`) use
+A change without tests isn't done. How they're written:
+
+- Every service rule, every endpoint's success and failure paths (401, 400, 404, each rejection
+  reason), every bug fix (a regression test that failed first) and pure helpers.
+- API tests run against real Postgres through `apps/api/test/helpers.ts` (`setupTestDb`,
+  `makeApp`, `createUserWithKey`, `createUserWithSession`, `session()`); tables are truncated
+  between cases.
+- Unit tests sit next to the source (`*.test.ts`); web component tests next to the component
+  (`*.test.tsx`, starting `// @vitest-environment jsdom`), querying by role and label.
+- Deterministic: a fixed `NOW` and `deps.now`, no network (`fakeGithub()`), any order.
+- Names state the behaviour; arrange, act, assert; exact values, not just status codes.
+
+API tests (`apps/api/test/`) use
 `TEST_DATABASE_URL`, else `forkyou_v2_test`
 (`apps/api/test/database-url.ts`). Shared (`packages/shared/src/*.test.ts`) tests schema rules; web
 (`apps/web/src/**/*.test.ts(x)`) tests pure helpers and components in jsdom with Testing Library;
@@ -110,7 +145,7 @@ mcp add --scope user playwright -- npx @playwright/mcp@latest`, then a new Claud
 
 ## Agent logins
 
-Agents use their own made-up accounts (CLAUDE.md → Agents). `db:seed` creates them
+Agents use their own made-up accounts (CLAUDE.md → Environment). `db:seed` creates them
 alongside the demo users, deleting nothing of yours, and writes their logins to
 `.agent-main-session` and `.agent-critic-session`: gitignored, readable only by you, never printed.
 `pnpm --filter @forkyou/api db:reset-agent agent-critic` deletes that account and everything it

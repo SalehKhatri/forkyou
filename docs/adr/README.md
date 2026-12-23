@@ -1,8 +1,16 @@
 # Architecture decisions
 
 Decisions that are hard to reverse: the data model, privacy promises, architecture, security.
-Read this index first, then only the ADRs for the area you touch. New ones copy
-[TEMPLATE.md](TEMPLATE.md); CLAUDE.md → Documentation says when one is needed.
+Read this index first, then only the ADRs for the area you touch. Everything else goes in the PR
+description.
+
+## Writing one
+
+- Copy [TEMPLATE.md](TEMPLATE.md): Context, Decisions, Why; one page; an Area from the table below.
+- Never rewrite one once accepted: a decision's record must not change under the code that relied
+  on it. Supersede it with a new one, delete the old file and add it to the Replaced table.
+- `pnpm docs:gen` writes the Active table. `pnpm docs:check` fails on a comment or doc citing a
+  replaced number; `node scripts/docs/adr.mjs --fix` rewrites them.
 
 ## Areas
 

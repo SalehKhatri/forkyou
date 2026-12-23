@@ -6,8 +6,8 @@ description: Look at a web change in a real browser before calling it done. Swee
 
 # verify-ui
 
-Tests prove the logic; this proves the page. CLAUDE.md → Workflow step 6 asks for every UI change
-to be looked at in both themes. Do all four steps, and report what you saw, including what you
+Tests prove the logic; this proves the page. Every UI change gets looked at
+in both themes (review-flow step 4). Do all four steps, and report what you saw, including what you
 couldn't check.
 
 ## 1. Check the environment first
@@ -19,13 +19,12 @@ curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:4000/v1/leaderboard?r
 ```
 
 If Postgres or a server is down, say so and stop: errors from a stopped database look like app
-bugs. Don't start, stop or restart the user's `pnpm dev`, and never run `next build` while it runs
-(both write `apps/web/.next`).
+bugs. Don't start, stop or restart the user's `pnpm dev`.
 
 ## 2. Get a signed-in session
 
-Most pages need one. Keep the token in a file outside the repo (`chmod 600`), pass the file, and
-never print the token or commit it.
+Most pages need one. Pass your login file (below) with `--session-file`; never print the token or
+write it to another file.
 
 - Sign in as your own agent account: `.agent-main-session` in the repo root for the main session,
   `.agent-critic-session` for the `design-critic`. Write only as that account.
@@ -35,7 +34,8 @@ never print the token or commit it.
   screenshot names and `report.json`. Check such a page with `curl` into a file and grep for the
   expected text.
 - Pages that need data (a long streak, a full week, badges) need that data in the dev database.
-  Ask before adding it, and add it through `ingestSessions` so the rollups stay right.
+  Add it only to your own agent account, through `ingestSessions` so the rollups stay right; ask
+  before touching any other account.
 - Data on the board can take up to 30 s to appear: the leaderboard is cached.
 
 ## 3. Sweep the pages the change touches

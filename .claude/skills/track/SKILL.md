@@ -11,7 +11,7 @@ checklist of issues (`- [ ] #54 …`). Issues that stay open after their work me
 lie about what's left. This skill keeps it true.
 
 Every write to GitHub is public and notifies people, so the user sees it before it happens: "Ship
-#N?" lists the issues the PR will close (CLAUDE.md → Workflow step 8), and that yes covers closing
+#N?" lists the issues the PR will close (review-flow step 8), and that yes covers closing
 them, with a comment linking the PRs, and ticking them on the plan. Anything beyond that list (an
 issue the PR didn't name, any other edit to the plan) still needs asking first.
 

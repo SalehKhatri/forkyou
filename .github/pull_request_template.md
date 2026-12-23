@@ -13,7 +13,7 @@
 - **perf-bench:** <!-- `pnpm perf:bench` verdict, or "not needed because …" -->
 - **ship-check:** <!-- result, or "not needed because …" -->
 
-<!-- Then each finding and its outcome: fixed, or why not (CLAUDE.md → Agents).
+<!-- Then each finding and its outcome: fixed, or why not (the review-flow skill, step 6).
 Leave out private details and unfixed security problems. -->
 
 ## Checklist

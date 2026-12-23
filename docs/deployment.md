@@ -65,11 +65,22 @@ docker run -p 3000:3000 -e API_URL=https://api.example.com forkyou-web
 `API_URL` is needed at build time (Next.js bakes in the `/api` rewrite) and runtime (server-side
 fetches). Serve over HTTPS (the cookie is `__Host-` + `Secure`). See `docker-compose.yml` for all.
 
+## Changing the API image
+
+The image stays slim, runs as `USER node` and builds from the repository root. After changing the
+build, check that the production bundle still has `dist/`, `drizzle/` and production
+`node_modules`:
+
+```bash
+pnpm deploy --filter @forkyou/api --prod --legacy "$(mktemp -d)/api"
+```
+
 ## Rolling back
 
 - **API**: redeploy the previous image, tagged with its full commit SHA
   (`ghcr.io/<owner>/forkyou-api:sha-<40-character SHA>`). Migrations are forward-only, so the older
-  API must work on the newer schema ([CLAUDE.md → CI/CD](../CLAUDE.md#cicd)).
+  API must work on the newer schema
+  ([AGENTS.md → Contract and data](../AGENTS.md#contract-and-data)).
 - **Web**: _Promote_ the previous deployment in Vercel.
 - **Rolling back past the `daily_stats` rollup** (ADR 0023) and forward again leaves the older
   version's sessions out of it. Rebuild it once, safely while the API runs, from a checkout (the

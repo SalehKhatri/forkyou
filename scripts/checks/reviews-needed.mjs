@@ -58,7 +58,7 @@ export function reviewProblems(body, needed) {
     else if (!said) problems.push(`Review section: ${agent}'s line isn't filled in.`);
     else if (needed.includes(agent) && /^(not needed|n\/a|skipped|none)\b/i.test(said))
       problems.push(
-        `Review section: ${agent} is needed for these paths (CLAUDE.md → Agents), not "not needed".`,
+        `Review section: ${agent} is needed for these paths (review-flow skill), not "not needed".`,
       );
   }
   return problems;

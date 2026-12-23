@@ -121,7 +121,7 @@ function main(argv) {
     // A GitHub Actions warning: shown on the PR, never failing it.
     if (lines > PR_SIZE)
       console.log(
-        `::warning::${lines} changed lines (generated files aside), over the ~${PR_SIZE} CLAUDE.md asks for. Say why in the PR, or split it.`,
+        `::warning::${lines} changed lines (generated files aside), over ~${PR_SIZE}: small PRs get reviewed properly. Say why in the PR, or split it.`,
       );
     else console.log(`${lines} changed lines.`);
   }
@@ -139,7 +139,9 @@ function main(argv) {
   const found = problems.filter(Boolean);
   for (const p of found) console.error(p);
   if (found.length)
-    console.error("\nCLAUDE.md → Git and pull requests. Don't skip the hook with --no-verify.");
+    console.error(
+      "\nDon't skip the hook with --no-verify: it keeps secrets out of a public repository.",
+    );
   return found.length ? 1 : 0;
 }
 

@@ -29,7 +29,8 @@ Trace each changed function against every AGENTS.md rule, and through:
 - time: time zones, midnight, week boundaries, DST, the user's `tz`, clock skew;
 - concurrency: parallel requests, retries, the locks, stale caches (`rankCache`, the leaderboard);
 - failure: database down, GitHub failing, validation errors;
-- AGENTS.md → API's privacy, lock, id-list and cache rules: each has caught real bugs;
+- AGENTS.md's API rules (privacy, locks, id lists) and per-caller `Cache-Control`: each has
+  caught real bugs;
 - migrations rollback-safe, indexes matching queries, no N+1 or unbounded selects;
 - web: loading and error states, no flash of wrong content.
 
@@ -54,26 +55,24 @@ Write each bug as a scenario: these inputs, in this state, give this wrong resul
   Unconfirmed ones are reported as suspicions.
 - Re-run every measurement or check the author cites, with your own script where you can. Never
   report their numbers as verified.
-- Never `next build` or `pnpm check` in the checkout `pnpm dev` runs from.
 
 ## 3. Are the tests good enough?
 
 The issue's "Done when" checks, as the brief lists them: re-run each one. A check that's missing,
 wasn't run or fails is a blocker.
 
-Would the tests fail without the change? Failure paths covered? AGENTS.md → Tests followed? Name
-any important missing case and the test that should exist.
+Would the tests fail without the change? Failure paths covered? `docs/development.md` → Tests
+followed? Name any important missing case and the test that should exist.
 
 ## 4. Is the code good?
 
 - Simplest thing that works; no unneeded abstraction or second way of doing something.
-- Reuse: search `src/lib/`, `@/components/ui`, `packages/shared` and AGENTS.md's helpers first.
-- Clear names, accurate doc comments; clean (CLAUDE.md → Code quality), focused, under about 400
-  changed lines.
+- Reuse: search `src/lib/`, `@/components/ui` and `packages/shared` first.
+- Clear names, accurate doc comments; clean (no dead or commented-out code, no unused
+  exports), focused, under about 400 changed lines.
 - New and changed comments follow the comment rule: keep only a surprise for the caller, a trap or
   race, a non-obvious choice, or a `biome-ignore` reason. `scripts/checks/check-comments.mjs` (in
-  `pnpm lint:ci`) checks the mechanical part (one ADR per file, no AGENTS.md or CLAUDE.md pointers,
-  exported docs of 2 lines at most, no history words); judge the rest.
+  `pnpm lint:ci`) checks the mechanical part; judge the rest.
 - Performance: queries per request, render-path work, client bundle weight.
 
 ## 5. Scope

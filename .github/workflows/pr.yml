@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      # We squash-merge, so the title becomes the commit on main (CLAUDE.md → Git). Dependabot
+      # We squash-merge, so the title becomes the commit on main. Dependabot
       # writes its own titles, so its PRs are left out. The title is untrusted input: it reaches
       # the script through env, never the command line.
       - name: Conventional Commit title
