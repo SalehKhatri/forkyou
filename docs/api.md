@@ -620,7 +620,8 @@ unreachable.
 
 ## Request shapes
 
-What each validated body or query accepts, from its Zod schema in `packages/shared/src/schemas.ts`.
+What each validated body or query accepts, from its Zod schema in
+`packages/shared/src/schemas/` (one file per area).
 
 <!-- generated:api-requests start: run `pnpm docs:gen`, don't edit by hand -->
 
