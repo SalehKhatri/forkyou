@@ -159,7 +159,7 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
             <LanguageLogo language="rust" /> Rust, inverted on the panel
           </span>
           <LanguageLogos
-            onDark
+            onLedPanel
             languages={["markdown", "typescript", "sql", "elixir", "kotlin", "ruby"]}
           />
         </LedPanel>

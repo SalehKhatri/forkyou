@@ -4,14 +4,14 @@ import {
   composite,
   contrastRatio,
   durationsMs,
-  everyWidths,
+  elementLabel,
   headingProblems,
   isLinkInText,
   motionProblems,
   requiredContrast,
   sizeChanges,
-  tagOf,
   tooSmallToTap,
+  widthsEvery,
 } from "./checks.mjs";
 
 const black = { r: 0, g: 0, b: 0, a: 1 };
@@ -121,19 +121,19 @@ describe("sizeChanges", () => {
   });
 });
 
-describe("everyWidths", () => {
+describe("widthsEvery", () => {
   it("steps from 320 and always ends at 1440", () => {
-    const widths = everyWidths(400);
+    const widths = widthsEvery(400);
     assert.deepEqual(widths, [320, 720, 1120, 1440]);
   });
   it("refuses a step that isn't a positive number", () => {
-    assert.throws(() => everyWidths(Number.NaN), /positive number/);
+    assert.throws(() => widthsEvery(Number.NaN), /positive number/);
   });
 });
 
-describe("tagOf", () => {
+describe("elementLabel", () => {
   it("names an element by its tag and first two classes", () => {
-    assert.equal(tagOf("DIV", " card  grid gap-2 "), "<div.card.grid>");
-    assert.equal(tagOf("SPAN", ""), "<span>");
+    assert.equal(elementLabel("DIV", " card  grid gap-2 "), "<div.card.grid>");
+    assert.equal(elementLabel("SPAN", ""), "<span>");
   });
 });

@@ -75,7 +75,7 @@ export function FriendGroups({
       setBusy(null);
     }
   }
-  function done(message: string, focus = "list") {
+  function announceAndFocus(message: string, focus = "list") {
     setAnnounce(message);
     setFocusNext(focus);
   }
@@ -97,13 +97,13 @@ export function FriendGroups({
         incoming: without(l.incoming, p.username),
         friends: [{ ...p, since: today() }, ...l.friends],
       }));
-      done(`You and ${p.username} are friends.`, `remove:${p.username}`);
+      announceAndFocus(`You and ${p.username} are friends.`, `remove:${p.username}`);
     });
   const dropRequest = (p: Person, from: "incoming" | "outgoing") =>
     run(`drop:${p.username}`, async () => {
       await api(`/v1/friends/requests/${encodeURIComponent(p.username)}`, { method: "DELETE" });
       setLists((l) => ({ ...l, [from]: without(l[from], p.username) }));
-      done(
+      announceAndFocus(
         from === "incoming"
           ? `Declined ${p.username}.`
           : `Cancelled your request to ${p.username}.`,
@@ -114,7 +114,7 @@ export function FriendGroups({
       await api(path(p.username), { method: "DELETE" });
       setLists((l) => ({ ...l, friends: without(l.friends, p.username) }));
       setConfirming(null);
-      done(`Removed ${p.username}.`);
+      announceAndFocus(`Removed ${p.username}.`);
     });
   const block = (p: Person) =>
     run(`block:${p.username}`, async () => {
@@ -131,19 +131,19 @@ export function FriendGroups({
       }));
       setConfirming(null);
       if (blocked) {
-        done(`Blocked ${p.username}.`, `unblock:${p.username}`);
+        announceAndFocus(`Blocked ${p.username}.`, `unblock:${p.username}`);
       } else {
         // Their request or your friendship ended just before, so there was nothing to block.
         const message = `${p.username} wasn't blocked: there's no longer a request or friendship between you.`;
         setNotice(message);
-        done(message);
+        announceAndFocus(message);
       }
     });
   const unblock = (p: Person) =>
     run(`unblock:${p.username}`, async () => {
       await api(`/v1/friends/blocks/${encodeURIComponent(p.username)}`, { method: "DELETE" });
       setLists((l) => ({ ...l, blocked: without(l.blocked, p.username) }));
-      done(`Unblocked ${p.username}.`);
+      announceAndFocus(`Unblocked ${p.username}.`);
     });
   function openConfirm(username: string) {
     setConfirming(username);

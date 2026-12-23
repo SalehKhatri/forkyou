@@ -23,7 +23,7 @@ import {
 const db = setupTestDb();
 type Headers = Record<string, string>;
 
-const served = () =>
+const servedRoutes = () =>
   inspectRoutes(makeApp(db))
     .filter((r) => !r.isMiddleware && r.method !== "ALL")
     .map((r) => `${r.method} ${r.path}`);
@@ -70,7 +70,7 @@ describe("a username never tells whether an account exists or was hidden (ADR 00
   // Only `:username` in a path can be found automatically; a route taking a name in its body or
   // query is added to ASK by hand.
   it("covers every non-staff route with a username in its path", () => {
-    const withUsername = served().filter(
+    const withUsername = servedRoutes().filter(
       (r) => r.includes(":username") && !r.includes("/v1/staff/"),
     );
     const listed = Object.keys(ASK).filter((r) => r.includes(":username"));
@@ -144,7 +144,7 @@ describe("every staff change is audited (ADR 0024)", () => {
   };
 
   it("covers every staff route that changes something", () => {
-    const changes = served().filter((r) => r.includes("/v1/staff/") && !r.startsWith("GET "));
+    const changes = servedRoutes().filter((r) => r.includes("/v1/staff/") && !r.startsWith("GET "));
 
     expect(
       Object.keys(CHANGE).sort(),
@@ -183,7 +183,7 @@ describe("every staff change is audited (ADR 0024)", () => {
 });
 
 describe("the /v1 router only mounts the area routers", () => {
-  it("defines no route itself (AGENTS.md → API: one file per area)", () => {
+  it("defines no route itself, so each area's endpoints stay in one file of their own", () => {
     const source = readFileSync(new URL("../src/routes/v1.ts", import.meta.url), "utf8");
 
     expect(

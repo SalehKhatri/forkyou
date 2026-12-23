@@ -67,7 +67,7 @@ export default async function Home() {
             {/* The real board, top five, so the preview always looks like the board. */}
             <Board
               entries={board.entries.slice(0, 5)}
-              you={me && !me.leaderboardHidden ? me.username : undefined}
+              yourUsername={me && !me.leaderboardHidden ? me.username : undefined}
               label="This week's top five"
               headers={false}
               peek={false}

@@ -58,7 +58,7 @@ type RawPart = { from: Date; to: Date; sign: 1 | -1 };
  * least a day long, so their first and last days are never the same day.
  */
 
-function firstDay(since: Date): { fromDay: Date; raw: RawPart } {
+function splitWindowStart(since: Date): { fromDay: Date; raw: RawPart } {
   const start = utcMidnight(since);
   const end = new Date(start.getTime() + days(1));
   return since.getTime() - start.getTime() <= HALF_DAY
@@ -66,7 +66,7 @@ function firstDay(since: Date): { fromDay: Date; raw: RawPart } {
     : { fromDay: end, raw: { from: since, to: end, sign: 1 } }; // only what came after
 }
 
-function lastDay(until: Date): { toDay: Date; raw: RawPart } {
+function splitWindowEnd(until: Date): { toDay: Date; raw: RawPart } {
   const start = utcMidnight(until);
   const end = new Date(start.getTime() + days(1));
   return until.getTime() - start.getTime() <= HALF_DAY
@@ -91,9 +91,9 @@ function windowRows(
   // The cast checks every element is a uuid.
   const ids = members ? `{${members.join(",")}}` : null;
   const only = (column: SQL) => (ids ? sql` and ${column} = any(${ids}::uuid[])` : sql``);
-  const live = firstDay(liveSince);
-  const from = firstDay(earlier.since);
-  const to = lastDay(earlier.until);
+  const live = splitWindowStart(liveSince);
+  const from = splitWindowStart(earlier.since);
+  const to = splitWindowEnd(earlier.until);
   const first = new Date(Math.min(live.fromDay.getTime(), from.fromDay.getTime()));
   // Grouped here, before the raw rows join it: grouped together with them, Postgres sorts every
   // daily_stats row instead of hashing them, and the sort spills to disk. Summing the int column

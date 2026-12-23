@@ -72,7 +72,7 @@ const boardsAtNoon = {
   week: await getLeaderboard(db, "week", NOON.now),
   month: await getLeaderboard(db, "month", NOON.now),
 };
-const noRanks = { before: weekStart(NOON.now), weeks: {} };
+const noRanks = { countedBefore: weekStart(NOON.now), weeks: {} };
 
 const entries: Entry[] = [];
 for (const { label, now } of MOMENTS) {

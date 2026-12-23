@@ -63,7 +63,7 @@ export function durationsMs(value) {
     .filter((n) => Number.isFinite(n));
 }
 
-export function tagOf(tagName, className) {
+export function elementLabel(tagName, className) {
   const classes = typeof className === "string" ? className.trim().split(/\s+/).slice(0, 2) : [];
   return `<${tagName.toLowerCase()}${classes[0] ? `.${classes.join(".")}` : ""}>`;
 }
@@ -98,7 +98,7 @@ export function sizeChanges(state, before, after) {
   return problems;
 }
 
-export function everyWidths(step, from = 320, to = 1440) {
+export function widthsEvery(step, from = 320, to = 1440) {
   if (!(step > 0)) throw new Error(`--every needs a positive number of px, got ${step}`);
   const widths = [];
   for (let w = from; w < to; w += step) widths.push(w);

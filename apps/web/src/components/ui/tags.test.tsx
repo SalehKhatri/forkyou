@@ -72,7 +72,7 @@ describe("Avatar", () => {
   });
 
   it("uses LED colours for a missing picture on a dark panel", () => {
-    const { container } = render(<Avatar src={null} name="ada" onDark />);
+    const { container } = render(<Avatar src={null} name="ada" onLedPanel />);
 
     expect((container.firstChild as HTMLElement).className).toContain("bg-led-off");
   });

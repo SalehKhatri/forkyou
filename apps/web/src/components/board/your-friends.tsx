@@ -25,7 +25,7 @@ export function YourFriends({
   windowLabel: string;
 }) {
   return (
-    <Peek
+    <TopRowsCard
       id="your-friends"
       title="Your friends"
       entries={entries}
@@ -40,7 +40,7 @@ export function YourFriends({
       <ButtonLink href="/settings#friends" size="sm" className="self-start max-sm:min-h-11">
         Invite a friend
       </ButtonLink>
-    </Peek>
+    </TopRowsCard>
   );
 }
 
@@ -61,7 +61,7 @@ export function TopOfTheBoard({
   windowLabel: string;
 }) {
   return (
-    <Peek
+    <TopRowsCard
       id="top-of-the-board"
       title="Top of the board"
       entries={entries}
@@ -72,7 +72,7 @@ export function TopOfTheBoard({
   );
 }
 
-function Peek({
+function TopRowsCard({
   id,
   title,
   entries,

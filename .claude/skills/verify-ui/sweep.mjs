@@ -29,15 +29,15 @@ import {
   composite,
   contrastRatio,
   durationsMs,
-  everyWidths,
+  elementLabel,
   headingProblems,
   isLinkInText,
   luminance,
   motionProblems,
   requiredContrast,
   sizeChanges,
-  tagOf,
   tooSmallToTap,
+  widthsEvery,
 } from "./checks.mjs";
 
 const argv = process.argv.slice(2);
@@ -69,7 +69,7 @@ const base = new URL(args.base ?? "http://localhost:3000");
 const pages = (args.pages ?? "/").split(",");
 const every = args.every !== undefined;
 const widths = every
-  ? everyWidths(Number(args.every))
+  ? widthsEvery(Number(args.every))
   : (args.widths ?? "360,390,768,1280").split(",").map(Number);
 const themes = (args.themes ?? "light,dark").split(",");
 const reducedMotion = args["reduced-motion"] === "reduce";
@@ -168,7 +168,7 @@ const PAGE_HELPERS = [
   isLinkInText,
   durationsMs,
   motionProblems,
-  tagOf,
+  elementLabel,
 ].join("\n");
 
 /**
@@ -179,7 +179,7 @@ const MOTION_RECORDER = `(() => {
 ${PAGE_HELPERS}
 window.__sweepMotion = [];
 const longest = (value) => Math.max(0, ...durationsMs(value));
-const tag = (el) => tagOf(el.tagName, el.className);
+const tag = (el) => elementLabel(el.tagName, el.className);
 addEventListener("animationstart", (e) => window.__sweepMotion.push({ what: e.animationName + " on " + tag(e.target), ms: longest(getComputedStyle(e.target).animationDuration) }), true);
 // The duration that goes with the property that started (durations repeat when the list is shorter).
 const durationOf = (style, property) => {
@@ -368,7 +368,7 @@ function inspectPage({ mobile, reducedMotion }) {
   // hasn't fired its start event yet, and animations started from scripts).
   const running = (a) => {
     const el = a.effect?.target;
-    const on = el ? tagOf(el.tagName, el.className) : "?";
+    const on = el ? elementLabel(el.tagName, el.className) : "?";
     if (a instanceof CSSAnimation) return `${a.animationName} on ${on}`;
     if (a instanceof CSSTransition) return `${a.transitionProperty} transition on ${on}`;
     return `a script animation on ${on}`;

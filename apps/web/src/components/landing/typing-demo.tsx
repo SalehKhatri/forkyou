@@ -18,7 +18,7 @@ import { Ember } from "../ember";
 import { LedPanel } from "../ui";
 
 const DEPS: DemoDeps = { newId: demoId, stamp: localStamp };
-const FLASH_MS = 1_200;
+const UPLOAD_FLASH_MS = 1_200;
 
 /** VS Code's Dark+ colour for each kind of token. */
 const TOKEN_COLOUR: Record<TokenKind, string> = {
@@ -153,7 +153,7 @@ export function TypingDemo() {
   }, [state.uploads]);
 
   const view = demoView(state, now);
-  const flashing = flashAt > 0 && now - flashAt < FLASH_MS;
+  const flashing = flashAt > 0 && now - flashAt < UPLOAD_FLASH_MS;
   const edited = state.text !== SAMPLE_CODE;
 
   function moveCursor(el: HTMLTextAreaElement) {

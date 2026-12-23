@@ -5,7 +5,7 @@ type LogoProps = {
   language: string | null | undefined;
   /** Width and height in pixels. */
   size?: number;
-  onDark?: boolean;
+  onLedPanel?: boolean;
   /**
    * Leave it false when the language's name is written next to the logo, so screen readers
    * don't hear it twice. Set it when the logo stands alone.
@@ -21,7 +21,7 @@ type LogoProps = {
 export function LanguageLogo({
   language,
   size = 22,
-  onDark = false,
+  onLedPanel = false,
   labelled = false,
   className,
 }: LogoProps) {
@@ -36,7 +36,7 @@ export function LanguageLogo({
         role={label ? "img" : undefined}
         aria-label={label}
         aria-hidden={label ? undefined : true}
-        className={cx("shrink-0 text-muted", onDark && "text-led-fg/70", className)}
+        className={cx("shrink-0 text-muted", onLedPanel && "text-led-fg/70", className)}
       >
         <path
           d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"
@@ -66,13 +66,13 @@ export function LanguageLogos({
   languages,
   max = 4,
   size = 22,
-  onDark = false,
+  onLedPanel = false,
   className,
 }: {
   languages: string[];
   max?: number;
   size?: number;
-  onDark?: boolean;
+  onLedPanel?: boolean;
   className?: string;
 }) {
   const { shown, more } = topLanguages(languages, max);
@@ -81,13 +81,13 @@ export function LanguageLogos({
     <ul className={cx("m-0 flex list-none items-center gap-1.5 p-0", className)}>
       {shown.map((language) => (
         <li key={language} className="flex">
-          <LanguageLogo language={language} size={size} onDark={onDark} labelled />
+          <LanguageLogo language={language} size={size} onLedPanel={onLedPanel} labelled />
         </li>
       ))}
       {more > 0 && (
         <li
           aria-label={`and ${more} more`}
-          className={cx("text-[13px] font-semibold", onDark ? "text-led-fg/70" : "text-muted")}
+          className={cx("text-[13px] font-semibold", onLedPanel ? "text-led-fg/70" : "text-muted")}
         >
           +{more}
         </li>

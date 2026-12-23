@@ -142,7 +142,7 @@ export function BoardRow({
           )}
         </span>
         <span data-cell="avatar" className="hidden @2xs:flex">
-          <Avatar src={entry.avatarUrl} name={entry.username} size={32} onDark />
+          <Avatar src={entry.avatarUrl} name={entry.username} size={32} onLedPanel />
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="flex min-w-0 items-center gap-1.5">
@@ -173,7 +173,7 @@ export function BoardRow({
               />
             )}
             {style === "night" && <Moon />}
-            {entry.online && <OnlineDot onDark />}
+            {entry.online && <OnlineDot onLedPanel />}
             {mark && <span className="hidden @lg:flex">{mark}</span>}
           </span>
           {(title || mark) && (
@@ -219,7 +219,7 @@ export function BoardRow({
         >
           {entry.topLanguage && (
             <>
-              <LanguageLogo language={entry.topLanguage} onDark />
+              <LanguageLogo language={entry.topLanguage} onLedPanel />
               {/* Only the logo until there's room for the name; screen readers always get it. */}
               <span className="sr-only truncate @2xl:not-sr-only">
                 {languageName(entry.topLanguage)}

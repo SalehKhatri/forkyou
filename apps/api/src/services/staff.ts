@@ -34,7 +34,7 @@ export type Refusal = "not_found" | "outranked" | "not_staff" | "not_hidden";
 
 type Outcome = { ok: true } | { ok: false; refusal: Refusal };
 
-async function lockTarget(
+async function lockTargetIfOutranked(
   tx: Tx,
   env: Env,
   actor: Actor,
@@ -114,7 +114,7 @@ export async function appointStaff(
   now: Date,
 ): Promise<{ ok: true; member: StaffMember } | { ok: false; refusal: Refusal }> {
   return db.transaction(async (tx) => {
-    const locked = await lockTarget(tx, env, actor, username);
+    const locked = await lockTargetIfOutranked(tx, env, actor, username);
     if (!locked.ok) return locked;
     const { target } = locked;
     if (target.staffRole === role) return { ok: true, member: toMember(target, env) };
@@ -144,7 +144,7 @@ export async function removeStaff(
   now: Date,
 ): Promise<Outcome> {
   return db.transaction(async (tx) => {
-    const locked = await lockTarget(tx, env, actor, username);
+    const locked = await lockTargetIfOutranked(tx, env, actor, username);
     if (!locked.ok) return locked;
     const { target } = locked;
     if (staffRoleOf(target, env) === null) return { ok: false, refusal: "not_staff" };
@@ -171,7 +171,7 @@ export async function hideAccount(
   now: Date,
 ): Promise<Outcome> {
   return db.transaction(async (tx) => {
-    const locked = await lockTarget(tx, env, actor, username);
+    const locked = await lockTargetIfOutranked(tx, env, actor, username);
     if (!locked.ok) return locked;
     await hideFromLeaderboard(tx, locked.target.username, reason, now, { showReason });
     await tx.insert(adminActions).values({
@@ -193,7 +193,7 @@ export async function showAccount(
   now: Date,
 ): Promise<Outcome> {
   return db.transaction(async (tx) => {
-    const locked = await lockTarget(tx, env, actor, username);
+    const locked = await lockTargetIfOutranked(tx, env, actor, username);
     if (!locked.ok) return locked;
     if (locked.target.leaderboardHiddenAt === null) return { ok: false, refusal: "not_hidden" };
     await showOnLeaderboard(tx, locked.target.username);
@@ -333,7 +333,7 @@ export async function revokeUserKeys(
   now: Date,
 ): Promise<{ ok: true; revoked: number } | { ok: false; refusal: Refusal }> {
   return db.transaction(async (tx) => {
-    const locked = await lockTarget(tx, env, actor, username);
+    const locked = await lockTargetIfOutranked(tx, env, actor, username);
     if (!locked.ok) return locked;
     const revoked = await tx
       .update(apiKeys)
@@ -363,7 +363,7 @@ export async function dismissReview(
   now: Date,
 ): Promise<Outcome> {
   return db.transaction(async (tx) => {
-    const locked = await lockTarget(tx, env, actor, username);
+    const locked = await lockTargetIfOutranked(tx, env, actor, username);
     if (!locked.ok) return locked;
     await tx.insert(adminActions).values({
       createdAt: now,

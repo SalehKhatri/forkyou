@@ -64,7 +64,9 @@ describe("Board", () => {
   });
 
   it("marks your row, and only yours, as you", () => {
-    const { container } = render(<Board entries={SAMPLE_BOARD} you="you" label="Leaderboard" />);
+    const { container } = render(
+      <Board entries={SAMPLE_BOARD} yourUsername="you" label="Leaderboard" />,
+    );
 
     const mine = container.querySelector("#me");
     expect(mine?.textContent).toContain("YOU");
@@ -74,11 +76,11 @@ describe("Board", () => {
 
   it("has Ember peek over your row, unless turned off", () => {
     const { container, rerender } = render(
-      <Board entries={SAMPLE_BOARD} you="you" label="Leaderboard" />,
+      <Board entries={SAMPLE_BOARD} yourUsername="you" label="Leaderboard" />,
     );
     expect(container.querySelector('#me img[src="/brand/ember-happy.svg"]')).not.toBeNull();
 
-    rerender(<Board entries={SAMPLE_BOARD} you="you" label="Leaderboard" peek={false} />);
+    rerender(<Board entries={SAMPLE_BOARD} yourUsername="you" label="Leaderboard" peek={false} />);
     expect(container.querySelector('#me img[src="/brand/ember-happy.svg"]')).toBeNull();
     expect(container.querySelector("#me")?.textContent).toContain("YOU");
   });

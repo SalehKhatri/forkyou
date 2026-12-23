@@ -85,7 +85,7 @@ One package: `pnpm --filter @forkyou/api test`. One file:
   when either works. API keys can never create API keys.
 - Staff: `requireStaff(capability)` (`src/middleware/staff.ts`); roles and capabilities fixed in
   `packages/shared/src/staff.ts` (ADR 0024), super admins added by `src/lib/staff.ts`. A staff
-  change locks the target user first (`lockTarget`) and writes its audit row in the same
+  change locks the target user first (`lockTargetIfOutranked`) and writes its audit row in the same
   transaction.
 - Store only SHA-256 hashes of tokens and keys (`src/lib/crypto.ts`). Plaintext API keys are
   returned once, at creation.

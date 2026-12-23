@@ -22,7 +22,7 @@ const del = (body: unknown, headers: Record<string, string>) => ({
   body: JSON.stringify(body),
 });
 
-async function rowsFor(userId: string) {
+async function rowCountsFor(userId: string) {
   const count = async (table: string) =>
     Number(
       (
@@ -60,7 +60,7 @@ describe("DELETE /v1/me", () => {
 
     expect(res.status).toBe(204);
     expect(res.headers.get("set-cookie")).toMatch(/^fy_session=;.*Max-Age=0/);
-    expect(await rowsFor(user.id)).toEqual({
+    expect(await rowCountsFor(user.id)).toEqual({
       users: 0,
       authSessions: 0,
       apiKeys: 0,
@@ -78,7 +78,7 @@ describe("DELETE /v1/me", () => {
 
     await makeApp(db).request("/v1/me", del({ confirm: "ada" }, cookie));
 
-    expect(await rowsFor(linus.id)).toEqual({
+    expect(await rowCountsFor(linus.id)).toEqual({
       users: 1,
       authSessions: 0,
       apiKeys: 1,
@@ -114,7 +114,7 @@ describe("DELETE /v1/me", () => {
     expect(await res.json()).toEqual({
       error: { code: "confirmation_mismatch", message: "Type your username to confirm" },
     });
-    expect((await rowsFor(user.id)).users).toBe(1);
+    expect((await rowCountsFor(user.id)).users).toBe(1);
   });
 
   it("can't be done with an API key, only from the signed-in web app", async () => {
@@ -123,7 +123,7 @@ describe("DELETE /v1/me", () => {
     const res = await makeApp(db).request("/v1/me", del({ confirm: "ada" }, auth));
 
     expect(res.status).toBe(401);
-    expect((await rowsFor(user.id)).users).toBe(1);
+    expect((await rowCountsFor(user.id)).users).toBe(1);
   });
 });
 

@@ -34,7 +34,7 @@ async function saveRow(cookie: Record<string, string>, body: unknown) {
   return { status: res.status, body: (await res.json()) as unknown };
 }
 
-async function boardEntry(username: string) {
+async function todaysBoardEntry(username: string) {
   const res = await makeApp(db).request("/v1/leaderboard?range=day");
   const board = leaderboardResponseSchema.parse(await res.json());
   return board.entries.find((e) => e.username === username);
@@ -222,7 +222,7 @@ describe("GET /v1/leaderboard shows each row", () => {
     await earned(user.id, ["kindling", 1], ["polyglot", 1], ["polyglot", 2]);
     await saveRow(cookie, { style: "ember", title: "streak-keeper", pinnedBadges: ["polyglot"] });
 
-    expect(await boardEntry("ada")).toMatchObject({
+    expect(await todaysBoardEntry("ada")).toMatchObject({
       style: "ember",
       title: "streak-keeper",
       badges: [{ badge: "polyglot", tier: 2 }],
@@ -247,7 +247,11 @@ describe("GET /v1/leaderboard shows each row", () => {
     const { user } = await createUserWithSession(db, "ada");
     await codedAt(db, user.id, "2026-11-16T09:00:00.000Z", 60);
 
-    expect(await boardEntry("ada")).toMatchObject({ style: "plain", title: null, badges: [] });
+    expect(await todaysBoardEntry("ada")).toMatchObject({
+      style: "plain",
+      title: null,
+      badges: [],
+    });
   });
 
   it("leaves out moment choices once moment badges are hidden, but remembers them", async () => {
@@ -263,7 +267,7 @@ describe("GET /v1/leaderboard shows each row", () => {
 
     await makeApp(db).request("/v1/me/settings", patch({ showMomentBadges: false }, cookie));
 
-    expect(await boardEntry("ada")).toMatchObject({
+    expect(await todaysBoardEntry("ada")).toMatchObject({
       style: "plain",
       title: null,
       badges: [{ badge: "seedling", tier: 1 }],

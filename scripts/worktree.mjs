@@ -144,7 +144,7 @@ function branchExists(repo, branch) {
   return false;
 }
 
-function branchAt(repo, path) {
+function worktreeBranchAt(repo, path) {
   const blocks = git(repo, "worktree", "list", "--porcelain").split("\n\n");
   const block = blocks.find((b) => b.split("\n")[0] === `worktree ${path}`);
   if (!block) return null;
@@ -153,10 +153,10 @@ function branchAt(repo, path) {
 }
 
 /**
- * Creates or drops a database with the API's own Postgres driver, through the default test
- * database (which always exists), so no `createdb` or `psql` is needed.
+ * With the API's own Postgres driver, through the default test database (which always exists),
+ * so no `createdb` or `psql` is needed.
  */
-function database(cwd, action, url) {
+function createOrDropDatabase(cwd, action, url) {
   const name = new URL(url).pathname.slice(1);
   const statement =
     action === "create"
@@ -199,8 +199,8 @@ function setUpPreview(path, branch) {
   const url = previewDatabaseUrl(branch);
   // Start clean: a run that failed partway leaves the database without its file, and it holds
   // nothing worth keeping.
-  database(path, "drop", url);
-  database(path, "create", url);
+  createOrDropDatabase(path, "drop", url);
+  createOrDropDatabase(path, "create", url);
   migratePreview(path, url);
   const output = execFileSync("pnpm", ["--silent", "--filter", "@forkyou/api", "db:seed"], {
     cwd: path,
@@ -232,7 +232,7 @@ async function create(repo, { branch, from, preview }) {
   excludeScriptFiles(repo);
   // --preview on a worktree that already exists adds the preview database to it, or brings the
   // one it has up to date with the branch's migrations.
-  if (existsSync(path) && preview && branchAt(repo, path) === branch) {
+  if (existsSync(path) && preview && worktreeBranchAt(repo, path) === branch) {
     const file = join(path, PREVIEW_DB_FILE);
     try {
       if (existsSync(file)) {
@@ -266,7 +266,7 @@ async function create(repo, { branch, from, preview }) {
     // Consumers import shared's compiled dist, so it's built before anything runs.
     run(path, "pnpm", ["--filter", "@forkyou/shared", "build"]);
     const testDb = testDatabaseUrl(branch);
-    database(path, "create", testDb);
+    createOrDropDatabase(path, "create", testDb);
     writeFileSync(join(path, TEST_DB_FILE), `${testDb}\n`);
     if (preview) setUpPreview(path, branch);
   } catch {
@@ -300,7 +300,7 @@ Remove the worktree (and its databases) when done:
 
 function remove(repo, { branch }) {
   const path = worktreePath(repo, branch);
-  const there = branchAt(repo, path);
+  const there = worktreeBranchAt(repo, path);
   if (there === null) {
     console.error(`No worktree for ${branch} at ${path}.`);
     process.exit(1);
@@ -326,8 +326,8 @@ function remove(repo, { branch }) {
     for (const { file, text } of saved) writeFileSync(file, text, { mode: 0o600 });
     throw error;
   }
-  database(repo, "drop", testDatabaseUrl(branch));
-  database(repo, "drop", previewDatabaseUrl(branch));
+  createOrDropDatabase(repo, "drop", testDatabaseUrl(branch));
+  createOrDropDatabase(repo, "drop", previewDatabaseUrl(branch));
   console.log(`Removed ${path} and its databases. The branch ${branch} is kept.`);
 }
 

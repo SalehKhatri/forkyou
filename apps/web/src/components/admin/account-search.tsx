@@ -13,7 +13,7 @@ import { useAccountSearch } from "./use-account-search";
 type AccountSearchProps = {
   /** Shown before anything is typed. */
   recent: StaffUserListItem[];
-  selected: string | null;
+  openUsername: string | null;
   /** The server's clock for this render, so "5 minutes ago" matches after hydration. */
   now: string;
 };
@@ -21,7 +21,7 @@ type AccountSearchProps = {
 const href = (username: string) => `/admin?tab=accounts&user=${encodeURIComponent(username)}`;
 
 /** Any staff member may look anyone up: looking isn't acting (ADR 0024). */
-export function AccountSearch({ recent, selected, now }: AccountSearchProps) {
+export function AccountSearch({ recent, openUsername, now }: AccountSearchProps) {
   const router = useRouter();
   const inputId = useId();
   const [query, setQuery] = useState("");
@@ -83,7 +83,7 @@ export function AccountSearch({ recent, selected, now }: AccountSearchProps) {
       ) : (
         <ul className="m-0 flex max-h-96 list-none flex-col gap-1 overflow-y-auto p-0">
           {results.map((u) => {
-            const open = selected?.toLowerCase() === u.username.toLowerCase();
+            const open = openUsername?.toLowerCase() === u.username.toLowerCase();
             return (
               <li key={u.username}>
                 <Link

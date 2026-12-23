@@ -7,7 +7,7 @@ import { api } from "@/lib/api.client";
 // One shared empty list: a fresh `[]` default would change on every render and re-run the search.
 const NONE: StaffUserListItem[] = [];
 
-export const SEARCH_DELAY_MS = 250;
+export const SEARCH_DEBOUNCE_MS = 250;
 
 /**
  * Staff account search as you type (ADR 0024: looking isn't acting). Waits for a pause, ignores
@@ -35,7 +35,7 @@ export function useAccountSearch(query: string, fallback: StaffUserListItem[] = 
         .catch((e: Error) => {
           if (!cancelled) setError(e.message);
         });
-    }, SEARCH_DELAY_MS);
+    }, SEARCH_DEBOUNCE_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);

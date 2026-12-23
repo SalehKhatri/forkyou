@@ -194,8 +194,8 @@ describe("cardUrl", () => {
       card: "streak",
       size: "story",
       style: "ember",
-      who: false,
-      languages: true,
+      showNameAndAvatar: false,
+      showLanguages: true,
       tz: "Asia/Kolkata",
     });
 

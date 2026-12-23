@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { type User, users } from "../db/schema.js";
 import { AppError, notFound } from "../lib/errors.js";
-import { earnedSoFar } from "./badges.js";
+import { bestTiersEarned } from "./badges.js";
 
 /** Row styles, titles and pins (ADR 0026). */
 
@@ -20,7 +20,7 @@ import { earnedSoFar } from "./badges.js";
  * `saved` means the choice is already on their row: hiding moment badges keeps it without showing
  * it, so saving it again isn't choosing it.
  */
-function blocked(
+function unlockRefusal(
   unlock: Unlock | null,
   what: string,
   earned: Map<BadgeId, number>,
@@ -47,7 +47,7 @@ function blocked(
  * (one already on the row may be saved again). All of the patch or none of it.
  */
 export async function saveRow(db: Db, user: User, patch: RowUpdate): Promise<User> {
-  const earned = await earnedSoFar(db, user.id);
+  const earned = await bestTiersEarned(db, user.id);
   const checks: [Unlock | null, string, boolean][] = [];
   if (patch.style)
     checks.push([
@@ -69,7 +69,7 @@ export async function saveRow(db: Db, user: User, patch: RowUpdate): Promise<Use
     ]);
   }
   for (const [unlock, what, saved] of checks) {
-    const error = blocked(unlock, what, earned, user.showMomentBadges, saved);
+    const error = unlockRefusal(unlock, what, earned, user.showMomentBadges, saved);
     if (error) throw error;
   }
 

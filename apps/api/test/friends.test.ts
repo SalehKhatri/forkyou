@@ -33,7 +33,7 @@ const dropRequest = (from: Headers, username: string) =>
 const unfriend = (from: Headers, username: string) =>
   makeApp(db).request(`/v1/friends/${username}`, { method: "DELETE", headers: from });
 
-async function lists(cookie: Headers) {
+async function friendUsernames(cookie: Headers) {
   const res = await makeApp(db).request("/v1/friends", { headers: cookie });
   const body = friendsResponseSchema.parse(await res.json());
   return {
@@ -101,7 +101,7 @@ describe("GET /v1/friends", () => {
     await ask(ada.cookie, "linus");
     await ask(ada.cookie, "grace");
 
-    expect((await lists(ada.cookie)).outgoing).toEqual(["grace", "linus"]);
+    expect((await friendUsernames(ada.cookie)).outgoing).toEqual(["grace", "linus"]);
   });
 
   it("says when a request was sent, and when a friendship began", async () => {
@@ -133,7 +133,7 @@ describe("GET /v1/friends", () => {
     await accept(grace.cookie, "ada");
     await db.update(users).set({ leaderboardHiddenAt: NOW }).where(eq(users.id, grace.user.id));
 
-    expect((await lists(ada.cookie)).friends).toEqual(["grace"]);
+    expect((await friendUsernames(ada.cookie)).friends).toEqual(["grace"]);
   });
 
   it("lists each person with their avatar and when, friends by when you became friends", async () => {
@@ -163,8 +163,16 @@ describe("POST /v1/friends/requests", () => {
 
     expect(res.status).toBe(201);
     expect(friendRequestResultSchema.parse(await res.json())).toEqual({ status: "pending" });
-    expect(await lists(ada.cookie)).toEqual({ friends: [], incoming: [], outgoing: ["linus"] });
-    expect(await lists(linus.cookie)).toEqual({ friends: [], incoming: ["ada"], outgoing: [] });
+    expect(await friendUsernames(ada.cookie)).toEqual({
+      friends: [],
+      incoming: [],
+      outgoing: ["linus"],
+    });
+    expect(await friendUsernames(linus.cookie)).toEqual({
+      friends: [],
+      incoming: ["ada"],
+      outgoing: [],
+    });
   });
 
   it("finds the other person in any case", async () => {
@@ -172,7 +180,7 @@ describe("POST /v1/friends/requests", () => {
     await createUser(db, "Linus");
 
     expect((await ask(ada.cookie, "LINUS")).status).toBe(201);
-    expect((await lists(ada.cookie)).outgoing).toEqual(["Linus"]);
+    expect((await friendUsernames(ada.cookie)).outgoing).toEqual(["Linus"]);
   });
 
   it("makes you friends when they had already asked you", async () => {
@@ -184,8 +192,16 @@ describe("POST /v1/friends/requests", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "friends" });
-    expect(await lists(ada.cookie)).toEqual({ friends: ["linus"], incoming: [], outgoing: [] });
-    expect(await lists(linus.cookie)).toEqual({ friends: ["ada"], incoming: [], outgoing: [] });
+    expect(await friendUsernames(ada.cookie)).toEqual({
+      friends: ["linus"],
+      incoming: [],
+      outgoing: [],
+    });
+    expect(await friendUsernames(linus.cookie)).toEqual({
+      friends: ["ada"],
+      incoming: [],
+      outgoing: [],
+    });
   });
 
   it("ends up friends, not with two requests, when both ask at the same moment", async () => {
@@ -195,7 +211,11 @@ describe("POST /v1/friends/requests", () => {
     const results = await Promise.all([ask(ada.cookie, "linus"), ask(linus.cookie, "ada")]);
 
     expect(results.map((r) => r.status).sort()).toEqual([200, 201]);
-    expect(await lists(ada.cookie)).toEqual({ friends: ["linus"], incoming: [], outgoing: [] });
+    expect(await friendUsernames(ada.cookie)).toEqual({
+      friends: ["linus"],
+      incoming: [],
+      outgoing: [],
+    });
     expect(await db.select().from(friendships)).toHaveLength(1);
   });
 
@@ -344,7 +364,7 @@ describe("POST /v1/friends/requests", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "friends" });
-    expect((await lists(ada.cookie)).friends).toEqual(["ken"]);
+    expect((await friendUsernames(ada.cookie)).friends).toEqual(["ken"]);
   });
 
   it("still lets someone whose profile is off ask others, and you accept them", async () => {
@@ -354,7 +374,7 @@ describe("POST /v1/friends/requests", () => {
 
     expect((await ask(ken.cookie, "ada")).status).toBe(201);
     expect((await accept(ada.cookie, "ken")).status).toBe(204);
-    expect((await lists(ada.cookie)).friends).toEqual(["ken"]);
+    expect((await friendUsernames(ada.cookie)).friends).toEqual(["ken"]);
   });
 
   it("asks afresh, and never reports friends, when they cancel theirs at the same moment", async () => {
@@ -389,7 +409,11 @@ describe("POST /v1/friends/requests", () => {
 
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ status: "pending" });
-    expect(await lists(linus.cookie)).toEqual({ friends: [], incoming: [], outgoing: ["ada"] });
+    expect(await friendUsernames(linus.cookie)).toEqual({
+      friends: [],
+      incoming: [],
+      outgoing: ["ada"],
+    });
   });
 });
 
@@ -402,7 +426,11 @@ describe("POST /v1/friends/requests/:username/accept", () => {
     const res = await accept(linus.cookie, "ADA");
 
     expect(res.status).toBe(204);
-    expect(await lists(ada.cookie)).toEqual({ friends: ["linus"], incoming: [], outgoing: [] });
+    expect(await friendUsernames(ada.cookie)).toEqual({
+      friends: ["linus"],
+      incoming: [],
+      outgoing: [],
+    });
     const [row] = await db.select().from(friendships);
     expect(row?.acceptedAt).toEqual(NOW);
   });
@@ -415,7 +443,7 @@ describe("POST /v1/friends/requests/:username/accept", () => {
     const res = await accept(ada.cookie, "linus");
 
     expect(res.status).toBe(404);
-    expect((await lists(ada.cookie)).outgoing).toEqual(["linus"]);
+    expect((await friendUsernames(ada.cookie)).outgoing).toEqual(["linus"]);
   });
 
   it("refuses with 404 when nobody asked", async () => {
@@ -436,8 +464,12 @@ describe("DELETE /v1/friends/requests/:username", () => {
     const res = await dropRequest(linus.cookie, "ada");
 
     expect(res.status).toBe(204);
-    expect(await lists(ada.cookie)).toEqual({ friends: [], incoming: [], outgoing: [] });
-    expect(await lists(linus.cookie)).toEqual({ friends: [], incoming: [], outgoing: [] });
+    expect(await friendUsernames(ada.cookie)).toEqual({ friends: [], incoming: [], outgoing: [] });
+    expect(await friendUsernames(linus.cookie)).toEqual({
+      friends: [],
+      incoming: [],
+      outgoing: [],
+    });
   });
 
   it("cancels a request you sent", async () => {
@@ -446,7 +478,7 @@ describe("DELETE /v1/friends/requests/:username", () => {
     await ask(ada.cookie, "linus");
 
     expect((await dropRequest(ada.cookie, "linus")).status).toBe(204);
-    expect((await lists(linus.cookie)).incoming).toEqual([]);
+    expect((await friendUsernames(linus.cookie)).incoming).toEqual([]);
   });
 
   it("lets someone ask again after a decline", async () => {
@@ -466,7 +498,7 @@ describe("DELETE /v1/friends/requests/:username", () => {
     await accept(linus.cookie, "ada");
 
     expect((await dropRequest(ada.cookie, "linus")).status).toBe(404);
-    expect((await lists(ada.cookie)).friends).toEqual(["linus"]);
+    expect((await friendUsernames(ada.cookie)).friends).toEqual(["linus"]);
   });
 });
 
@@ -480,8 +512,12 @@ describe("DELETE /v1/friends/:username", () => {
     const res = await unfriend(linus.cookie, "ada");
 
     expect(res.status).toBe(204);
-    expect(await lists(ada.cookie)).toEqual({ friends: [], incoming: [], outgoing: [] });
-    expect(await lists(linus.cookie)).toEqual({ friends: [], incoming: [], outgoing: [] });
+    expect(await friendUsernames(ada.cookie)).toEqual({ friends: [], incoming: [], outgoing: [] });
+    expect(await friendUsernames(linus.cookie)).toEqual({
+      friends: [],
+      incoming: [],
+      outgoing: [],
+    });
   });
 
   it("refuses with 404 when you aren't friends, and leaves a waiting request alone", async () => {
@@ -490,7 +526,7 @@ describe("DELETE /v1/friends/:username", () => {
     await ask(ada.cookie, "linus");
 
     expect((await unfriend(ada.cookie, "linus")).status).toBe(404);
-    expect((await lists(ada.cookie)).outgoing).toEqual(["linus"]);
+    expect((await friendUsernames(ada.cookie)).outgoing).toEqual(["linus"]);
   });
 });
 
@@ -561,6 +597,10 @@ describe("friends and the account", () => {
 
     expect(res.status).toBe(204);
     expect(await db.select().from(friendships)).toEqual([]);
-    expect(await lists(linus.cookie)).toEqual({ friends: [], incoming: [], outgoing: [] });
+    expect(await friendUsernames(linus.cookie)).toEqual({
+      friends: [],
+      incoming: [],
+      outgoing: [],
+    });
   });
 });

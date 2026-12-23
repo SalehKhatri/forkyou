@@ -11,7 +11,7 @@ import type { EarnedTier } from "./badges.js";
 
 export type RankWeeks = { top10: number; podium: number; champion: number };
 
-export type RankStandings = { before: string; weeks: Record<string, RankWeeks> };
+export type RankStandings = { countedBefore: string; weeks: Record<string, RankWeeks> };
 
 /** The Monday (YYYY-MM-DD) that starts the UTC calendar week containing `now`. */
 export function weekStart(now: Date): string {
@@ -28,13 +28,13 @@ export async function awardRankBadges(
   db: Db,
   now: Date,
 ): Promise<{ standings: RankStandings; earned: number }> {
-  const before = weekStart(now);
+  const countedBefore = weekStart(now);
   const rows = await db.execute<{ user_id: string } & RankWeeks>(sql`
     with weekly as (
       select ds.user_id, date_trunc('week', ds.day) as week, sum(ds.seconds) as total
       from daily_stats ds
       join users u on u.id = ds.user_id and u.leaderboard_hidden_at is null
-      where ds.day < ${before}::date
+      where ds.day < ${countedBefore}::date
       group by 1, 2
     ),
     ranked as (
@@ -69,7 +69,7 @@ export async function awardRankBadges(
       .returning({ badge: userBadges.badge });
     earned += inserted.length;
   }
-  return { standings: { before, weeks }, earned };
+  return { standings: { countedBefore, weeks }, earned };
 }
 
 /**
@@ -90,7 +90,7 @@ export function getRankStandings(
 ): Promise<RankStandings> {
   return cache.getOrSet("standings", async () => {
     const { standings, earned } = await awardRankBadges(db, now);
-    if (earned > 0) log.info("rank badges awarded", { before: standings.before, earned });
+    if (earned > 0) log.info("rank badges awarded", { before: standings.countedBefore, earned });
     return standings;
   });
 }

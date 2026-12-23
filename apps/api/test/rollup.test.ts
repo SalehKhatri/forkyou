@@ -13,7 +13,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-function at(start: number, minutes: number, language = "typescript") {
+function sessionAt(start: number, minutes: number, language = "typescript") {
   return sessionInputSchema.parse({
     id: randomUUID(),
     startedAt: new Date(start).toISOString(),
@@ -34,12 +34,17 @@ describe("daily_stats", () => {
     const user = await createUser(db, "ada");
     const midnight = Date.parse(`${NOW.toISOString().slice(0, 10)}T00:00:00.000Z`);
 
-    await ingestSessions(db, user.id, [at(midnight - 2 * HOUR, 10), at(midnight - HOUR, 5)], NOW);
+    await ingestSessions(
+      db,
+      user.id,
+      [sessionAt(midnight - 2 * HOUR, 10), sessionAt(midnight - HOUR, 5)],
+      NOW,
+    );
     await ingestSessions(
       db,
       user.id,
       // The second session starts before midnight UTC and ends after it: it counts on its start day.
-      [at(midnight + HOUR, 15, "rust"), at(midnight - 3 * MINUTE, 6)],
+      [sessionAt(midnight + HOUR, 15, "rust"), sessionAt(midnight - 3 * MINUTE, 6)],
       NOW,
     );
 
@@ -53,13 +58,17 @@ describe("daily_stats", () => {
 
   it("doesn't count duplicates or rejected sessions", async () => {
     const user = await createUser(db, "ada");
-    const first = at(NOW.getTime() - 2 * HOUR, 10);
+    const first = sessionAt(NOW.getTime() - 2 * HOUR, 10);
     await ingestSessions(db, user.id, [first], NOW);
 
     const result = await ingestSessions(
       db,
       user.id,
-      [first, at(NOW.getTime() - 2 * HOUR + MINUTE, 10), at(NOW.getTime() + HOUR, 10)],
+      [
+        first,
+        sessionAt(NOW.getTime() - 2 * HOUR + MINUTE, 10),
+        sessionAt(NOW.getTime() + HOUR, 10),
+      ],
       NOW,
     );
 
@@ -71,8 +80,8 @@ describe("daily_stats", () => {
     const ada = await createUser(db, "ada");
     const linus = await createUser(db, "linus");
     const now = NOW.getTime();
-    await ingestSessions(db, ada.id, [at(now - 3 * DAY, 12), at(now - HOUR, 5)], NOW);
-    await ingestSessions(db, linus.id, [at(now - 2 * HOUR, 15, "go")], NOW);
+    await ingestSessions(db, ada.id, [sessionAt(now - 3 * DAY, 12), sessionAt(now - HOUR, 5)], NOW);
+    await ingestSessions(db, linus.id, [sessionAt(now - 2 * HOUR, 15, "go")], NOW);
     const maintained = await rollup();
 
     await db.execute(sql`update daily_stats set seconds = 1`);
@@ -100,10 +109,10 @@ describe("leaderboard from daily_stats", () => {
       db,
       ada.id,
       [
-        at(now - DAY - 10 * MINUTE, 5), // just before the 24 h window
-        at(now - DAY + 10 * MINUTE, 7), // just inside it
-        at(now - 3 * HOUR, 15, "rust"),
-        at(now - 6 * DAY - 30 * MINUTE, 11), // inside the week, near its start
+        sessionAt(now - DAY - 10 * MINUTE, 5), // just before the 24 h window
+        sessionAt(now - DAY + 10 * MINUTE, 7), // just inside it
+        sessionAt(now - 3 * HOUR, 15, "rust"),
+        sessionAt(now - 6 * DAY - 30 * MINUTE, 11), // inside the week, near its start
       ],
       NOW,
     );
