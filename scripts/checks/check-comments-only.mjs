@@ -10,13 +10,12 @@
  *   node scripts/checks/check-comments-only.mjs              # against main, staged work included
  *   node scripts/checks/check-comments-only.mjs --base origin/main
  */
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { handWritten } from "../docs/generated-section.mjs";
 import { repoRoot } from "../repo-root.mjs";
-import { commentOnly } from "./reviews-needed.mjs";
+import { changedSince, commentOnly } from "./reviews-needed.mjs";
 
 const ROOT = repoRoot();
 
@@ -39,34 +38,17 @@ export function sweepProblems(changes) {
   return problems;
 }
 
-function git(...args) {
-  return execFileSync("git", args, {
-    cwd: ROOT,
-    encoding: "utf8",
-    stdio: ["pipe", "pipe", "pipe"],
-  });
-}
-
 function main(argv) {
   const i = argv.indexOf("--base");
   const base = i >= 0 ? (argv[i + 1] ?? "main") : "main";
-  let from;
+  let change;
   try {
-    // From where the branch left `base`, so what `base` gained since isn't counted as ours.
-    from = git("merge-base", base, "HEAD").trim();
-  } catch {
-    console.error(`No common history with ${base}. Pass a branch or commit: --base origin/main.`);
+    change = changedSince(base);
+  } catch (e) {
+    console.error(e.message);
     return 1;
   }
-  // Against the working tree, as reviews-needed.mjs is: reviews run before the commit.
-  const paths = git("diff", "--name-only", "--no-renames", from).split("\n").filter(Boolean);
-  const atBase = (p) => {
-    try {
-      return git("show", `${from}:${p}`);
-    } catch {
-      return null;
-    }
-  };
+  const { paths, atBase } = change;
   const read = (p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), "utf8") : null);
   const problems = sweepProblems(
     paths.map((p) => ({ path: p, before: atBase(p), after: read(p) })),

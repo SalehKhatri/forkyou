@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { branchProblem, changedLines, forbiddenPaths, titleProblem } from "./check-commit.mjs";
+import {
+  branchProblem,
+  changedLines,
+  forbiddenPaths,
+  sizeOf,
+  titleProblem,
+} from "./check-commit.mjs";
+import { forkedRepo } from "./test-repo.mjs";
 
 describe("titleProblem", () => {
   it("passes Conventional Commit titles, with or without a scope, breaking ones too", () => {
@@ -81,5 +88,20 @@ describe("changedLines", () => {
       "3\t3\tdocs/api.md",
     ].join("\n");
     assert.equal(changedLines(numstat), 18);
+  });
+});
+
+describe("sizeOf", () => {
+  it("measures a bare base from where the branch left it, uncommitted work included", () => {
+    // main's own 51-line change since isn't the branch's: a.md (2) and the staged b.md (1) are.
+    assert.equal(sizeOf("main", forkedRepo()), 3);
+  });
+  it("measures a range as given, as CI passes it", () => {
+    assert.equal(sizeOf("main...HEAD", forkedRepo()), 2);
+  });
+  it("refuses a two-dot range, which would count main's own change, and an unknown base", () => {
+    const repo = forkedRepo();
+    assert.throws(() => sizeOf("main..HEAD", repo), /Use three dots/);
+    assert.throws(() => sizeOf("nope", repo), /nope isn't a branch or commit/);
   });
 });

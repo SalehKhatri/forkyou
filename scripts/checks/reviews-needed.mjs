@@ -191,12 +191,34 @@ export function commentOnly(path, before, after) {
   return old !== null && old === withoutComments(path, after);
 }
 
-function git(...args) {
-  return execFileSync("git", args, {
-    cwd: ROOT,
-    encoding: "utf8",
-    stdio: ["pipe", "pipe", "pipe"],
-  });
+function git(cwd, ...args) {
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
+}
+
+/**
+ * From the merge-base, so what `base` has gained since isn't counted as ours, to the working tree,
+ * uncommitted work included. `atBase` is null for a file the branch added.
+ */
+export function changedSince(base, cwd = ROOT) {
+  let from;
+  try {
+    from = git(cwd, "merge-base", base, "HEAD").trim();
+  } catch {
+    throw new Error(
+      `${base} isn't a branch or commit that shares history with HEAD. Pass one: --base origin/main.`,
+    );
+  }
+  // --no-renames: a moved file counts at both paths, so moving one out of a watched folder still
+  // gets its review.
+  const paths = git(cwd, "diff", "--name-only", "--no-renames", from).split("\n").filter(Boolean);
+  const atBase = (p) => {
+    try {
+      return git(cwd, "show", `${from}:${p}`);
+    } catch {
+      return null;
+    }
+  };
+  return { from, paths, atBase };
 }
 
 function main(argv) {
@@ -204,24 +226,19 @@ function main(argv) {
     const i = argv.indexOf(flag);
     return i >= 0 ? argv[i + 1] : undefined;
   };
-  const base = value("--base") ?? "main";
-  // Against the working tree, so staged work that isn't committed yet counts: reviews run before
-  // the commit.
-  // --no-renames: a moved file counts at both paths, so moving one out of a watched folder still
-  // gets its review.
-  const paths = git("diff", "--name-only", "--no-renames", base).split("\n").filter(Boolean);
-  const schemaDiff = git("diff", base, "--", "apps/api/src/db/schema.ts");
+  let change;
+  try {
+    change = changedSince(value("--base") ?? "main");
+  } catch (e) {
+    console.error(e.message);
+    return 1;
+  }
+  const { from, paths, atBase } = change;
+  const schemaDiff = git(ROOT, "diff", from, "--", "apps/api/src/db/schema.ts");
   // A file whose diff is only comments counts as a change outside every watched folder, so it gets
   // only the reviewer. `schemaDiff` stays the raw diff: a comment edit on a line containing
   // `index(` still gets perf-bench.
   const read = (p) => (existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), "utf8") : null);
-  const atBase = (p) => {
-    try {
-      return git("show", `${base}:${p}`);
-    } catch {
-      return null; // added since the base
-    }
-  };
   const watched = paths.map((p) => (commentOnly(p, atBase(p), read(p)) ? `comment-only:${p}` : p));
   const needed = agentsNeeded(watched, schemaDiff);
   console.log(needed.join("\n"));

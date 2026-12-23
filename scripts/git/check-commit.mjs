@@ -9,6 +9,7 @@
  *   node scripts/git/check-commit.mjs --staged                # pre-commit hook: branch and paths
  *   node scripts/git/check-commit.mjs --title "<t>" --branch "<b>"   # CI, for a pull request
  *   node scripts/git/check-commit.mjs --size <base>...<head>   # CI: warns past about 400 lines
+ *   node scripts/git/check-commit.mjs --size main             # locally, uncommitted work included
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -95,6 +96,24 @@ function git(...args) {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
 }
 
+/** A bare base counts from the merge-base to the working tree: from its tip, a merge into it after
+ * the branch was cut would count as this branch's lines. A `base...head` range is used as given. */
+export function sizeOf(range, cwd = process.cwd()) {
+  const run = (...args) =>
+    execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+  if (range.includes("...")) return changedLines(run("diff", "--numstat", range));
+  // A two-dot range counts what the base gained since the branch left it.
+  if (range.includes(".."))
+    throw new Error(`Use three dots (base...head) or a bare base, not "${range}".`);
+  let from;
+  try {
+    from = run("merge-base", range, "HEAD");
+  } catch {
+    throw new Error(`${range} isn't a branch or commit that shares history with HEAD.`);
+  }
+  return changedLines(run("diff", "--numstat", from));
+}
+
 function main(argv) {
   const value = (flag) => {
     const i = argv.indexOf(flag);
@@ -117,7 +136,13 @@ function main(argv) {
   if (branch !== undefined) problems.push(branchProblem(branch));
   const range = value("--size");
   if (range !== undefined) {
-    const lines = changedLines(git("diff", "--numstat", range));
+    let lines;
+    try {
+      lines = sizeOf(range);
+    } catch (e) {
+      console.error(e.message);
+      return 2;
+    }
     // A GitHub Actions warning: shown on the PR, never failing it.
     if (lines > PR_SIZE)
       console.log(
