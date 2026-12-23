@@ -7,7 +7,13 @@
 #   bash apps/web/scripts/render-brand-pngs.sh
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/../../.." && pwd)"
+# The repository root: the nearest folder up holding pnpm-workspace.yaml, as scripts/repo-root.mjs
+# finds it for the Node scripts.
+root="$(cd "$(dirname "$0")" && pwd)"
+until [ -f "$root/pnpm-workspace.yaml" ]; do
+  [ "$root" = / ] && { echo "No pnpm-workspace.yaml above $0" >&2; exit 1; }
+  root="$(dirname "$root")"
+done
 brand="$root/apps/web/public/brand"
 
 chrome="${CHROME:-}"
