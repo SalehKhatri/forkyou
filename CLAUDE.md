@@ -138,6 +138,8 @@ Docs change in the same change as the code:
 - What counts as coding time, or anti-inflation rules → `docs/tracking.md`
 - Anything visual: colours, type, Ember, badges, charts → `docs/brand.md` (+ tokens in `apps/web/src/app/globals.css`)
 - Something measured for performance → its row in `docs/performance.md` → Current numbers
+- Something measured about this workflow (review times, rounds, asks) → its row in
+  `docs/workflow-metrics.md` → Current numbers
 - Rules for contributors or agents → `AGENTS.md` (code rules) or this file (workflow)
 
 - **Keep the docs true.** `AGENTS.md`, `CLAUDE.md`, `README.md` and `docs/` describe the project
