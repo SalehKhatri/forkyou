@@ -110,14 +110,40 @@ spacing is off or the design was not followed (docs/brand.md). Only looking can.
 The sweep only loads pages. For dialogs, forms, menus, toggles and anything else that changes on
 click, use the Playwright MCP tools (`browser_navigate`, `browser_snapshot`, `browser_click`,
 `browser_type`, `browser_press_key`, `browser_take_screenshot`, `browser_evaluate`,
-`browser_console_messages`).
+`browser_console_messages`, and `browser_run_code_unsafe` for signing in only).
 
-- **Sign in:** open the base URL, then
-  `browser_evaluate` → `document.cookie = "fy_session=<token>; path=/"` and reload.
+- **Sign in:** `browser_navigate` to `http://localhost:3000` first (the cookie takes that page's
+  origin), then let Playwright read your login file itself, so the token never appears in a tool
+  call's input or output (the transcript keeps both). Call `browser_run_code_unsafe` with this,
+  putting the repo's absolute path (`pwd`) and your file's name in the URL:
+
+  ```js
+  async (page) => {
+    const file = await page.context().newPage();
+    let value;
+    try {
+      await file.goto("file://<repo root>/.agent-<name>-session");
+      value = (await file.locator("body").innerText()).trim();
+    } finally {
+      await file.close();
+    }
+    if (!value) return "empty login file";
+    await page.context().addCookies([
+      { name: "fy_session", value, url: new URL(page.url()).origin, httpOnly: true, sameSite: "Lax" },
+    ]);
+    await page.reload();
+    return "signed in";
+  }
+  ```
+
+  Never type or paste the token into `browser_evaluate`, `document.cookie` or any other call. If
+  the tool isn't callable or the call fails, Playwright sign-in isn't available: say so, check
+  signed-in pages with the sweep only, and list each interaction on them under "couldn't check".
 - **Wait for hydration before clicking:** a server-rendered button ignores clicks until React has
   attached to it. Poll until the element has a `__reactProps…` key (or wait for something only the
   client renders), then click.
-- **Theme:** set the `fy_theme` cookie to `light` or `dark` the same way.
+- **Theme:** set the `fy_theme` cookie to `light` or `dark` with `browser_evaluate` →
+  `document.cookie = "fy_theme=dark; path=/"` and reload. It isn't a secret.
 - Do the user's path end to end: open the thing, change each option, submit, see the result
   persist after a reload, and check the failure path (an error message, a disabled state).
 - **Keyboard:** reach it with Tab, use it with Enter, Space and Escape. A closed dialog should
@@ -127,7 +153,7 @@ click, use the Playwright MCP tools (`browser_navigate`, `browser_snapshot`, `br
 The tools may be deferred: if you see their names but can't call them, load them with `ToolSearch`
 (`select:mcp__playwright__browser_navigate,…`) first. "Browser is already in use" means the server
 runs without `--isolated` and another session holds the browser (docs/development.md → Checking UI
-changes): that counts as not available. Never drive the browser with a script of your own. If they
+changes): that counts as not available. Never drive the browser with a script of your own (the sign-in snippet is the one exception). If they
 can't be loaded or used, say so in your report's first line
 (`Playwright: not available`) and list each interaction under "couldn't check": the sweep doesn't
 replace them.
