@@ -37,7 +37,10 @@ const FROM_ACTIVE_DAYS = [
 export const dayIn = (date: Date, tz: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(date);
 
-/** Only days that start in [from, to) if given. The profile's streak counts these same days. */
+/**
+ * With a range, only sessions that start in [from, to): pad it past the days you read, as
+ * `touchedDayTotals` does. The profile's streak counts these same days.
+ */
 export async function dayTotals(
   db: Db,
   userId: string,
