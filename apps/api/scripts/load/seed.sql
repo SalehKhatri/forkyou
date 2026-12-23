@@ -1,10 +1,10 @@
 -- Load-test data: 2,000 users with API keys, browser sessions, friends and 30 days of coding
 -- sessions (~2.7M rows). Only for a throwaway database. See apps/api/scripts/load/README.md.
 --
--- Each user gets 0-90 four-minute sessions a day (about 3 hours on average) between 09:00 and
--- 16:30 UTC, never overlapping, on each of the last 30 days. Today is left empty for the load
--- test's own uploads. User N's API key is `fy_load_N` and their session cookie
--- `fy_load_session_N`.
+-- Each user gets 0-89 four-minute sessions a day, drawn anew for every user and day (about 3
+-- hours on average), between 09:00 and 16:30 UTC, never overlapping, on each of the last 30 days.
+-- Today is left empty for the load test's own uploads. User N's API key is `fy_load_N` and their
+-- session cookie `fy_load_session_N`.
 --
 -- Friends (ADR 0027): user N is friends with N+1 … N+5, so most people have about 10. Every
 -- hundredth user is also friends with the next 200, and load1 with everyone
@@ -66,8 +66,9 @@ select gen_random_uuid(),
        'vscode'
 from users u
 cross join generate_series(1, 30) as d
--- Referencing d makes Postgres draw a new random count for every user-day.
-cross join lateral generate_series(0, floor(random() * 90 + d * 0)::int - 1) as k
+-- Postgres reruns a lateral function only when a column it references changes, so naming both u
+-- and d draws a new random count for every user-day. Naming only d drew one count per day for all.
+cross join lateral generate_series(0, (floor(random() * 90) + 0 * (u.github_id + d))::int - 1) as k
 cross join lateral (
   select date_trunc('day', now()) - make_interval(days => d) + interval '9 hours'
          + make_interval(mins => k * 5) as started_at
