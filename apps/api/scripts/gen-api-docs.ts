@@ -11,13 +11,14 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import ts from "typescript";
 import { z } from "zod";
 import * as shared from "../../../packages/shared/src/index.js";
 import { updateDoc } from "../../../scripts/docs/generated-section.mjs";
+import { repoRoot } from "../../../scripts/repo-root.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+const ROOT = repoRoot();
 const SRC = join(ROOT, "apps/api/src");
 const DOC = join(ROOT, "docs/api.md");
 

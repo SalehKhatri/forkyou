@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { inspectRoutes } from "hono/dev";
 import { describe, expect, it } from "vitest";
+import { repoRoot } from "../../../scripts/repo-root.mjs";
 import {
   endpointIndex,
   endpoints,
@@ -104,9 +106,7 @@ describe("gen-api-docs", () => {
 
   it("knows every error code the API sends, and the doc's table lists the same ones", () => {
     const inCode = errorCodesInCode();
-    const inDoc = errorCodesInDoc(
-      readFileSync(new URL("../../../docs/api.md", import.meta.url), "utf8"),
-    );
+    const inDoc = errorCodesInDoc(readFileSync(join(repoRoot(), "docs/api.md"), "utf8"));
 
     expect(inCode).toContain("payload_too_large");
     expect(inCode).toContain("friend_request_limit");

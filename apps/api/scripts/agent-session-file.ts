@@ -1,5 +1,6 @@
 import { chmodSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { repoRoot } from "../../../scripts/repo-root.mjs";
 import type { AgentName } from "../src/services/agent-accounts.js";
 
 /**
@@ -7,7 +8,7 @@ import type { AgentName } from "../src/services/agent-accounts.js";
  * where the verify-ui sweep and the agents read it. The token itself is never printed.
  */
 export function writeAgentSessionFile(name: AgentName, token: string): string {
-  const path = fileURLToPath(new URL(`../../../.${name}-session`, import.meta.url));
+  const path = join(repoRoot(), `.${name}-session`);
   writeFileSync(path, token, { mode: 0o600 });
   chmodSync(path, 0o600);
   return path;
