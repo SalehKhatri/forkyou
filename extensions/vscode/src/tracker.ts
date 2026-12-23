@@ -23,8 +23,8 @@ export interface TrackerOptions {
 interface OpenSession {
   context: WorkContext;
   startMs: number;
-  /** The latest activity. A session never extends past it by more than IDLE_MS. */
-  lastMs: number;
+  /** A session never extends past it by more than IDLE_MS. */
+  lastActivityMs: number;
   linesAdded: number;
   linesRemoved: number;
 }
@@ -43,15 +43,15 @@ export class SessionTracker {
 
   activity(context: WorkContext, lines: LineCounts = { added: 0, removed: 0 }): void {
     const now = this.options.now();
-    if (this.open && now - this.open.lastMs > IDLE_MS) {
+    if (this.open && now - this.open.lastActivityMs > IDLE_MS) {
       // Idle long enough that tick() should have closed it (e.g. the machine slept).
-      this.close(this.open.lastMs);
+      this.close(this.open.lastActivityMs);
     } else if (this.open && !sameContext(this.open.context, context)) {
       this.close(now);
     }
 
-    this.open ??= { context, startMs: now, lastMs: now, linesAdded: 0, linesRemoved: 0 };
-    this.open.lastMs = now;
+    this.open ??= { context, startMs: now, lastActivityMs: now, linesAdded: 0, linesRemoved: 0 };
+    this.open.lastActivityMs = now;
     this.splitLongSession();
     this.open.linesAdded = Math.min(LIMITS.maxLinesPerSession, this.open.linesAdded + lines.added);
     this.open.linesRemoved = Math.min(
@@ -67,17 +67,18 @@ export class SessionTracker {
   keepAlive(): void {
     if (!this.open) return;
     const now = this.options.now();
-    if (now - this.open.lastMs > IDLE_MS) {
-      this.close(this.open.lastMs);
+    if (now - this.open.lastActivityMs > IDLE_MS) {
+      this.close(this.open.lastActivityMs);
       return;
     }
-    this.open.lastMs = now;
+    this.open.lastActivityMs = now;
     this.splitLongSession();
   }
 
   /** Call every few seconds: closes a session whose user has gone idle. */
   tick(): void {
-    if (this.open && this.options.now() - this.open.lastMs > IDLE_MS) this.close(this.open.lastMs);
+    if (this.open && this.options.now() - this.open.lastActivityMs > IDLE_MS)
+      this.close(this.open.lastActivityMs);
   }
 
   /** Closes the open session now, or at the last activity if already idle. */
@@ -88,30 +89,31 @@ export class SessionTracker {
   private close(at: number): void {
     if (!this.open) return;
     // The quiet time since the last activity counts only while it's shorter than the idle limit.
-    if (at - this.open.lastMs <= IDLE_MS) this.open.lastMs = Math.max(at, this.open.lastMs);
+    if (at - this.open.lastActivityMs <= IDLE_MS)
+      this.open.lastActivityMs = Math.max(at, this.open.lastActivityMs);
     this.splitLongSession();
     this.emit(this.open);
     this.open = null;
   }
 
   private splitLongSession(): void {
-    while (this.open && this.open.lastMs - this.open.startMs > MAX_SESSION_MS) {
+    while (this.open && this.open.lastActivityMs - this.open.startMs > MAX_SESSION_MS) {
       const boundary = this.open.startMs + MAX_SESSION_MS;
       const rest: OpenSession = {
         context: this.open.context,
         startMs: boundary,
-        lastMs: this.open.lastMs,
+        lastActivityMs: this.open.lastActivityMs,
         linesAdded: 0,
         linesRemoved: 0,
       };
-      this.emit({ ...this.open, lastMs: boundary });
+      this.emit({ ...this.open, lastActivityMs: boundary });
       this.open = rest;
     }
   }
 
   private emit(session: OpenSession): void {
     // Rounding down keeps a session's end at or before the next one's start.
-    const durationSeconds = Math.floor((session.lastMs - session.startMs) / 1000);
+    const durationSeconds = Math.floor((session.lastActivityMs - session.startMs) / 1000);
     if (durationSeconds < 1) return;
     this.options.onSession({
       id: this.options.newId(),

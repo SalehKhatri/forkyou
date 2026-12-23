@@ -6,7 +6,7 @@ import { BOARD_COLUMNS, BoardRow } from "./board-row";
 
 type BoardProps = {
   entries: LeaderboardEntry[];
-  you?: string;
+  yourUsername?: string;
   /** For screen readers: "Leaderboard, last 24 hours". */
   label: string;
   /** Above the column headers, like the time-window dropdown. */
@@ -37,7 +37,7 @@ export function Board({ controls, ...list }: BoardProps) {
  */
 export function BoardList({
   entries,
-  you,
+  yourUsername,
   label,
   headers = true,
   peek = true,
@@ -73,7 +73,7 @@ export function BoardList({
       <ol aria-label={label} className="m-0 flex list-none flex-col gap-1 p-0">
         {entries.map((e) => (
           <li key={e.username}>
-            <BoardRow entry={e} you={e.username === you} peek={peek} range={range} />
+            <BoardRow entry={e} you={e.username === yourUsername} peek={peek} range={range} />
           </li>
         ))}
       </ol>

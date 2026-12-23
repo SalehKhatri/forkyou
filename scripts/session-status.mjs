@@ -66,7 +66,7 @@ export function workingTree(porcelain) {
     .join(", ");
 }
 
-async function output(cmd, args) {
+async function outputOrNull(cmd, args) {
   try {
     return (await run(cmd, args, { timeout: 8000 })).stdout;
   } catch {
@@ -74,7 +74,7 @@ async function output(cmd, args) {
   }
 }
 
-function parse(text) {
+function parseJsonOrNull(text) {
   try {
     return text ? JSON.parse(text) : null;
   } catch {
@@ -90,14 +90,14 @@ export function summarize({ branch, porcelain, pr, plan, open }) {
   const lines = [];
   const name = branch === null ? "?" : branch.trim() || "(detached)";
   lines.push(`Branch: ${name} (${porcelain === null ? "?" : workingTree(porcelain)})`);
-  const p = parse(pr);
+  const p = parseJsonOrNull(pr);
   if (p?.state === "OPEN" && typeof p.number === "number") {
     lines.push(`Open PR: #${p.number} ${p.title}, CI ${ciState(p.statusCheckRollup)} (${p.url})`);
   } else {
     lines.push("Open PR: none for this branch (or gh unavailable)");
   }
-  const body = parse(plan)?.body;
-  const issues = parse(open);
+  const body = parseJsonOrNull(plan)?.body;
+  const issues = parseJsonOrNull(open);
   if (typeof body === "string" && Array.isArray(issues)) {
     const items = planItems(body);
     const openNumbers = issues.map((i) => i?.number).filter((n) => typeof n === "number");
@@ -116,11 +116,11 @@ export function summarize({ branch, porcelain, pr, plan, open }) {
 
 async function main() {
   const [branch, porcelain, pr, plan, open] = await Promise.all([
-    output("git", ["branch", "--show-current"]),
-    output("git", ["status", "--porcelain"]),
-    output("gh", ["pr", "view", "--json", "number,title,url,state,statusCheckRollup"]),
-    output("gh", ["issue", "view", String(PLAN_ISSUE), "--json", "body"]),
-    output("gh", ["issue", "list", "--state", "open", "--limit", "500", "--json", "number"]),
+    outputOrNull("git", ["branch", "--show-current"]),
+    outputOrNull("git", ["status", "--porcelain"]),
+    outputOrNull("gh", ["pr", "view", "--json", "number,title,url,state,statusCheckRollup"]),
+    outputOrNull("gh", ["issue", "view", String(PLAN_ISSUE), "--json", "body"]),
+    outputOrNull("gh", ["issue", "list", "--state", "open", "--limit", "500", "--json", "number"]),
   ]);
   console.log(summarize({ branch, porcelain, pr, plan, open }).join("\n"));
 }

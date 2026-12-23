@@ -91,8 +91,8 @@ function Share({ initialCard }: { initialCard: CardKind }) {
     card: initialCard,
     size: "square",
     style: "scoreboard",
-    who: true,
-    languages: true,
+    showNameAndAvatar: true,
+    showLanguages: true,
     tz,
   });
   /** A caption the user typed, per card; otherwise the card's own. */
@@ -218,14 +218,14 @@ function Share({ initialCard }: { initialCard: CardKind }) {
         <div className="flex flex-col gap-3">
           <Checkbox
             label="Show my name and picture"
-            checked={options.who}
-            onChange={(e) => set({ who: e.target.checked })}
+            checked={options.showNameAndAvatar}
+            onChange={(e) => set({ showNameAndAvatar: e.target.checked })}
           />
           {card === "week" && (
             <Checkbox
               label="Show my languages"
-              checked={options.languages}
-              onChange={(e) => set({ languages: e.target.checked })}
+              checked={options.showLanguages}
+              onChange={(e) => set({ showLanguages: e.target.checked })}
             />
           )}
         </div>

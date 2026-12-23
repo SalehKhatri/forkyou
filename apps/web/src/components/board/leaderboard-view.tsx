@@ -118,7 +118,7 @@ export function LeaderboardView({
             <TabPanel variant="led" value="everyone">
               <BoardList
                 entries={everyone}
-                you={me && !me.leaderboardHidden ? me.username : undefined}
+                yourUsername={me && !me.leaderboardHidden ? me.username : undefined}
                 label={`Leaderboard, ${windowLabel}`}
                 range={range}
               />
@@ -171,7 +171,7 @@ function FriendsBoard({
     <>
       <BoardList
         entries={friends.entries}
-        you={you}
+        yourUsername={you}
         label={`Friends board, ${windowLabel}`}
         empty={
           friends.count === 0

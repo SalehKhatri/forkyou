@@ -34,7 +34,7 @@ export function Overview({ data }: { data: StaffOverview }) {
         <LedPanel className="flex flex-col gap-1.5 rounded-[20px] px-5 py-4.5">
           <span className="flex items-center gap-2 text-[13px] text-led-muted">
             <span aria-hidden className="flex">
-              <OnlineDot onDark />
+              <OnlineDot onLedPanel />
             </span>
             Coding right now
           </span>

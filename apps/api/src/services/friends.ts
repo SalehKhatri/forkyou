@@ -283,7 +283,11 @@ export async function acceptFriendRequest(
 }
 
 /** Declines the request `username` sent you, or cancels the one you sent them. */
-export async function deleteFriendRequest(db: Db, me: User, username: string): Promise<void> {
+export async function declineOrCancelFriendRequest(
+  db: Db,
+  me: User,
+  username: string,
+): Promise<void> {
   const other = await findOther(db, me, username);
   if (!other) throw notFound("Friend request");
   const [a, b] = ordered(me.id, other.id);

@@ -3,7 +3,7 @@ import type { StaffUserListItem } from "@forkyou/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountSearch } from "./account-search";
-import { SEARCH_DELAY_MS } from "./use-account-search";
+import { SEARCH_DEBOUNCE_MS } from "./use-account-search";
 
 const { api, push } = vi.hoisted(() => ({ api: vi.fn(), push: vi.fn() }));
 vi.mock("@/lib/api.client", () => ({ api }));
@@ -39,13 +39,13 @@ const box = () => screen.getByRole("searchbox", { name: "Find an account" });
 async function type(text: string) {
   fireEvent.change(box(), { target: { value: text } });
   await act(async () => {
-    vi.advanceTimersByTime(SEARCH_DELAY_MS);
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
   });
 }
 
 describe("AccountSearch", () => {
   it("starts with the recently seen accounts, each one a link", () => {
-    render(<AccountSearch recent={RECENT} selected={null} now={NOW} />);
+    render(<AccountSearch recent={RECENT} openUsername={null} now={NOW} />);
 
     const ada = screen.getByRole("link", { name: /ada/ });
     expect(ada.getAttribute("href")).toBe("/admin?tab=accounts&user=ada");
@@ -56,7 +56,7 @@ describe("AccountSearch", () => {
 
   it("searches once you stop typing, not on every key", async () => {
     api.mockResolvedValue([item("Rook", { hidden: true })]);
-    render(<AccountSearch recent={RECENT} selected={null} now={NOW} />);
+    render(<AccountSearch recent={RECENT} openUsername={null} now={NOW} />);
 
     fireEvent.change(box(), { target: { value: "r" } });
     fireEvent.change(box(), { target: { value: "ro" } });
@@ -72,7 +72,7 @@ describe("AccountSearch", () => {
 
   it("opens the first match on Enter", async () => {
     api.mockResolvedValue([item("Rook"), item("brooke")]);
-    render(<AccountSearch recent={RECENT} selected={null} now={NOW} />);
+    render(<AccountSearch recent={RECENT} openUsername={null} now={NOW} />);
 
     await type("roo");
     fireEvent.submit(box());
@@ -82,7 +82,7 @@ describe("AccountSearch", () => {
 
   it("says when nothing matches", async () => {
     api.mockResolvedValue([]);
-    render(<AccountSearch recent={RECENT} selected={null} now={NOW} />);
+    render(<AccountSearch recent={RECENT} openUsername={null} now={NOW} />);
 
     await type("zzz");
 
@@ -91,7 +91,7 @@ describe("AccountSearch", () => {
 
   it("goes back to the recent accounts when the box is cleared", async () => {
     api.mockResolvedValue([item("Rook")]);
-    render(<AccountSearch recent={RECENT} selected={null} now={NOW} />);
+    render(<AccountSearch recent={RECENT} openUsername={null} now={NOW} />);
 
     await type("roo");
     await type("");
@@ -101,7 +101,7 @@ describe("AccountSearch", () => {
   });
 
   it("marks the open account, whatever case it was typed in", () => {
-    render(<AccountSearch recent={RECENT} selected="ADA" now={NOW} />);
+    render(<AccountSearch recent={RECENT} openUsername="ADA" now={NOW} />);
 
     expect(screen.getByRole("link", { name: /ada/ }).getAttribute("aria-current")).toBe("true");
     expect(screen.getByRole("link", { name: /linus/ }).getAttribute("aria-current")).toBeNull();
@@ -109,7 +109,7 @@ describe("AccountSearch", () => {
 
   it("shows the API's error", async () => {
     api.mockRejectedValue(new Error("Your session has expired. Sign in again."));
-    render(<AccountSearch recent={RECENT} selected={null} now={NOW} />);
+    render(<AccountSearch recent={RECENT} openUsername={null} now={NOW} />);
 
     await type("roo");
 

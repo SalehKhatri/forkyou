@@ -6,7 +6,7 @@ import { BADGES, type BadgeId } from "@forkyou/shared";
 import { days as ms } from "../lib/time.js";
 import { countStreaks } from "./stats.js";
 
-const dayNumber = (day: string) => Math.round(Date.parse(day) / ms(1));
+const daysSinceEpoch = (day: string) => Math.round(Date.parse(day) / ms(1));
 /** 0 = Monday … 6 = Sunday. */
 const weekday = (day: string) => (new Date(day).getUTCDay() + 6) % 7;
 
@@ -21,15 +21,16 @@ export const longestStreak = (activeDays: string[]): number =>
 export function perfectWeeks(activeDays: string[]): number {
   const perWeek = new Map<number, number>();
   for (const day of activeDays) {
-    const monday = dayNumber(day) - weekday(day);
+    const monday = daysSinceEpoch(day) - weekday(day);
     perWeek.set(monday, (perWeek.get(monday) ?? 0) + 1);
   }
   return [...perWeek.values()].filter((n) => n === 7).length;
 }
 
 export function fullWeekends(activeDays: string[]): number {
-  const active = new Set(activeDays.map(dayNumber));
-  return activeDays.filter((day) => weekday(day) === 5 && active.has(dayNumber(day) + 1)).length;
+  const active = new Set(activeDays.map(daysSinceEpoch));
+  return activeDays.filter((day) => weekday(day) === 5 && active.has(daysSinceEpoch(day) + 1))
+    .length;
 }
 
 export function hasComeback(activeDays: string[]): boolean {
@@ -37,7 +38,7 @@ export function hasComeback(activeDays: string[]): boolean {
   let runStart = 0;
   let gapBefore = 0;
   for (const active of activeDays) {
-    const day = dayNumber(active);
+    const day = daysSinceEpoch(active);
     if (previous === undefined || day - previous > 1) {
       runStart = day;
       // The first day ever isn't a comeback: there was nothing to come back from.

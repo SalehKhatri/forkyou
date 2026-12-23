@@ -111,7 +111,7 @@ export default async function StaffPage({
       )}
       {tab.id === "accounts" && (
         <div className="flex flex-col gap-4">
-          <AccountSearch recent={recent} selected={account?.username ?? null} now={now} />
+          <AccountSearch recent={recent} openUsername={account?.username ?? null} now={now} />
           {lookup &&
             (account ? (
               <AccountCard

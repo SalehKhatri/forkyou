@@ -12,8 +12,8 @@ import {
   acceptFriendRequest,
   blockUser,
   createFriendLink,
+  declineOrCancelFriendRequest,
   deleteFriendLink,
-  deleteFriendRequest,
   friendNotifications,
   friendStatus,
   listFriends,
@@ -65,7 +65,7 @@ export const friendRoutes = new Hono<AppEnv>()
     return c.body(null, 204);
   })
   .delete("/friends/requests/:username", requireAuth("session"), async (c) => {
-    await deleteFriendRequest(c.var.deps.db, c.var.user, c.req.param("username"));
+    await declineOrCancelFriendRequest(c.var.deps.db, c.var.user, c.req.param("username"));
     return c.body(null, 204);
   })
   // Your friend link, under /me so it can't collide with /friends/:username for someone named

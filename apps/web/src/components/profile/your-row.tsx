@@ -166,7 +166,7 @@ function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorP
                 disabled={o.locked !== null}
                 onClick={() => setStyle(o.id)}
                 className={cx(
-                  choice,
+                  choiceClass,
                   "flex flex-col gap-2 rounded-2xl p-2.5 text-left",
                   style === o.id && chosen,
                 )}
@@ -276,7 +276,7 @@ function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorP
   );
 }
 
-const choice =
+const choiceClass =
   "cursor-pointer border border-border bg-surface text-fg transition-colors hover:border-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border motion-reduce:transition-none";
 const chosen = "border-accent ring-2 ring-accent";
 
@@ -308,7 +308,7 @@ function Chip({
       title={locked ?? undefined}
       onClick={onClick}
       className={cx(
-        choice,
+        choiceClass,
         "relative inline-flex min-h-10 items-center gap-2 rounded-full px-3.5 text-sm font-medium",
         pressed && chosen,
       )}

@@ -69,10 +69,10 @@ export function Medal({ rank, className }: { rank: 1 | 2 | 3; className?: string
 /** Only for people who choose to show that they're coding. */
 export function OnlineDot({
   label = "Coding now",
-  onDark = false,
+  onLedPanel = false,
 }: {
   label?: string;
-  onDark?: boolean;
+  onLedPanel?: boolean;
 }) {
   return (
     <span
@@ -81,7 +81,7 @@ export function OnlineDot({
       title={label}
       className={cx(
         "inline-block size-2 shrink-0 rounded-full [animation:pulse-dot_2s_ease-in-out_infinite] motion-reduce:[animation:none]",
-        onDark ? "bg-led-online" : "bg-online",
+        onLedPanel ? "bg-led-online" : "bg-online",
       )}
     />
   );
@@ -92,13 +92,13 @@ export function Avatar({
   name,
   size = 28,
   you = false,
-  onDark = false,
+  onLedPanel = false,
 }: {
   src: string | null;
   name: string;
   size?: number;
   you?: boolean;
-  onDark?: boolean;
+  onLedPanel?: boolean;
 }) {
   const ring = you && "ring-2 ring-accent ring-offset-2 ring-offset-surface";
   if (!src) {
@@ -109,7 +109,7 @@ export function Avatar({
         style={{ width: size, height: size, fontSize: Math.max(12, Math.round(size * 0.4)) }}
         className={cx(
           "inline-flex shrink-0 items-center justify-center rounded-full font-mono",
-          onDark ? "bg-led-off text-led-muted" : "bg-surface-2 text-muted",
+          onLedPanel ? "bg-led-off text-led-muted" : "bg-surface-2 text-muted",
           ring,
         )}
       >

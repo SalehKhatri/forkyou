@@ -5,12 +5,12 @@ import { codingSessions } from "../db/schema.js";
 import { days, seconds } from "../lib/time.js";
 import { addToDailyStats } from "./rollups.js";
 
-const OVERLAP_TOLERANCE_MS = seconds(2);
+const EDGE_TOUCH_TOLERANCE_MS = seconds(2);
 
 type Interval = { id: string; start: number; end: number };
 
 const overlaps = (a: Interval, b: Interval) =>
-  a.start < b.end - OVERLAP_TOLERANCE_MS && b.start < a.end - OVERLAP_TOLERANCE_MS;
+  a.start < b.end - EDGE_TOUCH_TOLERANCE_MS && b.start < a.end - EDGE_TOUCH_TOLERANCE_MS;
 
 /**
  * Idempotent per session id; a user's sessions never overlap, even across concurrent batches.

@@ -14,7 +14,7 @@ import type { Db } from "../db/client.js";
 import { type User, users } from "../db/schema.js";
 import { usernameIs } from "../db/username.js";
 import { days } from "../lib/time.js";
-import { dayIn, dayTotals, earnedSoFar } from "./badges.js";
+import { bestTiersEarned, dayIn, dayTotals } from "./badges.js";
 import { areFriends } from "./friends.js";
 import { isOnline } from "./presence.js";
 import { countStreaks } from "./stats.js";
@@ -97,9 +97,9 @@ async function buildProfile(
   const [week, active, earned] = await Promise.all([
     weekEntry
       ? { totalSeconds: weekEntry.totalSeconds, topLanguage: weekEntry.topLanguage }
-      : lastWeek(db, user.id, now),
+      : weekFromSessions(db, user.id, now),
     dayTotals(db, user.id, tz),
-    earnedSoFar(db, user.id),
+    bestTiersEarned(db, user.id),
   ]);
   const shown = (badge: BadgeId) => user.showMomentBadges || !BADGES[badge].moment;
 
@@ -128,7 +128,7 @@ async function buildProfile(
   };
 }
 
-async function lastWeek(db: Db, userId: string, now: Date): Promise<PublicProfile["week"]> {
+async function weekFromSessions(db: Db, userId: string, now: Date): Promise<PublicProfile["week"]> {
   const since = new Date(now.getTime() - days(7));
   const rows = await db.execute<{ language: string; seconds: number }>(sql`
     select language, sum(duration_seconds)::int as seconds

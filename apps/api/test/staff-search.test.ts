@@ -22,7 +22,7 @@ async function staff(username: string, role: "moderator" | "admin") {
   return created;
 }
 
-async function seen(username: string, minutesAgo: number) {
+async function setLastSeen(username: string, minutesAgo: number) {
   await db
     .update(users)
     .set({ lastSeenAt: new Date(NOW.getTime() - minutesAgo * 60_000) })
@@ -40,8 +40,8 @@ describe("GET /v1/staff/users", () => {
     await createUser(db, "Rook");
     await createUser(db, "brooke");
     await createUser(db, "ada");
-    await seen("brooke", 1);
-    await seen("Rook", 60);
+    await setLastSeen("brooke", 1);
+    await setLastSeen("Rook", 60);
 
     const { status, body } = await search("?q=ROO", cookie);
 
@@ -54,9 +54,9 @@ describe("GET /v1/staff/users", () => {
     await createUser(db, "ada");
     await createUser(db, "linus");
     await createUser(db, "grace");
-    await seen("linus", 5);
-    await seen("ada", 30);
-    await seen("mod", 90);
+    await setLastSeen("linus", 5);
+    await setLastSeen("ada", 30);
+    await setLastSeen("mod", 90);
 
     const { body } = await search("", cookie);
 
@@ -67,7 +67,7 @@ describe("GET /v1/staff/users", () => {
     const { cookie } = await staff("mod", "moderator");
     await createUser(db, "ada");
     await db.update(users).set({ leaderboardHiddenAt: NOW }).where(eq(users.username, "ada"));
-    await seen("ada", 10);
+    await setLastSeen("ada", 10);
 
     const { body } = await search("?q=a", cookie);
 

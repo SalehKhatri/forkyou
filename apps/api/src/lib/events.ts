@@ -9,7 +9,7 @@ import type { Logger } from "./log.js";
  * between servers, so several of them work without a message broker.
  */
 
-export const FRIEND_EVENTS = "friend_events";
+export const FRIEND_EVENTS_CHANNEL = "friend_events";
 
 /**
  * What goes through Postgres: who it's for, what happened, and who did it (as their profile shows).
@@ -29,7 +29,7 @@ type Stream = { send: Send; close: () => void };
  * one), so nobody hears of a request that was rolled back.
  */
 export async function notifyFriend(tx: Db | Tx, event: FriendEvent): Promise<void> {
-  await tx.execute(sql`select pg_notify(${FRIEND_EVENTS}, ${JSON.stringify(event)})`);
+  await tx.execute(sql`select pg_notify(${FRIEND_EVENTS_CHANNEL}, ${JSON.stringify(event)})`);
 }
 
 /** This API server's open streams, by user id. */
@@ -88,7 +88,7 @@ export class EventHub {
     };
     for (let wait = retry.firstMs; ; wait = Math.min(wait * 2, retry.maxMs)) {
       try {
-        await listen(FRIEND_EVENTS, onMessage);
+        await listen(FRIEND_EVENTS_CHANNEL, onMessage);
         return;
       } catch (error) {
         log.error("couldn't listen for friend events; retrying", error, { inMs: wait });

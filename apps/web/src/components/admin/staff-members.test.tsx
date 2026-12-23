@@ -3,7 +3,7 @@ import type { StaffMember } from "@forkyou/shared";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StaffMembers } from "./staff-members";
-import { SEARCH_DELAY_MS } from "./use-account-search";
+import { SEARCH_DEBOUNCE_MS } from "./use-account-search";
 
 const { api } = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock("@/lib/api.client", () => ({ api }));
@@ -34,7 +34,7 @@ async function search(text: string) {
     target: { value: text },
   });
   await act(async () => {
-    vi.advanceTimersByTime(SEARCH_DELAY_MS);
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
   });
 }
 

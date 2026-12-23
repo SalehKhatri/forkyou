@@ -18,8 +18,7 @@ export interface PresenceOptions {
  * client that stops sending, so a crash needs no cleanup.
  */
 export class Presence {
-  /** The server was last told `online` (not whether the user is active). */
-  private online = false;
+  private toldOnline = false;
   /** The window lost focus since the last activity: no heartbeats, but no `offline` either. */
   private away = false;
   private language: string | undefined;
@@ -36,14 +35,14 @@ export class Presence {
     this.lastActivityMs = now;
     const languageChanged = language !== undefined && language !== this.language;
     if (language !== undefined) this.language = language;
-    if (!this.online || this.away || languageChanged || now - this.lastSentMs >= HEARTBEAT_MS) {
+    if (!this.toldOnline || this.away || languageChanged || now - this.lastSentMs >= HEARTBEAT_MS) {
       this.sendOnline(now);
     }
   }
 
   /** Call every few seconds: keeps the heartbeat going while active, goes offline when idle. */
   tick(): void {
-    if (!this.online || this.away) return;
+    if (!this.toldOnline || this.away) return;
     const now = this.options.now();
     if (now - this.lastActivityMs > IDLE_MS) this.inactive();
     else if (now - this.lastSentMs >= HEARTBEAT_MS) this.sendOnline(now);
@@ -64,14 +63,14 @@ export class Presence {
    * sent (or failed), so callers can wait for `offline` before signing out.
    */
   inactive(): Promise<void> {
-    if (!this.online) return this.sending;
-    this.online = false;
+    if (!this.toldOnline) return this.sending;
+    this.toldOnline = false;
     this.away = false;
     return this.post({ online: false });
   }
 
   private sendOnline(now: number): void {
-    this.online = true;
+    this.toldOnline = true;
     this.away = false;
     this.lastSentMs = now;
     void this.post({

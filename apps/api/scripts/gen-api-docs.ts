@@ -34,7 +34,7 @@ const read = (file: string) => readFileSync(file, "utf8");
 const joinPath = (prefix: string, path: string) =>
   `${prefix}/${path}`.replace(/\/+/g, "/").replace(/(.)\/$/, "$1");
 
-function mounts(file: string): { prefix: string; file: string }[] {
+function mountedRouters(file: string): { prefix: string; file: string }[] {
   const source = read(file);
   const imports = new Map(
     [...source.matchAll(/import \{ (\w+) \} from "(\.[^"]+)\.js"/g)].map((m) => [
@@ -99,7 +99,7 @@ export function routesIn(source: string, prefix: string): Endpoint[] {
 export function endpoints(): Endpoint[] {
   const walk = (file: string, prefix: string): Endpoint[] => [
     ...routesIn(read(file), prefix),
-    ...mounts(file).flatMap((m) => walk(m.file, joinPath(prefix, m.prefix))),
+    ...mountedRouters(file).flatMap((m) => walk(m.file, joinPath(prefix, m.prefix))),
   ];
   return walk(join(SRC, "app.ts"), "");
 }

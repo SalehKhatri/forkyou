@@ -264,7 +264,7 @@ export async function loadUser(db: Db, userId: string) {
   return { id: row.id, tz: row.timeZone ?? "UTC", joined: row.createdAt };
 }
 
-export async function earnedSoFar(db: Db, userId: string): Promise<Map<BadgeId, number>> {
+export async function bestTiersEarned(db: Db, userId: string): Promise<Map<BadgeId, number>> {
   const rows = await db
     .select({ badge: userBadges.badge, tier: sql<number>`max(${userBadges.tier})::int` })
     .from(userBadges)
@@ -286,7 +286,7 @@ export async function awardBadgesForUpload(
   if (sessions.length === 0) return [];
   const user = await loadUser(db, userId);
   if (!user) return [];
-  const earned = await earnedSoFar(db, userId);
+  const earned = await bestTiersEarned(db, userId);
 
   const localDays = [...new Set(sessions.map((s) => dayIn(s.startedAt, user.tz)))];
   // A day with no coding before this upload: its total is no more than this upload's time that

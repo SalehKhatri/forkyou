@@ -219,10 +219,9 @@ export type CardOptions = {
   card: CardKind;
   size: CardSize;
   style: CardStyle;
-  /** Your name and picture on the card. */
-  who: boolean;
-  /** Your top languages on the This week card. */
-  languages: boolean;
+  showNameAndAvatar: boolean;
+  /** On the This week card only. */
+  showLanguages: boolean;
   tz: string;
 };
 
@@ -231,8 +230,8 @@ export function cardUrl(o: CardOptions): string {
     card: o.card,
     size: o.size,
     style: o.style,
-    who: o.who ? "1" : "0",
-    langs: o.languages ? "1" : "0",
+    who: o.showNameAndAvatar ? "1" : "0",
+    langs: o.showLanguages ? "1" : "0",
     tz: o.tz,
   });
   return `/share/card?${query}`;
