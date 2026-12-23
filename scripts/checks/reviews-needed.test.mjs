@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { agentsNeeded, commentOnly, reviewProblems } from "./reviews-needed.mjs";
+import { forkedRepo, run } from "../git/test-repo.mjs";
+import { agentsNeeded, changedSince, commentOnly, reviewProblems } from "./reviews-needed.mjs";
 
 describe("agentsNeeded", () => {
   it("needs only ship-check for docs and the README", () => {
@@ -186,5 +187,27 @@ describe("commentOnly", () => {
     assert.equal(same("a.md", "# old", "# new"), false);
     assert.equal(same("a.ts", null, "// new"), false);
     assert.equal(same("a.ts", "// old", null), false);
+  });
+});
+
+describe("changedSince", () => {
+  it("counts only the branch's own changes once main has moved past where it left", () => {
+    const repo = forkedRepo();
+    // Only main changed the web page; the branch changed docs and has one uncommitted file.
+    assert.deepEqual(changedSince("main", repo).paths.sort(), ["docs/a.md", "docs/b.md"]);
+  });
+  it("reads files as they were where the branch left main", () => {
+    const repo = forkedRepo();
+    assert.equal(changedSince("main", repo).atBase("apps/web/src/page.tsx"), "one\n");
+    assert.equal(changedSince("main", repo).atBase("docs/b.md"), null);
+  });
+  it("says what to pass when the base shares no history with HEAD", () => {
+    const repo = forkedRepo();
+    run(repo, "git", "checkout", "-q", "--orphan", "lonely");
+    run(repo, "git", "commit", "-q", "-m", "lonely");
+    assert.throws(
+      () => changedSince("main", repo),
+      /main isn't a branch or commit that shares history with HEAD/,
+    );
   });
 });
