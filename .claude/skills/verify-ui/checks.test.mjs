@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  allowedToAnimate,
+  clickMotionProblems,
   composite,
   contrastRatio,
+  cumulativeLayoutShift,
   durationsMs,
   elementLabel,
   headingProblems,
@@ -135,5 +138,86 @@ describe("elementLabel", () => {
   it("names an element by its tag and first two classes", () => {
     assert.equal(elementLabel("DIV", " card  grid gap-2 "), "<div.card.grid>");
     assert.equal(elementLabel("SPAN", ""), "<span>");
+  });
+});
+
+describe("allowedToAnimate", () => {
+  it("allows transform, opacity, colour and clip-path, as brand.md → Motion says", () => {
+    for (const p of ["transform", "translate", "scale", "rotate", "opacity", "color", "clipPath"])
+      assert.ok(allowedToAnimate(p), p);
+    for (const p of ["background-color", "backgroundColor", "border-top-color", "fill", "stroke"])
+      assert.ok(allowedToAnimate(p), p);
+  });
+  it("allows switches that move nothing, and colour custom properties", () => {
+    for (const p of ["display", "overlay", "visibility", "--tw-gradient-from", "--ring-color"])
+      assert.ok(allowedToAnimate(p), p);
+  });
+  it("refuses what makes the page jump, and everything else", () => {
+    for (const p of ["width", "height", "margin-top", "top", "filter", "box-shadow", "--tw-size"])
+      assert.ok(!allowedToAnimate(p), p);
+  });
+});
+
+describe("clickMotionProblems", () => {
+  it("reports a property brand.md doesn't allow and a one-off animation over a second", () => {
+    const seen = [
+      { what: "grow on <div>", properties: ["height", "opacity"], ms: 300, infinite: false },
+      { what: "fade on <div>", properties: ["opacity"], ms: 1200, infinite: false },
+      { what: "lift on <a>", properties: ["transform"], ms: 150, infinite: false },
+    ];
+    assert.deepEqual(clickMotionProblems(seen), [
+      "grow on <div> animates height (brand.md → Motion: transform, opacity, colour and clip-path only)",
+      "fade on <div> runs 1200ms (over 1000ms)",
+    ]);
+  });
+  it("skips Chrome's own view-transition animations, not the page's on the same pseudo", () => {
+    const seen = [
+      {
+        what: "a script animation on <html>",
+        properties: ["width"],
+        ms: 400,
+        infinite: false,
+      },
+      {
+        what: "-ua-view-transition-group-anim-root on <html>",
+        properties: ["width", "height"],
+        ms: 250,
+        infinite: false,
+      },
+    ];
+    assert.deepEqual(clickMotionProblems(seen), [
+      "a script animation on <html> animates width (brand.md → Motion: transform, opacity, colour and clip-path only)",
+    ]);
+  });
+  it("lets an ambient loop run for ever, but not animate its height", () => {
+    const seen = [
+      { what: "breathe on <svg>", properties: ["opacity"], ms: 3000, infinite: true },
+      { what: "pulse on <div>", properties: ["height"], ms: 2000, infinite: true },
+    ];
+    assert.deepEqual(clickMotionProblems(seen), [
+      "pulse on <div> animates height (brand.md → Motion: transform, opacity, colour and clip-path only)",
+    ]);
+  });
+});
+
+describe("cumulativeLayoutShift", () => {
+  const shift = (startTime, value, hadRecentInput = false) => ({
+    startTime,
+    value,
+    hadRecentInput,
+  });
+  it("adds shifts less than a second apart into one window", () => {
+    assert.equal(cumulativeLayoutShift([shift(100, 0.05), shift(600, 0.04)]).toFixed(2), "0.09");
+  });
+  it("takes the worst window, not the sum, once shifts are a second apart", () => {
+    const shifts = [shift(100, 0.05), shift(1500, 0.08), shift(2000, 0.01)];
+    assert.equal(cumulativeLayoutShift(shifts).toFixed(2), "0.09");
+  });
+  it("closes a window after five seconds even when shifts keep coming", () => {
+    const shifts = [0, 900, 1800, 2700, 3600, 4500, 5400].map((t) => shift(t, 0.02));
+    assert.equal(cumulativeLayoutShift(shifts).toFixed(2), "0.12");
+  });
+  it("leaves out shifts right after input, as Web Vitals does", () => {
+    assert.equal(cumulativeLayoutShift([shift(100, 0.3, true), shift(200, 0.01)]), 0.01);
   });
 });

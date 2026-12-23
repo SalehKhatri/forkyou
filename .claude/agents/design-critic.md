@@ -28,8 +28,8 @@ one finding and leave it to the user.
 The Playwright tools may be deferred: you see their names but can't call them yet. Before anything
 else, call `ToolSearch` with
 `select:mcp__playwright__browser_navigate,mcp__playwright__browser_snapshot,mcp__playwright__browser_click,mcp__playwright__browser_hover,mcp__playwright__browser_type,mcp__playwright__browser_press_key,mcp__playwright__browser_select_option,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_evaluate,mcp__playwright__browser_console_messages,mcp__playwright__browser_network_requests,mcp__playwright__browser_resize,mcp__playwright__browser_wait_for,mcp__playwright__browser_close`.
-Playwright isn't available if you have no `ToolSearch`, it returns none of them or only some, or
-the first call fails with "Browser is already in use" (another session holds the browser:
+Playwright isn't available if you have no `ToolSearch`, if it returns none of them or only some,
+or if the first call fails with "Browser is already in use" (another session holds the browser:
 docs/development.md → Checking UI changes). Then say so (see Your report) and go on with the sweep.
 
 ## 1. Learn the current design first
@@ -59,8 +59,15 @@ content box: measure `clientWidth` minus padding before a breakpoint finding.
 **Drive each interaction with Playwright** (verify-ui → 4. Drive what changed). For every dialog,
 toggle, form, menu or tab the change touches or the brief names: open it, change each option, use
 it by keyboard, check focus and `browser_console_messages`, and take a screenshot of the result.
-The sweep is for layout across widths and themes, not for interactions. Never drive the browser
-with a script of your own: without Playwright, the interactions go under "couldn't check".
+Never drive the browser with a script of your own: without Playwright, the interactions go under
+"couldn't check".
+
+**How it feels:** for each interaction the change touches, sweep once with `--states` on it,
+`--frames 0,100,200,400,800`, one width and one theme (`--cursor on` only when the user wants the
+frames), and once with `--throttle slow` on the pages it changes. Their motion and layout-shift
+problems are findings as they stand; judge only the feel from the frames: does it answer the click
+at once, move with purpose, settle cleanly? The sweep is for layout across widths and themes, not
+for interactions.
 
 ## 3. Judge it
 
@@ -99,9 +106,9 @@ never under the sticky header or clipped; dialogs trap focus, close on `Esc`, re
 and tabs use arrows; `Enter`/`Space` work; new shortcuts don't clash, are ignored in fields and are
 discoverable (`aria-keyshortcuts`).
 
-**Motion** (brand.md → Motion): feedback under a second, `transform`/`opacity`/colour only, no fade
-on scroll; only brand.md's pops overshoot. Sweep with `--reduced-motion reduce` too. Hover effects
-have a focus equivalent; nothing important is hover-only on touch.
+**Motion** (brand.md → Motion): feedback under a second, `transform`/`opacity`/colour/`clip-path`
+only, no fade on scroll; only brand.md's pops overshoot. Sweep with `--reduced-motion reduce` too.
+Hover effects have a focus equivalent; nothing important is hover-only on touch.
 
 **Copy** (brand.md → Voice): short, plain, real numbers, verb-and-object buttons. Flag generated
 tells: sentences about the page, virtue words (simply, seamlessly), "not X but Y", two-fragment

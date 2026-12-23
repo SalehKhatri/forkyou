@@ -17,7 +17,15 @@
  * --css <file> (inject this stylesheet after load: try a fix live, compare with a run without),
  * --every <px> (every <px> from 320 to 1440 instead of --widths; prints only problems, no shots),
  * --same-size '<sel>|<sel>' with --states '<click sel>|<click sel>' (click each in turn and fail if
- * a --same-size box changes width or height from the page as loaded).
+ * a --same-size box changes width or height from the page as loaded). Each click is a person's:
+ * the pointer rests on the element 300 ms first, so hover states show. After each, what animated
+ * is checked against brand.md → Motion: transform, opacity, colour and clip-path only, one-offs
+ * under 1 s.
+ * --throttle slow (load each page over a slow network, about 400 ms and 1.6 Mbps, and fail one
+ * whose layout shifts more than 0.1, Web Vitals' "good" limit: it checks shifting, not speed),
+ * --frames 0,100,200,400,800 with --states, one width and one theme (after each click, screenshot
+ * the window at these milliseconds of animation, played at a tenth of the speed so taking a
+ * screenshot doesn't skew the early ones), --cursor on (draw the pointer in the frames).
  * Chrome comes from CHROME_PATH or the usual install locations. No dependencies: it speaks the
  * DevTools protocol over Node's built-in WebSocket (Node 22+).
  */
@@ -26,8 +34,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  clickMotionProblems,
   composite,
   contrastRatio,
+  cumulativeLayoutShift,
   durationsMs,
   elementLabel,
   headingProblems,
@@ -55,6 +65,9 @@ const FLAGS = [
   "every",
   "same-size",
   "states",
+  "throttle",
+  "frames",
+  "cursor",
 ];
 for (let i = 0; i < argv.length; i += 2) {
   const flag = argv[i].replace(/^--/, "");
@@ -78,6 +91,14 @@ const injectCss = args.css ? readFileSync(args.css, "utf8") : null;
 const sameSize = args["same-size"]?.split("|") ?? [];
 const states = args.states?.split("|") ?? [];
 if (sameSize.length > 0 && states.length === 0) throw new Error("--same-size needs --states");
+if (args.throttle !== undefined && args.throttle !== "slow") throw new Error("--throttle slow");
+const throttle = args.throttle === "slow";
+const frames = args.frames?.split(",").map(Number) ?? [];
+if (frames.some((ms) => !Number.isFinite(ms) || ms < 0))
+  throw new Error("--frames takes milliseconds: 0,100,200,400,800");
+if (frames.length > 0 && (states.length === 0 || every || widths.length > 1 || themes.length > 1))
+  throw new Error("--frames needs --states, one --widths and one --themes");
+const cursor = args.cursor === "on";
 const out = args.out ?? mkdtempSync(join(tmpdir(), "forkyou-verify-ui-"));
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: a developer tool, not part of the app's env
 const sessionFromEnv = process.env.FY_SESSION ?? "";
@@ -190,6 +211,63 @@ const durationOf = (style, property) => {
 };
 addEventListener("transitionstart", (e) => window.__sweepMotion.push({ what: e.propertyName + " transition on " + tag(e.target), ms: durationOf(getComputedStyle(e.target), e.propertyName) }), true);
 })();`;
+
+/** Notes every layout shift from the start of the page, with what moved (--throttle). */
+const SHIFT_RECORDER = `(() => {
+${PAGE_HELPERS}
+window.__sweepShifts = [];
+new PerformanceObserver((list) => {
+  for (const e of list.getEntries())
+    window.__sweepShifts.push({ startTime: e.startTime, value: e.value, hadRecentInput: e.hadRecentInput,
+      moved: (e.sources ?? []).filter((s) => s.node?.nodeType === 1)
+        .map((s) => elementLabel(s.node.tagName, s.node.className)) });
+}).observe({ type: "layout-shift", buffered: true });
+})();`;
+
+/**
+ * Starts noting every animation that begins from now on, every frame, until __sweepMotionSeen()
+ * is read: CSS animations, transitions and script ones alike. Those already running don't count.
+ */
+const START_WATCHING_MOTION = `(() => {
+${PAGE_HELPERS}
+const before = new Set(document.getAnimations());
+const seen = new Map();
+const describe = (a) => {
+  const el = a.effect?.target;
+  const on = el ? elementLabel(el.tagName, el.className) : "?";
+  const timing = a.effect?.getComputedTiming() ?? {};
+  const infinite = timing.activeDuration === Infinity;
+  return {
+    what: a instanceof CSSAnimation ? a.animationName + " on " + on
+      : a instanceof CSSTransition ? a.transitionProperty + " transition on " + on
+      : "a script animation on " + on,
+    properties: a instanceof CSSTransition ? [a.transitionProperty]
+      : [...new Set((a.effect?.getKeyframes() ?? []).flatMap((k) => Object.keys(k)))]
+          .filter((k) => !["offset", "computedOffset", "easing", "composite"].includes(k)),
+    ms: infinite ? 0 : (Number(timing.delay) || 0) + (Number(timing.activeDuration) || 0),
+    infinite,
+  };
+};
+let watching = true;
+const tick = () => {
+  for (const a of document.getAnimations()) if (!before.has(a) && !seen.has(a)) seen.set(a, describe(a));
+  if (watching) requestAnimationFrame(tick);
+};
+tick();
+window.__sweepMotionSeen = () => { tick(); watching = false; return [...seen.values()]; };
+})()`;
+
+/** A dot that follows the pointer and shrinks while pressed, for --frames meant for people. */
+const DRAW_CURSOR = `(() => {
+if (document.getElementById("sweep-cursor")) return;
+const dot = Object.assign(document.createElement("div"), { id: "sweep-cursor" });
+dot.style.cssText = "position:fixed;left:-20px;top:-20px;width:16px;height:16px;margin:-8px 0 0 -8px;" +
+  "border-radius:50%;background:rgb(0 0 0/.55);border:2px solid #fff;pointer-events:none;z-index:2147483647";
+document.documentElement.append(dot);
+addEventListener("mousemove", (e) => { dot.style.left = e.clientX + "px"; dot.style.top = e.clientY + "px"; }, true);
+addEventListener("mousedown", () => { dot.style.scale = "0.7"; }, true);
+addEventListener("mouseup", () => { dot.style.scale = ""; }, true);
+})()`;
 
 /** Runs in the page, after PAGE_HELPERS. Returns what's wrong with it, as plain data. */
 function inspectPage({ mobile, reducedMotion }) {
@@ -536,16 +614,21 @@ const measure = (sessionId, selectors) =>
           width: Math.round(r.width * 10) / 10, height: Math.round(r.height * 10) / 10 }; })]))`,
   );
 
+const FRAME_SLOWDOWN = 0.1;
+
 /**
- * Clicks each --states selector in turn, and lists every --same-size box whose size differs from
- * the page as it loaded (the bug in #173: a card that grew when the range changed).
+ * Clicks each --states selector in turn, as a person would, and lists every --same-size box whose
+ * size differs from the page as it loaded (the bug in #173: a card that grew when the range
+ * changed) and whatever animated against brand.md. With --frames, screenshots after each click.
  */
-async function checkStates(sessionId, watcher) {
-  const problems = [];
+async function checkStates(sessionId, watcher, shotName, notes) {
+  const sizeChanged = [];
+  const motionAfterClick = [];
+  const frameFiles = [];
+  const animated = [];
   const before = await measure(sessionId, sameSize);
-  for (const state of states) {
-    // A real press and release at the element's centre, as a person's click: some controls
-    // (Radix tabs) act on mousedown, which el.click() never sends.
+  if (cursor) await evaluate(sessionId, DRAW_CURSOR);
+  for (const [i, state] of states.entries()) {
     const at = await evaluate(
       sessionId,
       `(() => { const el = [...document.querySelectorAll(${JSON.stringify(state)})]
@@ -556,21 +639,56 @@ async function checkStates(sessionId, watcher) {
         return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`,
     );
     if (!at) {
-      problems.push(`nothing visible matches --states ${state}`);
+      sizeChanged.push(`nothing visible matches --states ${state}`);
       continue;
     }
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...at }, sessionId);
+    await sleep(300);
+    await evaluate(sessionId, START_WATCHING_MOTION);
+    if (frames.length > 0)
+      await send("Animation.setPlaybackRate", { playbackRate: FRAME_SLOWDOWN }, sessionId);
     watcher.touch();
+    // A real press and release at the element's centre: some controls (Radix tabs) act on
+    // mousedown, which el.click() never sends.
     for (const type of ["mousePressed", "mouseReleased"])
       await send(
         "Input.dispatchMouseEvent",
         { type, ...at, button: "left", clickCount: 1 },
         sessionId,
       );
+    const clicked = Date.now();
+    for (const ms of frames) {
+      await sleep(Math.max(0, clicked + ms / FRAME_SLOWDOWN - Date.now()));
+      const shot = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+      const file = join(out, `${shotName}-click${i + 1}-${ms}ms.png`);
+      writeFileSync(file, Buffer.from(shot.data, "base64"));
+      frameFiles.push(file);
+    }
+    if (frames.length > 0) await send("Animation.setPlaybackRate", { playbackRate: 1 }, sessionId);
     await watcher.quiet(10_000);
     await sleep(400);
-    problems.push(...sizeChanges(state, before, await measure(sessionId, sameSize)));
+    sizeChanged.push(...sizeChanges(state, before, await measure(sessionId, sameSize)));
+    // A click that loaded a new page took the watcher with it.
+    const seen = await evaluate(sessionId, "window.__sweepMotionSeen?.() ?? null");
+    if (!seen) {
+      notes.push(`after ${state}: a new page loaded, so its motion wasn't checked`);
+      continue;
+    }
+    motionAfterClick.push(...clickMotionProblems(seen).map((p) => `after ${state}: ${p}`));
+    animated.push({ after: state, seen });
   }
-  return problems;
+  if (cursor) await evaluate(sessionId, 'document.getElementById("sweep-cursor")?.remove()');
+  return { sizeChanged, motionAfterClick, animated, frames: frameFiles };
+}
+
+/** The page's layout shift on a slow network; a problem when it's over Web Vitals' 0.1. */
+async function layoutShift(sessionId) {
+  const shifts = await evaluate(sessionId, "window.__sweepShifts ?? []");
+  const score = Math.round(cumulativeLayoutShift(shifts) * 1000) / 1000;
+  if (score <= 0.1) return { layoutShiftScore: score, layoutShift: [] };
+  const moved = [...new Set(shifts.filter((s) => !s.hadRecentInput).flatMap((s) => s.moved))];
+  const problem = `${score} on a slow network (over 0.1); moved: ${moved.slice(0, 3).join(", ")}`;
+  return { layoutShiftScore: score, layoutShift: [problem] };
 }
 
 const report = [];
@@ -583,8 +701,16 @@ try {
       browserContextId,
     });
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
-    for (const domain of ["Page", "Runtime", "Network"])
+    for (const domain of ["Page", "Runtime", "Network", ...(frames.length ? ["Animation"] : [])])
       await send(`${domain}.enable`, {}, sessionId);
+    if (throttle) {
+      await send(
+        "Network.emulateNetworkConditions",
+        { offline: false, latency: 400, downloadThroughput: 200_000, uploadThroughput: 94_000 },
+        sessionId,
+      );
+      await send("Page.addScriptToEvaluateOnNewDocument", { source: SHIFT_RECORDER }, sessionId);
+    }
     if (reducedMotion) {
       await send(
         "Emulation.setEmulatedMedia",
@@ -657,7 +783,13 @@ try {
         await send("Runtime.evaluate", { expression: "window.scrollTo(0, 0)" }, sessionId);
         result.value.sidewaysScroll = swiped.result.value;
         result.value.notes = notes;
-        if (states.length > 0) result.value.sizeChanged = await checkStates(sessionId, watcher);
+        if (throttle) Object.assign(result.value, await layoutShift(sessionId));
+        const name = path.replace(/[^\w]+/g, "_").replace(/^_|_$/g, "") || "home";
+        if (states.length > 0)
+          Object.assign(
+            result.value,
+            await checkStates(sessionId, watcher, `${name}-${theme}-${width}`, notes),
+          );
         watcher.stop();
         if (every) {
           report.push({ path, theme, width, errors: events, ...result.value });
@@ -699,7 +831,6 @@ try {
           { format: "png", captureBeyondViewport: true, clip: { ...clip, scale: 1 } },
           sessionId,
         );
-        const name = path.replace(/[^\w]+/g, "_").replace(/^_|_$/g, "") || "home";
         const file = join(out, `${name}-${theme}-${width}${injectCss ? "-css" : ""}.png`);
         writeFileSync(file, Buffer.from(shot.data, "base64"));
         report.push({ path, theme, width, screenshot: file, errors: events, ...result.value });
@@ -735,6 +866,8 @@ const PROBLEMS = [
   "headingOrder",
   "motion",
   "sizeChanged",
+  "motionAfterClick",
+  "layoutShift",
 ];
 /** Every line to print for one page view; problems first, then `(look)` lines. */
 function linesFor(r) {
