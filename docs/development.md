@@ -102,7 +102,8 @@ A change without tests isn't done. How they're written:
 
 API tests (`apps/api/test/`) use
 `TEST_DATABASE_URL`, else `forkyou_v2_test`
-(`apps/api/test/database-url.ts`). Shared (`packages/shared/src/*.test.ts`) tests schema rules; web
+(`apps/api/test/database-url.ts`). Shared (`packages/shared/src/**/*.test.ts`) tests schema
+rules; web
 (`apps/web/src/**/*.test.ts(x)`) tests pure helpers and components in jsdom with Testing Library;
 the extension's (`extensions/vscode/src/*.test.ts`) run without VS Code. `pnpm test` runs all of
 those; `pnpm test:scripts` runs the repo scripts' and the `verify-ui` sweep's rules
