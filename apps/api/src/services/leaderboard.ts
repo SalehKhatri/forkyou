@@ -265,15 +265,16 @@ export async function getFriendsBoard(
   };
 }
 
-async function bestTiers(db: Db, userIds: string[]): Promise<Map<string, Map<BadgeId, number>>> {
+/** Ids go as one array literal, as in `windowRows`: a friends board has no cap on them. */
+export async function bestTiers(
+  db: Db,
+  userIds: readonly string[],
+): Promise<Map<string, Map<BadgeId, number>>> {
   const byUser = new Map<string, Map<BadgeId, number>>();
   if (userIds.length === 0) return byUser;
   const rows = await db.execute<{ user_id: string; badge: string; tier: number }>(sql`
     select user_id, badge, max(tier)::int as tier from user_badges
-    where user_id in (${sql.join(
-      userIds.map((id) => sql`${id}::uuid`),
-      sql`, `,
-    )})
+    where user_id = any(${`{${userIds.join(",")}}`}::uuid[])
     group by 1, 2`);
   for (const r of rows) {
     if (!isBadgeId(r.badge)) continue;
