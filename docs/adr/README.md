@@ -37,7 +37,7 @@ Read this index first, then only the ADRs for the area you touch. New ones copy
 ## Replaced
 
 Merged into a later ADR and deleted (git has the history). This table says where each one went;
-`pnpm docs:check` fails on a comment or doc still citing one (`node scripts/adr.mjs --fix`).
+`pnpm docs:check` fails on a comment or doc still citing one (`node scripts/docs/adr.mjs --fix`).
 
 | ADR  | Title                                                                  | Replaced by                               |
 | ---- | ---------------------------------------------------------------------- | ----------------------------------------- |

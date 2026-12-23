@@ -31,20 +31,20 @@ jobs:
         if: github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           TITLE: ${{ github.event.pull_request.title }}
-        run: node scripts/check-commit.mjs --title "$TITLE"
+        run: node scripts/git/check-commit.mjs --title "$TITLE"
       # Only for branches in this repository: a fork's branch, even its main, isn't ours to name.
       - name: Branch name
         if: github.event.pull_request.head.repo.full_name == github.repository
         env:
           BRANCH: ${{ github.head_ref }}
-        run: node scripts/check-commit.mjs --branch "$BRANCH"
+        run: node scripts/git/check-commit.mjs --branch "$BRANCH"
       # The commit hooks check each commit; this checks the whole PR, so a hook skipped with
       # --no-verify still can't publish a secret.
       - name: Nothing private in the diff
         env:
           BASE: ${{ github.base_ref }}
-        run: node scripts/check-private.mjs --range "origin/$BASE...HEAD"
+        run: node scripts/git/check-private.mjs --range "origin/$BASE...HEAD"
       - name: Size (warns, never fails)
         env:
           BASE: ${{ github.base_ref }}
-        run: node scripts/check-commit.mjs --size "origin/$BASE...HEAD"
+        run: node scripts/git/check-commit.mjs --size "origin/$BASE...HEAD"

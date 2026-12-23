@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { BUSY_SERVICES } from "../checks/reviews-needed.mjs";
+import { repoRoot } from "../repo-root.mjs";
 import {
   classify,
   combine,
@@ -21,7 +24,6 @@ import {
   uncovered,
   verdict,
 } from "./perf-bench.mjs";
-import { BUSY_SERVICES } from "./reviews-needed.mjs";
 
 describe("percentile", () => {
   it("takes the nearest rank, whatever the input order", () => {
@@ -299,8 +301,7 @@ describe("coverage", () => {
     );
   });
   it("finds the real run.ts and queries.ts covering every mapped endpoint but the hourly job", () => {
-    const read = (p) =>
-      readFileSync(new URL(`../apps/api/scripts/load/${p}`, import.meta.url), "utf8");
+    const read = (p) => readFileSync(join(repoRoot(), "apps/api/scripts/load", p), "utf8");
     const map = JSON.parse(readFileSync(new URL("./perf-bench-coverage.json", import.meta.url)));
     const missing = uncovered(
       Object.keys(map),

@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, describe, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { repoRoot } from "../scripts/repo-root.mjs";
 
 /**
  * Proves each project lint rule in biome.json (and its GritQL plugins in biome/) fires where it
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
  * temporary copy of the config, since the rules are scoped by path.
  */
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = repoRoot();
 const BIOME = join(ROOT, "node_modules", ".bin", "biome");
 const work = mkdtempSync(join(tmpdir(), "forkyou-lint-rules-"));
 after(() => rmSync(work, { recursive: true, force: true }));

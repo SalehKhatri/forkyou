@@ -22,8 +22,8 @@ release that touches ingestion, presence, stats, the leaderboard, profiles or fr
 - `queries.ts` times the busy service functions (boards, profiles, stats, badges) at fixed
   moments, midnight UTC and the seed's busy hours included, for the heavy user too.
 
-`pnpm perf:bench` (`scripts/perf-bench.mjs`) runs all of it for `main` and the working tree on the
-stack below and prints a verdict; the steps here are for a run by hand.
+`pnpm perf:bench` (`scripts/perf/perf-bench.mjs`) runs all of it for `main` and the working tree on
+the stack below and prints a verdict; the steps here are for a run by hand.
 
 **Never run either against a database with real data.** Use the throwaway stack below.
 

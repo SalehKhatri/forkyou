@@ -1,9 +1,9 @@
 #!/bin/sh
-# Blocks commits that add a secret or a private detail (scripts/check-private.mjs), commits on main
-# or a badly named branch, and build output or env files (scripts/check-commit.mjs).
+# Blocks commits that add a secret or a private detail (scripts/git/check-private.mjs), commits on
+# main or a badly named branch, and build output or env files (scripts/git/check-commit.mjs).
 command -v node >/dev/null 2>&1 || {
   echo "The commit hooks need Node.js on PATH (GUI git clients may not load nvm). See docs/development.md → Commit hooks." >&2
   exit 1
 }
-node scripts/check-private.mjs --staged || exit 1
-exec node scripts/check-commit.mjs --staged
+node scripts/git/check-private.mjs --staged || exit 1
+exec node scripts/git/check-commit.mjs --staged

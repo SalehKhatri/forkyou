@@ -1,7 +1,8 @@
 /**
- * Shared by the doc generators (`scripts/gen-data-model.mjs`, `apps/api/scripts/gen-api-docs.ts`):
- * puts generated text between markers in a Markdown file, formatted by Biome, and checks a file is
- * up to date. Text outside the markers is hand-written and never touched.
+ * Shared by the doc generators (`scripts/docs/gen-data-model.mjs` and
+ * `apps/api/scripts/gen-api-docs.ts`): puts generated text between markers in a Markdown file,
+ * formatted by Biome, and checks a file is up to date. Text outside the markers is hand-written
+ * and never touched.
  *
  *   <!-- generated:<name> start: run `pnpm docs:gen`, don't edit by hand -->
  *   …

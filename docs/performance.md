@@ -50,7 +50,7 @@ has a year at 6 h/day (about 32,850 sessions).
 - **Traffic:** `run.ts`, where 800 clients behave like 800 people coding at once (about 23
   requests a second); `SPEED=5` approximates 4,000. Latencies come from the load generator, so they
   include the hop into the container.
-- **How to run it:** `pnpm perf:bench` (`scripts/perf-bench.mjs`) compares `main` and a branch:
+- **How to run it:** `pnpm perf:bench` (`scripts/perf/perf-bench.mjs`) compares `main` and a branch:
   four runs (main, branch, branch, main), each on a fresh copy of the same seeded database with
   Postgres restarted, averaged per build. A difference counts only past twice that metric's noise
   (the gap between main's two runs), ±15 % and ±2 ms; **Slower, needs work** is +50 % and +5 ms. It

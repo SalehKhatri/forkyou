@@ -18,16 +18,17 @@
  *
  * Exit codes: 0 a verdict; 1 failed (a non-2xx response, data or image not as expected, something
  * left over); 2 a changed busy service serves an endpoint neither run.ts nor queries.ts measures
- * (scripts/perf-bench-coverage.json maps each busy service to its endpoints).
+ * (scripts/perf/perf-bench-coverage.json maps each busy service to its endpoints).
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { repoRoot } from "../repo-root.mjs";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = repoRoot();
 const LOAD = "apps/api/scripts/load";
 const PROJECT = "forkyou-load";
 const VOLUME = "forkyou_loadtest_pgdata";
@@ -643,7 +644,7 @@ async function main(argv) {
       );
     await run("git", ["fetch", "origin", "main"]);
     const coverageMap = JSON.parse(
-      readFileSync(join(ROOT, "scripts/perf-bench-coverage.json"), "utf8"),
+      readFileSync(join(ROOT, "scripts/perf/perf-bench-coverage.json"), "utf8"),
     );
     const covered = coveredEndpoints(
       readFileSync(join(ROOT, LOAD, "run.ts"), "utf8"),

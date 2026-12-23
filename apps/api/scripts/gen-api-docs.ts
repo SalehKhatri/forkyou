@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
 import { z } from "zod";
 import * as shared from "../../../packages/shared/src/index.js";
-import { updateDoc } from "../../../scripts/generated-section.mjs";
+import { updateDoc } from "../../../scripts/docs/generated-section.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SRC = join(ROOT, "apps/api/src");
