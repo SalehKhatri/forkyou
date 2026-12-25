@@ -1,9 +1,34 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SectionNav } from "./section-nav";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+/** A stand-in IntersectionObserver whose `report` says which sections are in the reading band. */
+function stubObserver() {
+  let callback: IntersectionObserverCallback = () => {};
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(cb: IntersectionObserverCallback) {
+        callback = cb;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  return (id: string, isIntersecting: boolean) =>
+    act(() =>
+      callback(
+        [{ target: { id }, isIntersecting } as unknown as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      ),
+    );
+}
 
 const SECTIONS = [
   { id: "account", label: "Account" },
@@ -27,5 +52,51 @@ describe("SectionNav", () => {
 
     expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("aria-current")).toBe("true");
     expect(screen.getByRole("link", { name: "Account" }).hasAttribute("aria-current")).toBe(false);
+  });
+
+  it("keeps the clicked section marked until you scroll yourself, then follows the page", () => {
+    const report = stubObserver();
+    render(
+      <>
+        <SectionNav label="Settings sections" sections={SECTIONS} />
+        <div id="account" />
+        <div id="privacy" />
+      </>,
+    );
+    const current = () => screen.getByRole("link", { current: true }).textContent;
+
+    fireEvent.click(screen.getByRole("link", { name: "Account" }));
+    report("privacy", true);
+    expect(current()).toBe("Account");
+
+    act(() => {
+      window.dispatchEvent(new Event("scrollend"));
+    });
+    report("privacy", true);
+    expect(current()).toBe("Account");
+
+    act(() => {
+      window.dispatchEvent(new Event("wheel"));
+    });
+    report("privacy", true);
+    expect(current()).toBe("Privacy");
+  });
+
+  it("keeps the hold when the link is followed with the keyboard: keydown comes before the click", () => {
+    const report = stubObserver();
+    render(
+      <>
+        <SectionNav label="Settings sections" sections={SECTIONS} />
+        <div id="account" />
+        <div id="privacy" />
+      </>,
+    );
+    const account = screen.getByRole("link", { name: "Account" });
+
+    fireEvent.keyDown(account, { key: "Enter" });
+    fireEvent.click(account);
+    report("privacy", true);
+
+    expect(screen.getByRole("link", { current: true }).textContent).toBe("Account");
   });
 });

@@ -156,6 +156,16 @@ html {
   color-scheme: light;
 }
 
+/* A same-page link lands its target a little below the window's edge, not flush with it. */
+:where([id]) {
+  scroll-margin-top: 2.5rem;
+}
+
+/* A link's target takes focus only so Tab carries on from there: no ring round a whole panel. */
+[data-anchor-target]:focus {
+  outline: none;
+}
+
 body {
   background: var(--bg);
   color: var(--fg);

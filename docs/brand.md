@@ -204,7 +204,8 @@ the toggle (View Transitions API); instant under reduced motion or without view 
 
 Motion is feedback, not decoration: a number ticking up, a ring filling, a sticker popping when
 earned. Buttons lift a pixel on hover and press on click; linked cards lift 2 px; stickers grow
-under the pointer. Under a second, no fade-in on scroll, all off under `prefers-reduced-motion`.
+under the pointer. Under a second (except a same-page link's glide, which the browser paces by
+distance), no fade-in on scroll, all off under `prefers-reduced-motion`.
 Slow ambient loops are allowed (Ember breathing, the live ticker, floating hero stickers, today's
 flickering streak flame, a `Skeleton`'s pulse) and stop then too. Animate `transform`, `opacity`,
 colour and `clip-path` (the theme toggle's circle reveal: it clips what's drawn and moves nothing),

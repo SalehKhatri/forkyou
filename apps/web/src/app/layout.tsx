@@ -9,6 +9,7 @@ import {
 import { cookies } from "next/headers";
 import { PageReady } from "@/components/page-ready";
 import { SiteHeader } from "@/components/site-header";
+import { SmoothAnchors } from "@/components/smooth-anchors";
 import { ToastArea } from "@/components/ui";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme";
 import "./globals.css";
@@ -48,6 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteHeader theme={theme} />
         <main className="mx-auto max-w-300 px-6 py-10">{children}</main>
         <ToastArea />
+        <SmoothAnchors />
         <PageReady />
       </body>
     </html>

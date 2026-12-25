@@ -13,6 +13,9 @@ type Section = { id: string; label: string };
 export function SectionNav({ sections, label }: { sections: Section[]; label: string }) {
   const [active, setActive] = useState(sections[0]?.id ?? "");
   const visible = useRef(new Set<string>());
+  // A clicked section stays marked until you scroll yourself: its scroll passes other sections, and
+  // a short last one may never reach the reading band.
+  const clicked = useRef<string | null>(null);
 
   useEffect(() => {
     if (typeof IntersectionObserver !== "function") return;
@@ -24,7 +27,7 @@ export function SectionNav({ sections, label }: { sections: Section[]; label: st
           if (entry.isIntersecting) visible.current.add(entry.target.id);
           else visible.current.delete(entry.target.id);
         }
-        setActive((previous) => pickActive(order, visible.current, previous));
+        if (!clicked.current) setActive((previous) => pickActive(order, visible.current, previous));
       },
       { rootMargin: "-20% 0px -55% 0px" },
     );
@@ -34,6 +37,18 @@ export function SectionNav({ sections, label }: { sections: Section[]; label: st
     }
     return () => observer.disconnect();
   }, [sections]);
+
+  useEffect(() => {
+    const release = () => {
+      clicked.current = null;
+    };
+    // pointerdown covers the scrollbar; a click on this menu sets the hold again right after.
+    const events = ["wheel", "touchmove", "keydown", "pointerdown"] as const;
+    for (const e of events) window.addEventListener(e, release, { passive: true });
+    return () => {
+      for (const e of events) window.removeEventListener(e, release);
+    };
+  }, []);
 
   return (
     <nav
@@ -45,7 +60,10 @@ export function SectionNav({ sections, label }: { sections: Section[]; label: st
           key={s.id}
           href={`#${s.id}`}
           aria-current={active === s.id ? "true" : undefined}
-          onClick={() => setActive(s.id)}
+          onClick={() => {
+            setActive(s.id);
+            clicked.current = s.id;
+          }}
           className={cx(
             "flex min-h-10 items-center rounded-[10px] px-3 text-[15px] hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
             active === s.id ? "bg-accent-soft font-semibold text-accent" : "font-medium text-muted",
