@@ -170,7 +170,8 @@ export function Earn() {
             2nd of 5, 1h 18m behind ada
           </p>
           <p className="text-[15px] leading-relaxed text-muted">
-            Invite people to a board of your own. Mutual, so nobody's on it without saying yes.
+            Race the people you know on a board of your own. Friends are mutual, so nobody's on it
+            without saying yes.
           </p>
           <Ember
             size={64}

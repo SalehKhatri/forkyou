@@ -23,7 +23,7 @@ export type FriendPeople = Omit<FriendsResponse, "link">;
 export type FriendGroup = "incoming" | "outgoing" | "friends" | "blocked";
 
 /**
- * Your friends, requests and blocks (ADR 0029), in the groups asked for. The parent keeps `people`,
+ * Your friends, requests and blocks (ADR 0030), in the groups asked for. The parent keeps `people`,
  * so a count elsewhere follows each change.
  */
 export function FriendGroups({

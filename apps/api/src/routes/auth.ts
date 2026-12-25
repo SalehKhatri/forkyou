@@ -8,7 +8,7 @@ import { sessionCookieName, sessionCookieOptions } from "../middleware/auth.js";
 import { createAuthSession, deleteAuthSession, upsertGithubUser } from "../services/auth.js";
 
 const STATE_COOKIE = "fy_oauth_state";
-/** Where to send you after signing in, if you started from a friend link or a profile. */
+/** Where to send you after signing in, if you started from a page sign-in may return to. */
 const NEXT_COOKIE = "fy_oauth_next";
 
 /** GitHub login. Mounted at /auth; reached by the browser via the web app's /api proxy. */

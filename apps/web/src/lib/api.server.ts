@@ -1,9 +1,8 @@
-// Server-side calls to the API. Profiles and friends follow ADR 0029.
+// Server-side calls to the API. Profiles and friends follow ADR 0030.
 import "server-only";
 import type {
   ApiKey,
   AuditPage,
-  FriendLinkOwner,
   FriendStatus,
   FriendsBoardResponse,
   FriendsResponse,
@@ -88,7 +87,7 @@ export async function getPrivateProfile(username: string): Promise<PrivateProfil
   return (await res.json()) as PrivateProfile;
 }
 
-/** Your friends, requests, blocks and link, or null if they didn't load. */
+/** Your friends, requests and blocks, or null if they didn't load. */
 export async function getFriends(): Promise<FriendsResponse | null> {
   const res = await apiFetch("/v1/friends");
   return res.ok ? ((await res.json()) as FriendsResponse) : null;
@@ -113,21 +112,6 @@ export async function getFriendsBoard(
 export async function getFriendStatus(username: string): Promise<FriendStatus["status"] | null> {
   const res = await apiFetch(`/v1/friends/status/${encodeURIComponent(username)}`);
   return res.ok ? ((await res.json()) as FriendStatus).status : null;
-}
-
-/**
- * Whose friend link this is, for the page it opens (`blocked_you` if its owner blocked you), or
- * null for an unknown or replaced link. The token goes in the body, not the URL.
- */
-export async function resolveFriendLink(token: string): Promise<FriendLinkOwner | null> {
-  const res = await apiFetch("/v1/friends/links/resolve", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ token }),
-  });
-  if (res.status === 404 || res.status === 400) return null;
-  if (!res.ok) throw new Error(`friend link: ${res.status}`);
-  return (await res.json()) as FriendLinkOwner;
 }
 
 export async function getOnline(): Promise<{ count: number; users: OnlineUser[] }> {

@@ -2,7 +2,6 @@ import {
   FRIEND_NOTIFICATIONS_PAGE,
   FRIEND_REQUESTS_PER_DAY,
   type FriendBlockResult,
-  type FriendLinkOwner,
   type FriendNotifications,
   type FriendRequest,
   type FriendRequestResult,
@@ -13,24 +12,23 @@ import { and, asc, count, desc, eq, isNull, or, sql } from "drizzle-orm";
 import type { Db, Tx } from "../db/client.js";
 import { friendBlocks, friendships, type User, users } from "../db/schema.js";
 import { usernameIs } from "../db/username.js";
-import { generateToken, sha256 } from "../lib/crypto.js";
 import { AppError, notFound } from "../lib/errors.js";
 import { notifyFriend } from "../lib/events.js";
 
 /**
- * Friends and friend requests (ADR 0029). A friendship is mutual: one person asks, the other
+ * Friends and friend requests (ADR 0030). A friendship is mutual: one person asks, the other
  * accepts. Each pair has at most one row, stored with the smaller id as `user_a`. Sending and
  * blocking take a lock on the pair, so two people asking each other at once end up friends rather
  * than with two requests; accepting, declining and removing are single conditional statements.
  *
- * A block ends anything between two people and stops the blocked one asking again, by name or by
- * friend link, and they're told (`blocked_you`). Your own block is checked before theirs, so their
+ * A block ends anything between two people and stops the blocked one asking again, and they're
+ * told (`blocked_you`). Your own block is checked before theirs, so their
  * blocking you back never changes what you see.
  *
  * Nothing here tells someone they were declined, cancelled or unfriended, or whether a username
  * exists: an unknown name and an account hidden by staff answer like nothing is there. A hidden
- * account can still be reached by its friend link (the owner's consent) or once there's a request
- * between you. A switched-off profile is reachable by name like a public one.
+ * account can still be reached once there's a request between you. A switched-off profile is
+ * reachable by name like a public one.
  */
 
 const ordered = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);
@@ -77,19 +75,6 @@ async function hasBlocked(db: Db | Tx, blocker: string, blocked: string): Promis
     .where(and(eq(friendBlocks.blockerId, blocker), eq(friendBlocks.blockedId, blocked)))
     .limit(1);
   return row !== undefined;
-}
-
-/**
- * Not locked: a request that read the old link a moment before it was replaced still lands, which
- * is fine, since the owner had just shared that link.
- */
-async function linkOwner(db: Db | Tx, token: string): Promise<User | null> {
-  const [owner] = await db
-    .select()
-    .from(users)
-    .where(eq(users.friendLinkHash, sha256(token)))
-    .limit(1);
-  return owner ?? null;
 }
 
 async function pairRow(db: Db | Tx, me: string, other: string) {
@@ -161,7 +146,7 @@ export async function listFriends(db: Db, me: User): Promise<FriendsResponse> {
     incoming: [],
     outgoing: [],
     blocked: blocked.map((b) => ({ ...b, since: b.since.toISOString() })),
-    link: me.friendLinkCreatedAt ? { createdAt: me.friendLinkCreatedAt.toISOString() } : null,
+    link: null,
   };
   for (const r of rows) {
     const person = {
@@ -186,15 +171,11 @@ export async function sendFriendRequest(
   target: FriendRequest,
   now: Date,
 ): Promise<FriendRequestResult> {
-  const viaLink = "token" in target;
-  const nobody = () => (viaLink ? notFound("Friend link") : notFound("User"));
   return db.transaction(async (tx) => {
     // Looked up inside the transaction, so an account deleted meanwhile is a 404, not a failed
     // insert.
-    const other = viaLink
-      ? await linkOwner(tx, target.token)
-      : await findOther(tx, me, target.username);
-    if (!other) throw nobody();
+    const other = await findOther(tx, me, target.username);
+    if (!other) throw notFound("User");
     if (other.id === me.id) {
       throw new AppError(400, "cannot_friend_self", "You can't be your own friend");
     }
@@ -211,7 +192,7 @@ export async function sendFriendRequest(
       throw new AppError(409, "blocked", `You've blocked ${other.username}. Unblock them first.`);
     }
     // Before their block, so a block never reveals a hidden account.
-    if (!existing && !viaLink && !askableByName(other)) throw nobody();
+    if (!existing && !askableByName(other)) throw notFound("User");
     if (await hasBlocked(tx, other.id, me.id)) throw blockedYou(other.username);
 
     if (existing?.status === "accepted") {
@@ -311,36 +292,6 @@ export async function removeFriend(db: Db, me: User, username: string): Promise<
     )
     .returning({ a: friendships.userA });
   if (!deleted) throw notFound("Friend");
-}
-
-export async function resolveFriendLink(db: Db, me: User, token: string): Promise<FriendLinkOwner> {
-  const owner = await linkOwner(db, token);
-  if (!owner) throw notFound("Friend link");
-  const person = { username: owner.username, avatarUrl: owner.avatarUrl };
-  if (owner.id === me.id) return { ...person, status: "self" };
-  if (await hasBlocked(db, me.id, owner.id)) return { ...person, status: "blocked" };
-  if (await hasBlocked(db, owner.id, me.id)) return { ...person, status: "blocked_you" };
-  const row = await pairRow(db, me.id, owner.id);
-  if (!row) return { ...person, status: "none" };
-  if (row.status === "accepted") return { ...person, status: "friends" };
-  return { ...person, status: row.requestedBy === me.id ? "outgoing" : "incoming" };
-}
-
-/** The old link stops working. The token is returned only here: just its hash is stored. */
-export async function createFriendLink(db: Db, me: User, now: Date): Promise<{ token: string }> {
-  const token = generateToken();
-  await db
-    .update(users)
-    .set({ friendLinkHash: sha256(token), friendLinkCreatedAt: now })
-    .where(eq(users.id, me.id));
-  return { token };
-}
-
-export async function deleteFriendLink(db: Db, me: User): Promise<void> {
-  await db
-    .update(users)
-    .set({ friendLinkHash: null, friendLinkCreatedAt: null })
-    .where(eq(users.id, me.id));
 }
 
 /**

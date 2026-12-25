@@ -52,13 +52,9 @@ describe("GitHub login", () => {
     expect(anythingElse.headers.get("location")).not.toContain("prompt=");
   });
 
-  it("sends you back to the friend link or profile you signed in from", async () => {
-    const token = "a".repeat(43);
-
-    const fromLink = await login(app, `/f/${token}`);
+  it("sends you back to the profile you signed in from", async () => {
     const fromProfile = await login(app, "/u/ada");
 
-    expect(fromLink.headers.get("location")).toBe(`http://localhost:3000/f/${token}`);
     expect(fromProfile.headers.get("location")).toBe("http://localhost:3000/u/ada");
   });
 
@@ -68,6 +64,7 @@ describe("GitHub login", () => {
       "https://evil.example/f/aaaaaaaaaaaaaaaaaaaaaaaaa",
       "/dashboard?x=1",
       "/f/short",
+      `/f/${"a".repeat(43)}`,
       "/u/ada/../../evil",
       "/settings/keys",
     ];

@@ -21,7 +21,7 @@ permissions, nothing self-service.
 2. **To strangers, a hidden account looks exactly like an unknown one.** Its public profile and
    anything else taking its username answer as for no such account, and it leaves friends' boards.
    Its friends still see it in their friends list and can still reach it
-   ([ADR 0025](0029-profiles-and-friends.md) D13). The public "online now" list may still show it.
+   ([ADR 0025](0030-profiles-and-friends.md) D13). The public "online now" list may still show it.
 3. **The user always knows they're hidden.** `/v1/me` returns `leaderboardHidden`; the dashboard
    and Settings explain it and how to appeal by email.
 4. **The reason is the user's data, never public.** Their data export always includes it

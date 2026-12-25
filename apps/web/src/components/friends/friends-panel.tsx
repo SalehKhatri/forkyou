@@ -9,7 +9,7 @@ import { FriendGroups, type FriendPeople } from "./friend-groups";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
- * The Friends page (ADR 0029, decision 16), shaped like your profile. It keeps the lists, so a
+ * The Friends page (ADR 0030, decision 16), shaped like your profile. It keeps the lists, so a
  * change in one section shows at once in the others and in the count.
  */
 export function FriendsPanel({

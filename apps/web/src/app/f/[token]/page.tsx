@@ -1,65 +1,29 @@
-import { signInReturnSchema } from "@forkyou/shared";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { GitHubSignIn } from "@/components/auth/github-sign-in";
-import { Ember } from "@/components/ember";
-import { FriendLinkInvite } from "@/components/friends/friend-link-invite";
-import { PublicProfile } from "@/components/profile/public-profile";
-import { Card } from "@/components/ui";
-import { getMe, getPublicProfile, resolveFriendLink } from "@/lib/api.server";
-import { friendLinkLine } from "@/lib/friends";
+import { ButtonLink, Card } from "@/components/ui";
 
-type Props = { params: Promise<{ token: string }> };
+export const metadata: Metadata = { title: "Friend links are gone", robots: { index: false } };
 
-// A friend link is meant for the person it was sent to, not for search engines.
-export const metadata: Metadata = { title: "Friend link", robots: { index: false } };
-
-/**
- * Friend links (ADR 0029). A request sent here reaches the owner even if their profile is off; an
- * unknown, replaced or turned-off link is a 404, and one whose owner blocked you says so.
- */
-export default async function FriendLinkPage({ params }: Props) {
-  const { token } = await params;
-  const here = `/f/${token}`;
-  if (!signInReturnSchema.safeParse(here).success) notFound();
-  const me = await getMe();
-
-  if (!me) {
-    return (
-      <div className="mx-auto max-w-md pt-10">
-        <Card className="flex flex-col items-center gap-4 p-7 text-center">
-          <Ember size={72} label="Ember" lines={[friendLinkLine(null, "none")]} />
-          <h1 className="font-display text-2xl font-extrabold tracking-[-0.02em]">
-            Someone wants to race you
-          </h1>
-          <GitHubSignIn next={here} />
-        </Card>
-      </div>
-    );
-  }
-
-  const owner = await resolveFriendLink(token);
-  if (!owner) notFound();
-  // Their profile, if you may see it: public, or switched off and you're already friends. The API
-  // decides; otherwise only the card, so a link never shows a stranger more than a profile would.
-  const profile = await getPublicProfile(owner.username);
-
-  if (profile) {
-    return (
-      <div className="flex flex-col gap-5.5 pt-3">
-        {/* Tinted, not another white card, so it reads as the invite rather than a notice. */}
-        <div className="rounded-card border border-accent/40 bg-accent-soft px-6.5 py-5">
-          <FriendLinkInvite owner={owner} token={token} layout="banner" />
-        </div>
-        <PublicProfile profile={profile} action={null} />
-      </div>
-    );
-  }
-
+/** Friend links are gone (ADR 0030): an old one's page points to the profile link instead. */
+export default function OldFriendLinkPage() {
   return (
     <div className="mx-auto max-w-md pt-10">
-      <Card className="p-7">
-        <FriendLinkInvite owner={owner} token={token} />
+      <Card className="flex flex-col items-center gap-4 p-7 text-center">
+        {/* No line for her to say: Ember speaks only from someone's real numbers. */}
+        {/* biome-ignore lint/performance/noImgElement: a small SVG sticker */}
+        <img
+          src="/brand/ember-sad.svg"
+          alt=""
+          width={112}
+          height={112}
+          className="sticker ember-breathe -mt-10"
+        />
+        <h1 className="font-display text-2xl font-extrabold tracking-[-0.02em] text-balance">
+          Friend links are gone
+        </h1>
+        <p className="m-0 text-[15px] text-balance text-muted">
+          Ask them for their profile link and add them from there.
+        </p>
+        <ButtonLink href="/leaderboard">See the board</ButtonLink>
       </Card>
     </div>
   );

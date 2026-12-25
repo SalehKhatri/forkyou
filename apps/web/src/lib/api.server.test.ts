@@ -52,7 +52,7 @@ describe("getPublicProfile", () => {
     });
   });
 
-  it("sends the visitor's cookie, so a friend sees a switched-off profile (ADR 0029)", async () => {
+  it("sends the visitor's cookie, so a friend sees a switched-off profile (ADR 0030)", async () => {
     jar.cookie = "fy_session=abc";
     const fetch = stubFetch(200, { username: "ada" });
 

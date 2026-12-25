@@ -1,4 +1,4 @@
-// Live friend events (ADR 0029).
+// Live friend events (ADR 0030).
 import { type FriendEventData, type FriendEventType, friendEventDataSchema } from "@forkyou/shared";
 
 /** The parts of `EventSource` this uses, so tests can pass a fake. */

@@ -6,7 +6,7 @@ import { Button } from "../ui";
 
 const LABEL = { idle: "Copy your profile link", copied: "Copied", failed: "Couldn't copy" };
 
-/** Your profile's address, to paste anywhere: how you invite someone (ADR 0029, decision 10). */
+/** Your profile's address, to paste anywhere: how you invite someone (ADR 0030, decision 10). */
 export function CopyProfileLink({ username }: { username: string }) {
   const [state, setState] = useState<keyof typeof LABEL>("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

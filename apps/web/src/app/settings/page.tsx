@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ApiKeys } from "@/components/api-keys";
-import { FriendsSettings } from "@/components/friends/friends-settings";
 import { PrivacySettings } from "@/components/privacy-settings";
 import { SectionNav } from "@/components/section-nav";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -16,7 +15,6 @@ const SECTIONS = [
   { id: "account", label: "Account" },
   { id: "editor", label: "Your editor" },
   { id: "privacy", label: "Privacy" },
-  { id: "friends", label: "Friends" },
   { id: "data", label: "Your data" },
 ];
 
@@ -84,7 +82,6 @@ export default async function SettingsPage() {
 
         <ApiKeys initial={keys} now={now} />
         <PrivacySettings me={me} entry={entry} badges={badges} />
-        <FriendsSettings />
         <YourData username={me.username} />
       </div>
     </div>

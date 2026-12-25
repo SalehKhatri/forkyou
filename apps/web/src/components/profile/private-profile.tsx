@@ -1,6 +1,6 @@
 "use client";
 
-// A switched-off profile, as everyone but friends sees it (ADR 0029).
+// A switched-off profile, as everyone but friends sees it (ADR 0030).
 
 import type { FriendStatus, PrivateProfile } from "@forkyou/shared";
 import { useRouter } from "next/navigation";
@@ -13,8 +13,8 @@ import { Avatar, Card, Pill } from "../ui";
 type Status = FriendStatus["status"] | "signed-out";
 
 /**
- * Only what the board already shows, a Private pill and Add friend; laid out like a friend link's
- * card. Someone the owner blocked gets it for any profile, with no pill or button.
+ * Only what the board already shows, a Private pill and Add friend. Someone the owner blocked
+ * gets it for any profile, with no pill or button.
  */
 export function PrivateProfileCard({
   profile,

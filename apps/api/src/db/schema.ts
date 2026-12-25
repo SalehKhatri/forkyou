@@ -69,8 +69,8 @@ export const users = pgTable(
     friendRequestsDay: date("friend_requests_day", { mode: "string" }),
     friendRequestsSent: integer("friend_requests_sent").notNull().default(0),
     /**
-     * Your friend link: only the SHA-256 of its token, like every token here, and when
-     * it was made. Null while you have no link; making a new one replaces the old.
+     * A friend link from before ADR 0030 removed them: only its token's SHA-256, and when it was
+     * made. Nothing writes these now; a later migration drops them.
      */
     friendLinkHash: text("friend_link_hash").unique(),
     friendLinkCreatedAt: timestamp("friend_link_created_at", { withTimezone: true }),

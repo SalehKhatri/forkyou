@@ -1,4 +1,4 @@
-// Streak tracks. The public one shows only the count (ADR 0029).
+// Streak tracks. The public one shows only the count (ADR 0030).
 import type { EmberLine } from "./ember";
 
 export type StreakSlot = {

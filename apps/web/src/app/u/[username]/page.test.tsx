@@ -96,7 +96,7 @@ describe("/u/[username]", () => {
     expect(screen.queryByText("This is your private profile")).toBeNull();
   });
 
-  it("shows someone the owner blocked only the card saying so (ADR 0029)", async () => {
+  it("shows someone the owner blocked only the card saying so (ADR 0030)", async () => {
     server.getPublicProfile.mockResolvedValueOnce(null);
     server.getPrivateProfile.mockResolvedValueOnce({
       username: "ada",
