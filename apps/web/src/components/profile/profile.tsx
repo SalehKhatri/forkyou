@@ -9,7 +9,7 @@ import {
   type StatsResponse,
   type StatsWithoutStreak,
 } from "@forkyou/shared";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api.client";
 import { cx } from "@/lib/cx";
 import { formatDate, formatDuration } from "@/lib/format";
@@ -223,8 +223,19 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
 
       {nudge && <ShareNudge nudge={nudge} />}
 
-      <Tabs value={range} onValueChange={(v) => setRange(v as StatsRange)}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* `contents`: the bar and the panel are spaced like the rest of the profile. */}
+      <Tabs value={range} onValueChange={(v) => setRange(v as StatsRange)} className="contents">
+        <RangeBar>
+          <TabList aria-label="Range">
+            {STATS_RANGES.map((r) => (
+              <Tab key={r} value={r}>
+                {RANGE_LABEL[r]}
+              </Tab>
+            ))}
+          </TabList>
+        </RangeBar>
+
+        <TabPanel value={range} aria-busy={!stats} className="flex flex-col gap-5.5">
           <p className="m-0 min-h-6 text-[15px] text-muted">
             {shown && (
               <>
@@ -233,16 +244,6 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
               </>
             )}
           </p>
-          <TabList aria-label="Range">
-            {STATS_RANGES.map((r) => (
-              <Tab key={r} value={r}>
-                {RANGE_LABEL[r]}
-              </Tab>
-            ))}
-          </TabList>
-        </div>
-
-        <TabPanel value={range} aria-busy={!stats} className="mt-5.5 flex flex-col gap-5.5">
           {error && (
             <Notice tone="danger" role="alert">
               Your stats didn't load: {error}
@@ -282,19 +283,6 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
             />
           </div>
 
-          <BadgesCard
-            data={badges.data}
-            error={badges.error}
-            aside={
-              <YourRow
-                me={me}
-                entry={entry}
-                board={board}
-                tiers={badges.data ? earnedTiers(badges.data) : null}
-              />
-            }
-          />
-
           {stats && today ? (
             <>
               <DayByDay
@@ -320,12 +308,94 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
               </>
             )
           )}
+
+          {/* Last: badges don't change with the range, so they don't sit between it and its charts. */}
+          <BadgesCard
+            data={badges.data}
+            error={badges.error}
+            aside={
+              <YourRow
+                me={me}
+                entry={entry}
+                board={board}
+                tiers={badges.data ? earnedTiers(badges.data) : null}
+              />
+            }
+          />
         </TabPanel>
       </Tabs>
       <EarnedToast unseen={badges.unseen} onDismiss={badges.clearUnseen} />
     </div>
   );
 }
+
+type Place = "inline" | "floating" | "leaving";
+
+/**
+ * The range tabs, in place above the stats. Once they scroll off the top, the same tabs float at
+ * the bottom centre, where they cover only what's coming, never the heading you're reading. The
+ * bar keeps its height, so nothing jumps.
+ */
+function RangeBar({ children }: { children: ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Place>("inline");
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    let leaving: ReturnType<typeof setTimeout> | undefined;
+    let frame = 0;
+    let now: Place = "inline";
+    // Read on every scroll, not by an IntersectionObserver: a jump from above the bar to below it
+    // (End, a scrollbar drag, Back restoring the scroll) never changes whether it's on screen.
+    const go = (next: Place) => {
+      now = next;
+      setPlace(next);
+    };
+    const update = () => {
+      frame = 0;
+      const off = el.getBoundingClientRect().bottom < 0;
+      if (off) {
+        clearTimeout(leaving);
+        if (now !== "floating") go("floating");
+        return;
+      }
+      if (now !== "floating") return;
+      // Coming back into place it sinks away first, rather than vanishing in one frame.
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return go("inline");
+      go("leaving");
+      leaving = setTimeout(() => go("inline"), LEAVE_MS);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+      clearTimeout(leaving);
+    };
+  }, []);
+  return (
+    <div
+      ref={bar}
+      data-range-bar
+      data-floating={place === "inline" ? undefined : ""}
+      data-leaving={place === "leaving" ? "" : undefined}
+      // Holds the tabs' height (44 px on a phone), so nothing jumps when they float.
+      className="group min-h-18.5 py-2.5 sm:min-h-17.5"
+    >
+      <div className="group-data-floating:fixed group-data-floating:bottom-[max(1rem,env(safe-area-inset-bottom))] group-data-floating:left-1/2 group-data-floating:z-40 group-data-floating:w-max group-data-floating:-translate-x-1/2 group-data-floating:motion-safe:animate-[range-rise_240ms_cubic-bezier(0.2,0.8,0.2,1)_both] group-data-leaving:motion-safe:animate-[range-sink_160ms_ease-in_both] group-data-floating:[&_[role=tablist]]:shadow-[0_14px_34px_-10px_rgb(12_17_22/0.5),0_2px_6px_-2px_rgb(12_17_22/0.25)]">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A little longer than the 160 ms sink, so it's off screen before it drops back into place. */
+const LEAVE_MS = 200;
 
 function Tile({
   label,

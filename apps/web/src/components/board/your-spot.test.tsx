@@ -25,6 +25,16 @@ describe("YourSpot", () => {
     expect(screen.getByRole("link", { name: "Jump to your row" }).getAttribute("href")).toBe("#me");
   });
 
+  it("leaves your avatar out on a phone, so the words have the room", () => {
+    const { container } = render(<YourSpot entries={SAMPLE_BOARD} range="week" me={YOU} />);
+
+    // The first thing in the card's first column is the avatar's ring.
+    const avatar = container.querySelector("[aria-labelledby='your-spot'] > div > span");
+
+    expect(avatar?.className).toContain("hidden");
+    expect(avatar?.className).toContain("sm:block");
+  });
+
   it("shows the goals as progress bars, and who's behind you", () => {
     render(<YourSpot entries={STILL} range="day" me={YOU} />);
 
