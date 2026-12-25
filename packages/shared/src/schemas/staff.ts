@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { APPOINTABLE_STAFF_ROLES, STAFF_ROLES } from "../constants.js";
-import { statsQuerySchema, statsResponseSchema } from "./stats.js";
+import { publicProfileSchema, statsQuerySchema, statsResponseSchema } from "./stats.js";
 
 /** PUT /v1/staff/members/:username: appoint someone, or change their role. */
 export const staffAppointSchema = z.object({ role: z.enum(APPOINTABLE_STAFF_ROLES) });
@@ -97,6 +97,11 @@ export const staffUserSchema = z.object({
   /** Seconds in the last 24 hours, 7 days and 30 days: the leaderboard's windows. */
   recent: z.object({ day: z.number().int(), week: z.number().int(), month: z.number().int() }),
   stats: statsResponseSchema,
+  /** As their public profile counts it: in their own time zone, which `stats.streak` isn't. */
+  streak: z.number().int().optional(),
+  /** As their public profile shows them: moment badges, and a row's moment parts, only while shown. */
+  badges: publicProfileSchema.shape.badges.optional(),
+  row: publicProfileSchema.shape.row.optional(),
 });
 export type StaffUser = z.infer<typeof staffUserSchema>;
 

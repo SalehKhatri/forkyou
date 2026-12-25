@@ -104,10 +104,11 @@ Users can download everything stored about them, or delete their account and all
 Settings → Your data on the website (`GET /v1/me/export`, `DELETE /v1/me`).
 
 ForkYou staff (a super admin and the admins and moderators appointed,
-[ADR 0024](adr/0024-moderation-and-staff.md)) can see a user's coding totals, languages and
-activity times, to review accounts for the leaderboard. They can't see project names, API keys
-(only how many you have and when one was last used) or tokens, and every action they take is
-recorded.
+[ADR 0024](adr/0024-moderation-and-staff.md)) can see a user's coding totals, languages,
+activity times, streak and when they were last seen, and the badges and row their public profile
+shows (moment badges only while they show them), to review accounts for the leaderboard. They
+can't see project names, your time zone, API keys (only how many you have and when one was last
+used) or tokens, and every action they take is recorded.
 
 The landing page repeats these promises in "What we count, and what we never see"
 (`apps/web/src/components/landing/what-we-count.tsx`). Change both together, so the site never

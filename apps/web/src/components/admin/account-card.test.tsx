@@ -56,6 +56,44 @@ describe("AccountCard", () => {
     expect(screen.getByText("On the board")).toBeDefined();
   });
 
+  it("shows their row, badges and streak as the API sends them", () => {
+    const base = user();
+    render(
+      <AccountCard
+        user={{
+          ...base,
+          streak: 4,
+          badges: [{ badge: "seedling", tier: 1 }],
+          row: { style: "plain", title: null, badges: [] },
+        }}
+        me={ADMIN}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Row and badges" })).toBeDefined();
+    expect(screen.getByText("4-day streak · 1 earned")).toBeDefined();
+    expect(screen.getByRole("list", { name: "rook's badges" }).children).toHaveLength(1);
+  });
+
+  it("says No streak rather than a 0-day one", () => {
+    render(
+      <AccountCard
+        user={user({ streak: 0, badges: [], row: { style: "plain", title: null, badges: [] } })}
+        me={ADMIN}
+        now={NOW}
+      />,
+    );
+
+    expect(screen.getByText("No streak · 0 earned")).toBeDefined();
+  });
+
+  it("leaves the row out when an older API doesn't send it", () => {
+    render(<AccountCard user={user()} me={ADMIN} now={NOW} />);
+
+    expect(screen.queryByRole("heading", { name: "Row and badges" })).toBeNull();
+  });
+
   it("revokes every key after asking, then refreshes", async () => {
     api.mockResolvedValueOnce({ revoked: 2 });
     render(<AccountCard user={user()} me={ADMIN} now={NOW} />);

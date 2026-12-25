@@ -55,7 +55,7 @@ const VISIBILITY: Array<{ what: string; everyone: Cell; friends: Cell; you: Cell
     everyone: "if you allow it",
     friends: "if you allow it",
     you: true,
-    staff: false,
+    staff: "last seen",
   },
   {
     what: "Pinned badges, row style and title",

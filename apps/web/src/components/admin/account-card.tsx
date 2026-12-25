@@ -4,9 +4,11 @@ import { can, type StaffRole, type StaffUser } from "@forkyou/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api.client";
+import { earnedShelf } from "@/lib/badges";
 import { formatAgo, formatDate, formatDuration } from "@/lib/format";
 import { actOn } from "@/lib/review";
-import { Avatar, Button, Card, Notice, Pill } from "../ui";
+import { BoardRow } from "../board/board-row";
+import { Avatar, Button, Card, LedPanel, Notice, Pill } from "../ui";
 import { HideForm } from "./hide-form";
 import { RolePill } from "./role-pill";
 
@@ -31,6 +33,7 @@ export function AccountCard({ user, me, now }: AccountCardProps) {
   const at = new Date(now);
   const days = user.stats.days.slice(-14);
   const most = Math.max(1, ...days.map((d) => d.seconds));
+  const badges = earnedShelf(user.badges ?? []);
 
   async function run(what: () => Promise<unknown>, done: string) {
     setBusy(true);
@@ -50,7 +53,7 @@ export function AccountCard({ user, me, now }: AccountCardProps) {
   const path = `/v1/staff/users/${encodeURIComponent(user.username)}`;
 
   return (
-    <Card aria-labelledby="account-name" className="flex flex-col gap-5 p-6">
+    <Card aria-labelledby="account-name" className="flex flex-col gap-5 px-5 py-5 sm:px-6 sm:py-6">
       <div className="flex flex-wrap items-center gap-x-4.5 gap-y-3.5">
         <Avatar src={user.avatarUrl} name={user.username} size={56} />
         <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5">
@@ -122,6 +125,61 @@ export function AccountCard({ user, me, now }: AccountCardProps) {
           ))}
         </div>
       </div>
+
+      {user.row && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h3 className="text-[15px] font-bold">Row and badges</h3>
+            <span className="text-[13px] text-muted">
+              {user.streak ? `${user.streak}-day streak` : "No streak"} · {badges.length} earned
+            </span>
+          </div>
+          {/* Longhands: cx doesn't merge classes, so a `p-*` here would lose to LedPanel's own. */}
+          <LedPanel className="px-1 py-1 sm:px-3.5 sm:py-3.5">
+            <BoardRow
+              entry={{
+                username: user.username,
+                avatarUrl: user.avatarUrl,
+                topLanguage: null,
+                online: false,
+                rank: null,
+                totalSeconds: user.recent.week,
+                ...user.row,
+              }}
+              peek={false}
+              anchor={false}
+              link={false}
+            />
+          </LedPanel>
+          {badges.length > 0 && (
+            <ul
+              aria-label={`${user.username}'s badges`}
+              className="m-0 flex list-none flex-wrap gap-2 p-0"
+            >
+              {badges.map((b) => (
+                <li
+                  key={b.badge}
+                  className="flex items-center gap-1.5 rounded-full bg-bg py-1 pr-3 pl-1 text-[13px] font-semibold"
+                >
+                  {/* biome-ignore lint/performance/noImgElement: small SVG artwork */}
+                  <img
+                    src={b.src}
+                    alt=""
+                    width={Math.round(24 * b.scale)}
+                    height={Math.round(24 * b.scale)}
+                    className="-my-1"
+                  />
+                  <span className="sr-only">{b.label}</span>
+                  <span aria-hidden="true">{b.name}</span>
+                  <span aria-hidden="true" className="font-normal text-muted">
+                    {b.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {!act.allowed ? (
         <p role="note" className="m-0 rounded-[14px] bg-bg px-4 py-3.5 text-[15px]">

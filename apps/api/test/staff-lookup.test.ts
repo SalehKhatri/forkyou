@@ -1,11 +1,12 @@
 import { sessionInputSchema, staffUserSchema } from "@forkyou/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { adminActions, apiKeys, users } from "../src/db/schema.js";
+import { adminActions, apiKeys, userBadges, users } from "../src/db/schema.js";
 import { loadEnv } from "../src/env.js";
 import { createApiKey } from "../src/services/auth.js";
 import { ingestSessions } from "../src/services/ingest.js";
 import {
+  codedAt,
   createUser,
   createUserWithSession,
   makeApp,
@@ -66,8 +67,69 @@ describe("GET /v1/staff/users/:username", () => {
       apiKeys: { active: 1, lastUsedAt: "2026-11-16T11:00:00.000Z" },
       recent: { day: 600, week: 900, month: 1140 },
       stats: undefined,
+      streak: 1,
+      badges: [],
+      row: { style: "plain", title: null, badges: [] },
     });
     expect(body.stats.totalSeconds).toBe(900);
+  });
+
+  it("shows the badges and row the public profile shows, moment badges only while shown", async () => {
+    const { cookie } = await staff("mod", "moderator");
+    const ada = await createUser(db, "ada");
+    await db.insert(userBadges).values([
+      { userId: ada.id, badge: "night-owl", tier: 1, earnedAt: NOW },
+      { userId: ada.id, badge: "seedling", tier: 1, earnedAt: NOW },
+    ]);
+    const setAda = (values: Partial<typeof users.$inferInsert>) =>
+      db.update(users).set(values).where(eq(users.id, ada.id));
+    await setAda({
+      title: "night-owl",
+      rowStyle: "night",
+      pinnedBadges: ["night-owl", "seedling"],
+    });
+    const look = async () =>
+      staffUserSchema.parse(
+        await (await app().request("/v1/staff/users/ada", { headers: cookie })).json(),
+      );
+
+    const hidden = await look();
+    await setAda({ showMomentBadges: true });
+    const shown = await look();
+
+    expect({ badges: hidden.badges, row: hidden.row }).toEqual({
+      badges: [{ badge: "seedling", tier: 1 }],
+      row: { style: "plain", title: null, badges: [{ badge: "seedling", tier: 1 }] },
+    });
+    expect({ badges: shown.badges, row: shown.row }).toEqual({
+      badges: [
+        { badge: "seedling", tier: 1 },
+        { badge: "night-owl", tier: 1 },
+      ],
+      row: {
+        style: "night",
+        title: "night-owl",
+        badges: [
+          { badge: "night-owl", tier: 1 },
+          { badge: "seedling", tier: 1 },
+        ],
+      },
+    });
+  });
+
+  it("counts the streak in their saved time zone, as their profile does", async () => {
+    const { cookie } = await staff("mod", "moderator");
+    const ada = await createUser(db, "ada");
+    // Two days in a row in UTC; in Auckland (UTC+13) the 15th and the 17th, with the 16th missed.
+    await codedAt(db, ada.id, "2026-11-15T10:30:00.000Z", 15);
+    await codedAt(db, ada.id, "2026-11-16T11:30:00.000Z", 15);
+    await db.update(users).set({ timeZone: "Pacific/Auckland" }).where(eq(users.id, ada.id));
+
+    const res = await app().request("/v1/staff/users/ada?tz=UTC", { headers: cookie });
+    const body = staffUserSchema.parse(await res.json());
+
+    expect(body.stats.streak.current).toBe(2);
+    expect(body.streak).toBe(1);
   });
 
   it("never shows project names, API keys or token hashes", async () => {
@@ -84,6 +146,20 @@ describe("GET /v1/staff/users/:username", () => {
     expect(text).not.toContain("secret-project");
     expect(text).not.toContain(key);
     expect(text).not.toContain(stored?.keyHash ?? "missing");
+  });
+
+  it("never shows the time zone or the language being coded now", async () => {
+    const { cookie } = await staff("mod", "moderator");
+    const ada = await createUser(db, "ada");
+    await db
+      .update(users)
+      .set({ timeZone: "Pacific/Auckland", presenceLanguage: "haskell", presenceEditor: "vscode" })
+      .where(eq(users.id, ada.id));
+
+    const text = await (await app().request("/v1/staff/users/ada", { headers: cookie })).text();
+
+    expect(text).not.toContain("Auckland");
+    expect(text).not.toContain("haskell");
   });
 
   it("doesn't count revoked keys", async () => {
