@@ -20,21 +20,22 @@ import { isOnline } from "./presence.js";
 import { countStreaks } from "./stats.js";
 
 /**
- * Profiles (ADR 0030). An account hidden by staff answers exactly like no account at all, to
- * friends too, so a 404 never says someone was moderated.
+ * Profiles (ADR 0030). An account hidden by staff answers exactly like no account at all, so a
+ * 404 never says someone was moderated; only its accepted friends get "not available".
  */
 
 /**
- * Null for a public profile too (show that instead). The same for everyone, so it may be cached;
- * `blockedYou` gives the page to someone the owner blocked whatever the switch, marked so.
+ * Null for a public profile too. Signed out it's the same for everyone, so cacheable; `blockedYou`
+ * and a staff-hidden account's accepted friends (`unavailable`) get it whatever the switch.
  */
 export async function getPrivateProfile(
   db: Db,
   username: string,
-  { blockedYou = false }: { blockedYou?: boolean } = {},
+  { blockedYou = false, viewer = null }: { blockedYou?: boolean; viewer?: User | null } = {},
 ): Promise<PrivateProfile | null> {
   const [user] = await db
     .select({
+      id: users.id,
       username: users.username,
       avatarUrl: users.avatarUrl,
       profilePublic: users.profilePublic,
@@ -43,7 +44,11 @@ export async function getPrivateProfile(
     .from(users)
     .where(usernameIs(username))
     .limit(1);
-  if (!user || user.leaderboardHiddenAt !== null) return null;
+  if (!user) return null;
+  if (user.leaderboardHiddenAt !== null) {
+    if (!viewer || !(await areFriends(db, viewer.id, user.id))) return null;
+    return { username: user.username, avatarUrl: user.avatarUrl, unavailable: true };
+  }
   if (blockedYou) return { username: user.username, avatarUrl: user.avatarUrl, blockedYou: true };
   if (user.profilePublic) return null;
   return { username: user.username, avatarUrl: user.avatarUrl };

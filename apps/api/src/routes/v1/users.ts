@@ -56,14 +56,14 @@ export const userRoutes = new Hono<AppEnv>()
       const { username } = c.req.valid("param");
       const viewer = await sessionUser(c);
       const blockedYou = viewer ? await blockedByName(db, username, viewer.id) : false;
-      const page = await getPrivateProfile(db, username, { blockedYou });
+      const page = await getPrivateProfile(db, username, { blockedYou, viewer });
       c.header("X-Robots-Tag", "noindex");
-      // Only a switched-off profile has one (a public one answers 404 too), and someone the owner
-      // blocked gets it for any profile.
+      // Only a switched-off profile has one (a public one answers 404 too), someone the owner
+      // blocked gets it for any profile, and a hidden account's friends get "not available".
       if (!page) throw notFound("User");
       // Only a username and avatar: a signed-out answer is the same for everyone and cached like a
       // public profile (not in the server's own cache, so switching the profile off shows at
-      // once); a signed-in one depends on blocks.
+      // once); a signed-in one depends on blocks and friendship.
       c.header("Cache-Control", viewer ? "private, no-store" : "public, max-age=30");
       return c.json(page);
     },

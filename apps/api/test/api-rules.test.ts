@@ -35,7 +35,8 @@ const hide = (id: string) =>
     .where(eq(users.id, id));
 
 describe("a username never tells whether an account exists or was hidden (ADR 0030)", () => {
-  // Staff routes are left out: staff see hidden accounts by design.
+  // Staff routes are left out: staff see hidden accounts by design. The callers here are no one's
+  // friends: a hidden account's accepted friends get "not available" (ADR 0030, decision 13).
   const ASK: Record<string, (name: string) => [string, RequestInit]> = {
     "GET /v1/users/:username": (name) => [`/v1/users/${name}`, {}],
     "GET /v1/users/:username/private": (name) => [`/v1/users/${name}/private`, {}],

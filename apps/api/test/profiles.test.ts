@@ -6,7 +6,7 @@ import {
 } from "@forkyou/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { userBadges, users } from "../src/db/schema.js";
+import { friendships, userBadges, users } from "../src/db/schema.js";
 import { TtlCache } from "../src/lib/cache.js";
 import { getPublicProfile } from "../src/services/profile.js";
 import {
@@ -468,6 +468,97 @@ describe("GET /v1/users/:username/private", () => {
     expect(await hidden.clone().json()).toEqual(NOT_FOUND);
     await expectSameAnswer(hidden, await privatePage("nobody"));
     await expectSameAnswer(hiddenAndOff, await privatePage("nobody"));
+  });
+
+  describe("a staff-hidden friend (ADR 0030, decision 13)", () => {
+    const link = (x: string, y: string, status: "accepted" | "pending") => {
+      const [userA, userB] = [x, y].sort() as [string, string];
+      return db.insert(friendships).values({
+        userA,
+        userB,
+        requestedBy: x,
+        status,
+        acceptedAt: status === "accepted" ? NOW : null,
+      });
+    };
+    const asViewer = (username: string, cookie: Record<string, string>) =>
+      makeApp(db).request(`/v1/users/${username}/private`, { headers: cookie });
+
+    it("says only that it isn't available, to an accepted friend, and never caches it", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+      await link(linus.user.id, ada.user.id, "accepted");
+      await setUser(ada.user.id, {
+        leaderboardHiddenAt: NOW,
+        leaderboardHiddenReason: "spam",
+        avatarUrl: "https://avatars.githubusercontent.com/u/1",
+      });
+
+      const res = await asViewer("ADA", linus.cookie);
+
+      expect([res.status, res.headers.get("cache-control"), await res.json()]).toEqual([
+        200,
+        "private, no-store",
+        {
+          username: "ada",
+          avatarUrl: "https://avatars.githubusercontent.com/u/1",
+          unavailable: true,
+        },
+      ]);
+    });
+
+    it("says the same whether their profile is public or switched off", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+      await link(linus.user.id, ada.user.id, "accepted");
+      await setUser(ada.user.id, { leaderboardHiddenAt: NOW, profilePublic: false });
+
+      expect(await (await asViewer("ada", linus.cookie)).json()).toEqual({
+        username: "ada",
+        avatarUrl: null,
+        unavailable: true,
+      });
+    });
+
+    it("answers like an unknown name to a pending request, either way, and to everyone else", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+      const grace = await createUserWithSession(db, "grace");
+      const ken = await createUserWithSession(db, "ken");
+      await link(linus.user.id, ada.user.id, "pending");
+      await link(ada.user.id, grace.user.id, "pending");
+      await setUser(ada.user.id, { leaderboardHiddenAt: NOW });
+
+      for (const cookie of [linus.cookie, grace.cookie, ken.cookie]) {
+        await expectSameAnswer(await asViewer("ada", cookie), await asViewer("nobody", cookie));
+      }
+      await expectSameAnswer(await privatePage("ada"), await privatePage("nobody"));
+    });
+
+    it("answers like an unknown name once you're no longer friends: removed or blocked", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+      const grace = await createUserWithSession(db, "grace");
+      await link(linus.user.id, ada.user.id, "accepted");
+      await link(grace.user.id, ada.user.id, "accepted");
+      await makeApp(db).request("/v1/friends/ada", { method: "DELETE", headers: linus.cookie });
+      await makeApp(db).request("/v1/friends/blocks", json({ username: "ada" }, grace.cookie));
+      await setUser(ada.user.id, { leaderboardHiddenAt: NOW });
+
+      for (const cookie of [linus.cookie, grace.cookie]) {
+        await expectSameAnswer(await asViewer("ada", cookie), await asViewer("nobody", cookie));
+      }
+    });
+
+    it("keeps the full profile route an unknown name for friends too", async () => {
+      const ada = await createUserWithSession(db, "ada");
+      const linus = await createUserWithSession(db, "linus");
+      await link(linus.user.id, ada.user.id, "accepted");
+      await setUser(ada.user.id, { leaderboardHiddenAt: NOW });
+      const get = (u: string) => makeApp(db).request(`/v1/users/${u}`, { headers: linus.cookie });
+
+      await expectSameAnswer(await get("ada"), await get("nobody"));
+    });
   });
 
   it("shows the private page at once when the profile is switched off, even while cached", async () => {

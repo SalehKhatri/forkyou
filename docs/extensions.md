@@ -97,7 +97,9 @@ A friend sees what's on your public profile even when you've switched it off, an
 language on the friends board in every window (24 hours, 7 days, 30 days), even when you aren't in
 the public top 100. The online dot and your language there follow your privacy switches, as
 everywhere. A friend never sees more than a public profile holds: no days, hours, projects, lines or
-editors. If staff hide your account, you're off your friends' boards too. Your data export lists your
+editors. If staff hide your account, you're off your friends' boards too, and your profile tells your
+friends only that it isn't available right now, never why; to everyone else it's as if there were
+no account. Your data export lists your
 friends, your requests and the people you've blocked.
 
 The website remembers the last account signed in on a browser, in that browser's own storage, to

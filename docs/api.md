@@ -255,7 +255,8 @@ by staff ([ADR 0024](adr/0024-moderation-and-staff.md)) are left out.
 Someone's public profile ([ADR 0030](adr/0030-profiles-and-friends.md)): only what the board already
 shows, plus their current streak. Sent with `X-Robots-Tag: noindex`. With a friend's session
 cookie, a switched-off profile answers `200` with the same shape. Someone the owner blocked gets
-`404`, and `…/private` gives them the page saying so.
+`404`, and `…/private` gives them the page saying so. An account hidden by staff is `404` here for
+everyone, its friends included.
 
 ```json
 {
@@ -288,7 +289,8 @@ cookie, a switched-off profile answers `200` with the same shape. Someone the ow
 
 Never included: projects, days and hours, lines changed, editors, the name or email from GitHub,
 or the time zone itself. `404 not_found` for no such account, a switched-off profile (unless you're
-their friend) and an account hidden by staff, all alike. `400 invalid_request` for a name longer
+their friend) and an account hidden by staff, all alike (on `…/private`, a hidden account's
+accepted friends get `unavailable` instead). `400 invalid_request` for a name longer
 than 39 characters (GitHub's limit), here and on `…/private`.
 
 ### `GET /v1/users/:username/private` (public)
@@ -304,8 +306,13 @@ answers `404`. Sent with `X-Robots-Tag: noindex`.
 Someone the owner blocked gets it for any profile, public or not, with `"blockedYou": true` (added
 later: read missing as `false`).
 
+An account hidden by staff answers its accepted friends (not a pending request) with
+`{ username, avatarUrl, "unavailable": true }` and nothing about why
+([ADR 0030](adr/0030-profiles-and-friends.md), decision 13; added later: read missing as `false`).
+A signed-in answer is sent `private, no-store`.
+
 `404 not_found` for no such account, a public profile and an account hidden by staff, all alike,
-also to someone a hidden account blocked.
+to everyone else, also to someone a hidden account blocked.
 
 ### `GET /v1/me` (API key or cookie)
 
