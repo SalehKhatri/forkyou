@@ -40,7 +40,7 @@ export function BadgesCard({
   return (
     <Card
       className={cx(
-        "grid gap-x-9 gap-y-8 p-6.5",
+        "grid gap-x-9 gap-y-8 p-6.5 max-[359px]:px-4",
         aside !== undefined && "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]",
       )}
     >

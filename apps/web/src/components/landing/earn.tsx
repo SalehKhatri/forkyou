@@ -65,7 +65,7 @@ function Badge({
       width={size}
       height={size}
       className={cx(
-        "sticker transition-transform duration-150 hover:scale-110 hover:rotate-0 motion-reduce:transition-none",
+        "sticker h-auto min-w-0 max-w-full shrink transition-transform duration-150 hover:scale-110 hover:rotate-0 motion-reduce:transition-none",
         rotate,
       )}
     />
@@ -96,7 +96,8 @@ export function Earn() {
           <h3 className="font-display text-2xl font-extrabold tracking-[-0.02em]">
             Badges that grow with you
           </h3>
-          <div className="flex items-end gap-1">
+          {/* The ladder shrinks to fit a phone-narrow card rather than spill past it. */}
+          <div className="flex min-w-0 items-end gap-1">
             {STREAK_LADDER.map((b) => (
               <Badge key={b.file} {...b} />
             ))}
@@ -112,7 +113,7 @@ export function Earn() {
           </p>
         </Card>
 
-        <LedPanel className={cx("flex flex-col gap-2 rounded-card p-6", lift)}>
+        <LedPanel className={cx("flex flex-col gap-2 rounded-card p-6 max-[359px]:px-3.5", lift)}>
           <h3 className="mb-2 font-display text-2xl font-extrabold tracking-[-0.02em]">
             Make your row yours
           </h3>
@@ -121,7 +122,7 @@ export function Earn() {
               <li
                 key={r.name}
                 className={cx(
-                  "grid grid-cols-[28px_minmax(0,1fr)_auto_52px] items-center gap-2.5 rounded-xl px-3 py-2",
+                  "grid grid-cols-[28px_minmax(0,1fr)_auto_52px] items-center gap-2.5 rounded-xl px-3 py-2 max-[359px]:grid-cols-[24px_minmax(0,1fr)_auto_40px] max-[359px]:gap-1.5 max-[359px]:px-2",
                   r.cls,
                 )}
               >
@@ -135,7 +136,9 @@ export function Earn() {
                   >
                     {r.name}
                   </span>
-                  {r.title && <span className="text-[11px] text-(--row-title)">{r.title}</span>}
+                  {r.title && (
+                    <span className="truncate text-[11px] text-(--row-title)">{r.title}</span>
+                  )}
                 </span>
                 <span className="flex gap-0.5">
                   {r.pins.map((p) => (

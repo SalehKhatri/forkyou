@@ -184,7 +184,13 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
               <h1
                 id="profile-name"
-                className="truncate font-display text-[clamp(34px,5vw,48px)] leading-none font-extrabold tracking-[-0.03em]"
+                className={cx(
+                  "font-display leading-tight font-extrabold tracking-[-0.03em] [overflow-wrap:anywhere] sm:truncate sm:text-[clamp(34px,5vw,48px)] sm:leading-none",
+                  // On a phone a long name gets a smaller size, so it wraps onto two lines, not three.
+                  me.username.length > 12
+                    ? "text-[clamp(20px,6vw,34px)]"
+                    : "text-[clamp(26px,7.5vw,34px)]",
+                )}
               >
                 {me.username}
               </h1>

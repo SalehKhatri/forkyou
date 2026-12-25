@@ -8,7 +8,8 @@ import { BoardRow, type BoardRowEntry } from "./board-row";
  */
 export function RowPreview({ entry, className }: { entry: BoardRowEntry; className?: string }) {
   return (
-    <LedPanel className={cx("rounded-[18px] p-2 sm:p-3.5", className)}>
+    // Longhands: cx doesn't merge classes, so a `p-*` here would lose to LedPanel's own p-5.
+    <LedPanel className={cx("rounded-[18px] px-2 py-2 sm:px-3.5 sm:py-3.5", className)}>
       <BoardRow entry={entry} you peek={false} anchor={false} link={false} />
     </LedPanel>
   );

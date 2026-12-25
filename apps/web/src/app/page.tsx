@@ -72,11 +72,16 @@ export default async function Home() {
               headers={false}
               peek={false}
               controls={
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 id="board-preview" className="font-pixel text-xl glow-accent">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <h2
+                    id="board-preview"
+                    className="font-pixel text-xl whitespace-nowrap glow-accent"
+                  >
                     THIS WEEK
                   </h2>
-                  <span className="font-mono text-xs text-led-fg/70">last 7 days, live</span>
+                  <span className="font-mono text-xs whitespace-nowrap text-led-fg/70">
+                    last 7 days, live
+                  </span>
                 </div>
               }
             />
