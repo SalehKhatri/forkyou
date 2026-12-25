@@ -67,6 +67,24 @@ describe("Credentials.signIn", () => {
     expect(secrets.values.size).toBe(0);
   });
 
+  it("runs beforeSave for the check that's saved, never for one a newer sign-in replaced", async () => {
+    const credentials = new Credentials(secretStore());
+    const first = pendingVerify();
+    const seen: string[] = [];
+    const note = async (me: { username: string }) => {
+      seen.push(me.username);
+    };
+
+    const stale = credentials.signIn("fy_old", first.verify, note);
+    const current = credentials.signIn("fy_new", async () => OK, note);
+    await current;
+    first.finish(OK);
+
+    expect(await stale).toEqual({ result: OK, saved: false });
+    expect(seen).toEqual([ME.username]);
+    expect(await credentials.get()).toBe("fy_new");
+  });
+
   it("doesn't save a key that was cleared while it was being checked", async () => {
     const credentials = new Credentials(secretStore());
     const check = pendingVerify();

@@ -11,7 +11,11 @@ dashboard at [forkyou.dev](https://forkyou.dev), and climb the leaderboard.
 
 The key is stored in your operating system's keychain, not in your settings.
 
-Your coding time for today appears in the status bar. Click it to open your dashboard.
+Your coding time for today appears in the status bar as **ForkYou 2h 15m**; hover it to see which
+account the key is linked to, and click it to open your dashboard. If your key stops working, it
+turns into **ForkYou: key needed** until you enter a new one, and VS Code reminds you every few
+hours. Your time is kept meanwhile, for up to 7 days: from day 5 the reminder says which day's time
+is about to be lost.
 
 ## Upgrading from 1.x
 

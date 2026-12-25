@@ -5,7 +5,7 @@ import type { StopReason } from "./sync.js";
 export type StatusState =
   | { kind: "loading" }
   | { kind: "signedOut" }
-  | { kind: "today"; seconds: number }
+  | { kind: "today"; seconds: number; username?: string }
   | { kind: "stopped"; reason: StopReason };
 
 export class StatusBar implements vscode.Disposable {
@@ -31,14 +31,20 @@ export class StatusBar implements vscode.Disposable {
         this.item.backgroundColor = undefined;
         break;
       case "today":
-        this.item.text = `$(clock) ${formatDuration(state.seconds)}`;
-        this.item.tooltip =
-          "ForkYou: your coding time today (updates after each upload). Click to open your dashboard.";
+        this.item.text = `ForkYou ${formatDuration(state.seconds)}`;
+        this.item.tooltip = [
+          "ForkYou: your coding time today (updates after each upload).",
+          state.username ? `Signed in as @${state.username}.` : null,
+          "Click to open your dashboard.",
+        ]
+          .filter(Boolean)
+          .join("\n");
         this.item.command = "forkyou.openDashboard";
         this.item.backgroundColor = undefined;
         break;
       case "stopped":
-        this.item.text = "$(warning) ForkYou";
+        this.item.text =
+          state.reason === "unauthorized" ? "$(warning) ForkYou: key needed" : "$(warning) ForkYou";
         this.item.backgroundColor = new vscode.ThemeColor("statusBarItem.warningBackground");
         if (state.reason === "unauthorized") {
           this.item.tooltip = "ForkYou: your API key was rejected. Click to enter a new one.";

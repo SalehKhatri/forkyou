@@ -9,12 +9,17 @@ import { watchEditor } from "./editor.js";
 import { removeLegacyKey } from "./legacy.js";
 import { Presence } from "./presence.js";
 import { SessionQueue } from "./queue.js";
+import { dueForReminder, lossWarning } from "./reminders.js";
 import { StatusBar } from "./status.js";
 import { Syncer } from "./sync.js";
 import { SessionTracker } from "./tracker.js";
 
 /** Set once we've suggested adding a key, so a fresh install doesn't nag on every start. */
 const SETUP_PROMPTED = "forkyou.setupPrompted";
+/** The account the key is linked to, for the status bar's tooltip; cleared with the key. */
+const ACCOUNT = "forkyou.account";
+/** When a rejected key was last brought up, shared by every window so they don't all nag. */
+const KEY_REMINDED = "forkyou.keyRemindedAt";
 const SYNC_INTERVAL_MS = 60_000;
 /** Today's time also refreshes after every upload; this catches midnight and other windows. */
 const STATUS_INTERVAL_MS = 15 * 60_000;
@@ -52,7 +57,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
     const { result, saved } = await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: "ForkYou: checking your API key…" },
-      () => credentials.signIn(key, (k) => api.me(k)),
+      // The account is saved before the key, whose change refreshes every window's tooltip, and
+      // only for the check that's kept, so a slower, replaced one can't label the new key.
+      () =>
+        credentials.signIn(
+          key,
+          (k) => api.me(k),
+          (me) => context.globalState.update(ACCOUNT, me.username),
+        ),
     );
     if (result.ok) {
       if (!saved) {
@@ -80,6 +92,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     await queue.flushed();
     await syncer.flush();
     await credentials.clear();
+    await context.globalState.update(ACCOUNT, undefined);
     log.info("API key cleared");
     vscode.window.showInformationMessage("ForkYou: API key cleared. Tracking is off.");
   }
@@ -112,9 +125,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const status = new StatusBar(context.extension.id);
   status.show({ kind: "loading" });
+  // While the key is rejected the status bar stays a warning, and the message comes back when you
+  // return to the window, at most every few hours across all windows. Two windows hitting the
+  // rejection at the same moment may both show it once: globalState reaches them a little later.
+  let keyNeeded = false;
   async function refreshStatus(): Promise<void> {
     const key = await credentials.get();
-    if (!key) return status.show({ kind: "signedOut" });
+    if (!key) {
+      keyNeeded = false;
+      return status.show({ kind: "signedOut" });
+    }
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const result = await api.request(
       "GET",
@@ -124,21 +144,48 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       todayResponseSchema,
     );
     if (result.ok) {
-      status.show({ kind: "today", seconds: result.data.seconds });
+      // Working again: the next rejection is brought up at once.
+      if (keyNeeded) await context.globalState.update(KEY_REMINDED, undefined);
+      keyNeeded = false;
+      status.show({
+        kind: "today",
+        seconds: result.data.seconds,
+        username: context.globalState.get<string>(ACCOUNT),
+      });
     } else if (result.failure === "unauthorized" || result.failure === "outdated") {
       status.show({ kind: "stopped", reason: result.failure });
+      if (result.failure === "unauthorized") {
+        keyNeeded = true;
+        void remindKey();
+      }
     }
     // Otherwise (offline, server error) keep showing the last value.
+  }
+
+  async function remindKey(): Promise<void> {
+    const now = Date.now();
+    // Only in the window you're in: a background one would use up the reminder unseen.
+    if (!keyNeeded || !vscode.window.state.focused) return;
+    // A 401 from a request sent with the old key can land after it was cleared: nothing to ask.
+    if (!(await credentials.get())) {
+      keyNeeded = false;
+      return;
+    }
+    if (!dueForReminder(now, context.globalState.get<number>(KEY_REMINDED))) return;
+    await context.globalState.update(KEY_REMINDED, now);
+    const loss = lossWarning(queue.oldestStartedAt(), now);
+    const choice = await vscode.window.showWarningMessage(
+      `ForkYou: your API key was rejected, so uploads are paused. Your time is still recorded.${loss ? ` ${loss}` : ""}`,
+      "Enter new key",
+    );
+    if (choice === "Enter new key") await configureApiKey();
   }
 
   async function uploadsStopped(reason: "unauthorized" | "outdated"): Promise<void> {
     status.show({ kind: "stopped", reason });
     if (reason === "unauthorized") {
-      const choice = await vscode.window.showWarningMessage(
-        "ForkYou: your API key was rejected, so uploads are paused. Your time is still recorded.",
-        "Enter new key",
-      );
-      if (choice === "Enter new key") await configureApiKey();
+      keyNeeded = true;
+      await remindKey();
     } else {
       const choice = await vscode.window.showWarningMessage(
         "ForkYou: this version of the extension is no longer supported. Update it to keep uploading your time.",
@@ -185,6 +232,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(
     log,
     context.secrets.onDidChange(async () => {
+      // A new key, or none: either way the old one's reminder is over.
+      keyNeeded = false;
+      await context.globalState.update(KEY_REMINDED, undefined);
       await updateTracking();
       syncer.resume();
       void syncer.tick();
@@ -198,6 +248,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         stopTracking();
       },
     },
+    vscode.window.onDidChangeWindowState((state) => {
+      if (state.focused) void remindKey();
+    }),
     vscode.commands.registerCommand("forkyou.configureApiKey", configureApiKey),
     vscode.commands.registerCommand("forkyou.clearApiKey", clearApiKey),
     vscode.commands.registerCommand("forkyou.openDashboard", () => openWeb("/dashboard")),

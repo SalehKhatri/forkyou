@@ -89,6 +89,16 @@ describe("SessionQueue", () => {
     expect(await files()).toEqual([]);
   });
 
+  it("says when its oldest waiting session started, or nothing when empty", async () => {
+    const queue = new SessionQueue(dir, "w1", () => NOW);
+    expect(queue.oldestStartedAt()).toBeUndefined();
+
+    await queue.add(session(1, "2026-11-16T08:00:00.000Z"));
+    await queue.add(session(2, "2026-11-15T08:00:00.000Z"));
+
+    expect(queue.oldestStartedAt()).toBe(Date.parse("2026-11-15T08:00:00.000Z"));
+  });
+
   it("peeks at most one batch, oldest first", async () => {
     const q = queue("a");
     await q.refresh();

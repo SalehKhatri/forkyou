@@ -25,13 +25,17 @@ export class Credentials {
     return this.secrets.get(SECRET_API_KEY);
   }
 
+  /** `beforeSave` runs only for a check that's still current, just before the key is stored. */
   async signIn(
     key: string,
     verify: (key: string) => Promise<ApiResult<MeResponse>>,
+    beforeSave?: (me: MeResponse) => PromiseLike<void>,
   ): Promise<{ result: ApiResult<MeResponse>; saved: boolean }> {
     const generation = ++this.generation;
     const result = await verify(key);
     if (!result.ok || generation !== this.generation) return { result, saved: false };
+    await beforeSave?.(result.data);
+    if (generation !== this.generation) return { result, saved: false };
     await this.secrets.store(SECRET_API_KEY, key);
     return { result, saved: true };
   }
