@@ -156,13 +156,28 @@ html {
   color-scheme: light;
 }
 
-/* On the profile the range tabs stay pinned: keep focused controls below them clear of the bar.
-   Not scroll-padding on <html>, which made picking a tab scroll the page up. */
-[data-range-bar] ~ * :is(a, button, input, select, textarea, summary, [tabindex]) {
-  scroll-margin-top: 5rem;
+/* The profile keeps room at its end for the range tabs that float at the bottom (always, or the
+   first End would stop short when the room appeared), and toasts rise over them while they float. */
+body:has([data-range-bar]) main {
+  padding-bottom: 6.5rem;
 }
-[data-range-bar] [id] {
-  scroll-margin-top: 0;
+body:has([data-range-bar][data-floating]) #toasts {
+  bottom: 6.5rem;
+}
+
+@keyframes range-rise {
+  from {
+    transform: translateY(calc(100% + 1.5rem));
+  }
+}
+@keyframes range-sink {
+  to {
+    transform: translateY(calc(100% + 1.5rem));
+  }
+}
+/* On the dark page its shadow barely shows: a firmer edge keeps it apart from the cards. */
+[data-theme="dark"] [data-range-bar][data-floating] [role="tablist"] {
+  border-color: var(--field);
 }
 
 /* A same-page link lands its target a little below the window's edge, not flush with it. */

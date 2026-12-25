@@ -19,7 +19,7 @@ const LIST: Record<Variant, string> = {
 
 const TAB: Record<Variant, string> = {
   segmented:
-    "min-h-10 rounded-full px-4 text-[15px] font-medium text-muted hover:text-fg focus-visible:outline-accent data-[state=active]:bg-fg data-[state=active]:font-semibold data-[state=active]:text-bg",
+    "min-h-11 rounded-full px-3 text-[15px] font-medium whitespace-nowrap sm:min-h-10 sm:px-4 text-muted hover:text-fg focus-visible:outline-accent data-[state=active]:bg-fg data-[state=active]:font-semibold data-[state=active]:text-bg",
   led: "min-h-11 border-b-2 border-transparent px-0.5 text-base font-semibold text-led-muted hover:text-led-fg focus-visible:outline-led-accent data-[state=active]:border-led-accent data-[state=active]:text-led-fg",
 };
 

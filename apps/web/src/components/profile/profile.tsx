@@ -9,7 +9,7 @@ import {
   type StatsResponse,
   type StatsWithoutStreak,
 } from "@forkyou/shared";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api.client";
 import { cx } from "@/lib/cx";
 import { formatDate, formatDuration } from "@/lib/format";
@@ -36,7 +36,6 @@ import {
   Card,
   LedPanel,
   Notice,
-  SelectMenu,
   Skeleton,
   Tab,
   TabList,
@@ -224,11 +223,10 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
 
       {nudge && <ShareNudge nudge={nudge} />}
 
-      {/* `contents`, so the bar's sticking area is the whole profile: once it reaches the top it
-          stays there to the end. Only the tabs stick, so the strip stays short on a phone. */}
+      {/* `contents`: the bar and the panel are spaced like the rest of the profile. */}
       <Tabs value={range} onValueChange={(v) => setRange(v as StatsRange)} className="contents">
-        <RangeBar chip={<SelectMenuChip value={range} onValueChange={setRange} />}>
-          <TabList aria-label="Range" className="pointer-events-auto">
+        <RangeBar>
+          <TabList aria-label="Range">
             {STATS_RANGES.map((r) => (
               <Tab key={r} value={r}>
                 {RANGE_LABEL[r]}
@@ -285,19 +283,6 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
             />
           </div>
 
-          <BadgesCard
-            data={badges.data}
-            error={badges.error}
-            aside={
-              <YourRow
-                me={me}
-                entry={entry}
-                board={board}
-                tiers={badges.data ? earnedTiers(badges.data) : null}
-              />
-            }
-          />
-
           {stats && today ? (
             <>
               <DayByDay
@@ -323,6 +308,20 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
               </>
             )
           )}
+
+          {/* Last: badges don't change with the range, so they don't sit between it and its charts. */}
+          <BadgesCard
+            data={badges.data}
+            error={badges.error}
+            aside={
+              <YourRow
+                me={me}
+                entry={entry}
+                board={board}
+                tiers={badges.data ? earnedTiers(badges.data) : null}
+              />
+            }
+          />
         </TabPanel>
       </Tabs>
       <EarnedToast unseen={badges.unseen} onDismiss={badges.clearUnseen} />
@@ -330,75 +329,73 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
   );
 }
 
-const RANGE_OPTIONS = STATS_RANGES.map((r) => ({ value: r, label: RANGE_LABEL[r] }));
+type Place = "inline" | "floating" | "leaving";
 
 /**
- * The range tabs, pinned to the top once you scroll past them. Pinned, they give way to a small
- * chip in the corner, so they don't cover the cards; it keeps its height, so nothing below jumps.
- * The strip around them lets clicks through to the cards underneath.
+ * The range tabs, in place above the stats. Once they scroll off the top, the same tabs float at
+ * the bottom centre, where they cover only what's coming, never the heading you're reading. The
+ * bar keeps its height, so nothing jumps.
  */
-function RangeBar({ children, chip }: { children: ReactNode; chip: ReactNode }) {
-  const probe = useRef<HTMLSpanElement>(null);
-  const [stuck, setStuck] = useState(false);
+function RangeBar({ children }: { children: ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Place>("inline");
   useEffect(() => {
-    const el = probe.current;
-    if (!el || typeof IntersectionObserver !== "function") return;
-    // The probe sits 1 px above the bar, so it leaves the window when the bar pins. The window is
-    // shrunk by 1 px at the top: resting on its edge would still count as inside.
-    const observer = new IntersectionObserver(
-      ([entry]) =>
-        setStuck(entry ? !entry.isIntersecting && entry.boundingClientRect.top < 1 : false),
-      { rootMargin: "-1px 0px 0px 0px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    const el = bar.current;
+    if (!el) return;
+    let leaving: ReturnType<typeof setTimeout> | undefined;
+    let frame = 0;
+    let now: Place = "inline";
+    // Read on every scroll, not by an IntersectionObserver: a jump from above the bar to below it
+    // (End, a scrollbar drag, Back restoring the scroll) never changes whether it's on screen.
+    const go = (next: Place) => {
+      now = next;
+      setPlace(next);
+    };
+    const update = () => {
+      frame = 0;
+      const off = el.getBoundingClientRect().bottom < 0;
+      if (off) {
+        clearTimeout(leaving);
+        if (now !== "floating") go("floating");
+        return;
+      }
+      if (now !== "floating") return;
+      // Coming back into place it sinks away first, rather than vanishing in one frame.
+      if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return go("inline");
+      go("leaving");
+      leaving = setTimeout(() => go("inline"), LEAVE_MS);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+      clearTimeout(leaving);
+    };
   }, []);
   return (
     <div
+      ref={bar}
       data-range-bar
-      data-stuck={stuck ? "" : undefined}
-      className="group pointer-events-none sticky top-0 z-20 py-2.5"
+      data-floating={place === "inline" ? undefined : ""}
+      data-leaving={place === "leaving" ? "" : undefined}
+      // Holds the tabs' height (44 px on a phone), so nothing jumps when they float.
+      className="group min-h-18.5 py-2.5 sm:min-h-17.5"
     >
-      <span
-        ref={probe}
-        aria-hidden
-        className="pointer-events-none absolute -top-px left-0 h-px w-px"
-      />
-      {/* Still shown while a tab has keyboard focus, so focus never lands on something hidden. */}
-      <div className="transition-opacity duration-150 group-data-stuck:not-focus-within:invisible group-data-stuck:not-focus-within:opacity-0">
+      <div className="group-data-floating:fixed group-data-floating:bottom-[max(1rem,env(safe-area-inset-bottom))] group-data-floating:left-1/2 group-data-floating:z-40 group-data-floating:w-max group-data-floating:-translate-x-1/2 group-data-floating:motion-safe:animate-[range-rise_240ms_cubic-bezier(0.2,0.8,0.2,1)_both] group-data-leaving:motion-safe:animate-[range-sink_160ms_ease-in_both] group-data-floating:[&_[role=tablist]]:shadow-[0_14px_34px_-10px_rgb(12_17_22/0.5),0_2px_6px_-2px_rgb(12_17_22/0.25)]">
         {children}
-      </div>
-      <div className="pointer-events-auto absolute top-2.5 right-0 hidden group-data-stuck:block">
-        {chip}
       </div>
     </div>
   );
 }
 
-function SelectMenuChip({
-  value,
-  onValueChange,
-}: {
-  value: StatsRange;
-  onValueChange: (range: StatsRange) => void;
-}) {
-  const label = useId();
-  return (
-    <>
-      <span id={label} className="sr-only">
-        Range
-      </span>
-      <SelectMenu
-        labelledBy={label}
-        value={value}
-        options={RANGE_OPTIONS}
-        onValueChange={onValueChange}
-        align="end"
-        className="rounded-full border border-border bg-surface px-4 text-[15px] font-semibold text-fg shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      />
-    </>
-  );
-}
+/** A little longer than the 160 ms sink, so it's off screen before it drops back into place. */
+const LEAVE_MS = 200;
 
 function Tile({
   label,

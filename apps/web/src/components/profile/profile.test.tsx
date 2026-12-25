@@ -82,7 +82,11 @@ beforeEach(() => {
     return Promise.resolve(path.includes("streak=false") ? withoutStreak(answer) : answer);
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe("Profile badges", () => {
   it("shows every badge, with progress and the one closest to next", async () => {
@@ -161,55 +165,81 @@ describe("Profile", () => {
     expect(screen.getByText("+1,840")).toBeDefined();
   });
 
-  it("keeps the range switcher in view while you scroll the stats it controls", async () => {
-    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+  /** Puts the range bar's bottom edge `bottom` px from the window's top, then scrolls. */
+  function scrollBarTo(bar: Element, bottom: number) {
+    bar.getBoundingClientRect = () => ({ bottom }) as DOMRect;
+    act(() => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+  }
 
-    const bar = screen.getByRole("tablist", { name: "Range" }).closest("[data-range-bar]");
-
-    expect(bar?.className).toContain("sticky top-0");
-    // Its sticking area is the whole profile, so it never lets go before the end.
-    expect(bar?.parentElement?.className).toContain("contents");
-    // Only the pill takes clicks: the strip beside it passes them to the cards underneath.
-    expect(bar?.className).toContain("pointer-events-none");
-    expect(screen.getByRole("tablist", { name: "Range" }).className).toContain(
-      "pointer-events-auto",
-    );
-  });
-
-  it("swaps the pinned tabs for a small range chip, so they don't cover the cards", async () => {
-    let report: IntersectionObserverCallback = () => {};
-    vi.stubGlobal(
-      "IntersectionObserver",
-      class {
-        constructor(cb: IntersectionObserverCallback) {
-          report = cb;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
+  it("floats the same range tabs at the bottom once they scroll off the top", async () => {
+    // Runs the frame at once; 0 so the component, which stores the id after, sees none pending.
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+      run(0);
+      return 0;
+    });
     render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
     await screen.findByText("Coded on all 2 days.");
     const bar = screen.getByRole("tablist", { name: "Range" }).closest("[data-range-bar]");
+    if (!bar) throw new Error("no range bar");
 
-    act(() =>
-      report(
-        [
-          {
-            isIntersecting: false,
-            boundingClientRect: { top: -1 },
-          } as unknown as IntersectionObserverEntry,
-        ],
-        {} as IntersectionObserver,
-      ),
-    );
-    expect(bar?.hasAttribute("data-stuck")).toBe(true);
-
-    fireEvent.keyDown(screen.getByRole("button", { name: "Range 7 days" }), { key: "Enter" });
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "30 days" }));
-
+    scrollBarTo(bar, 300);
+    expect(bar.hasAttribute("data-floating")).toBe(false);
+    scrollBarTo(bar, -10);
+    expect(bar.hasAttribute("data-floating")).toBe(true);
+    // The same tabs, still working while they float.
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "30 days" }));
     expect(screen.getByRole("tab", { name: "30 days" }).getAttribute("aria-selected")).toBe("true");
-    vi.unstubAllGlobals();
+
+    // Back in place, it sinks away before it drops back into the page, even if you keep going.
+    window.matchMedia = vi
+      .fn()
+      .mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    scrollBarTo(bar, 300);
+    scrollBarTo(bar, 500);
+    expect(bar.hasAttribute("data-leaving")).toBe(true);
+    act(() => vi.advanceTimersByTime(200));
+    expect(bar.hasAttribute("data-floating")).toBe(false);
+
+    // Under reduced motion it drops back at once.
+    window.matchMedia = vi
+      .fn()
+      .mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+    scrollBarTo(bar, -10);
+    scrollBarTo(bar, 300);
+    expect(bar.hasAttribute("data-floating")).toBe(false);
+  });
+
+  it("floats the tabs after a jump straight past them, like End or Back restoring the scroll", async () => {
+    // Runs the frame at once; 0 so the component, which stores the id after, sees none pending.
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => {
+      run(0);
+      return 0;
+    });
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+    const bar = screen.getByRole("tablist", { name: "Range" }).closest("[data-range-bar]");
+    if (!bar) throw new Error("no range bar");
+
+    // Below the window, then above it, with no frame where it was on screen.
+    scrollBarTo(bar, 1200);
+    expect(bar.hasAttribute("data-floating")).toBe(false);
+    scrollBarTo(bar, -3000);
+
+    expect(bar.hasAttribute("data-floating")).toBe(true);
+  });
+
+  it("puts the badges after the charts, so the range sits right above what it changes", async () => {
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+    await screen.findByText("Coded on all 2 days.");
+
+    const dayByDay = screen.getByRole("region", { name: "Day by day" });
+    const badges = screen.getByRole("heading", { name: "Badges" });
+
+    expect(
+      dayByDay.compareDocumentPosition(badges) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("asks for the stats in the browser's time zone", async () => {
