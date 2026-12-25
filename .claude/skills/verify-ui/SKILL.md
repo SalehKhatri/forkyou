@@ -90,7 +90,8 @@ Read the output:
   sideways, text spilling past its box, broken images, images without `alt`, buttons or links
   without a name, fields without a label, duplicate ids, text on a solid background below 4.5:1
   (3:1 if large; `aria-hidden` decoration is exempt), controls whose tap area (an absolutely placed
-  `::before`/`::after` counts) is under 44 × 44 px on phones (links inside a sentence are exempt),
+  `::before`/`::after` counts) is under 44 × 44 px on phones (links inside a sentence, and cells of a
+  grid marked `data-tap-grid` with its reason, are exempt),
   no or two `h1`s or a skipped heading level, anything animating over 10 ms under
   `--reduced-motion reduce`, `--same-size` boxes that changed, motion after a `--states` click
   that brand.md doesn't allow, and layout shift over 0.1 under `--throttle slow`. `·` lines have

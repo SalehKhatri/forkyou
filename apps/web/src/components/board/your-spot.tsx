@@ -91,7 +91,7 @@ export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotPro
           <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
             <a
               href="#me"
-              className="text-sm font-semibold text-accent underline underline-offset-2"
+              className="tap text-sm font-semibold text-accent underline underline-offset-2"
             >
               Jump to your row
             </a>

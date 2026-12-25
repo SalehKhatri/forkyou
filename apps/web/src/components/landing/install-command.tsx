@@ -36,7 +36,7 @@ export function InstallCommand() {
           setCopied(true);
           setCopies((n) => n + 1);
         }}
-        className="min-h-9 cursor-pointer rounded-lg px-3 font-sans text-sm font-semibold text-led-fg hover:bg-led-fg/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent"
+        className="tap min-h-9 cursor-pointer rounded-lg px-3 font-sans text-sm font-semibold text-led-fg hover:bg-led-fg/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent"
       >
         <span className="grid">
           <span className="col-start-1 row-start-1">{copied ? "Copied" : "Copy"}</span>

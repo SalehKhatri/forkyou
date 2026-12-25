@@ -88,7 +88,8 @@ gimmick on a white card. Columns of times use `tabular-nums` so digits line up.
   with the switches), not a sentence about it.
 - **Say each thing once.** **Nothing is "soon"**: ForkYou launches when everything is built.
 - **Inspired, never copied.** Take principles, never another product's fonts, motifs or motion.
-- **Every width.** Phones get their own layout; tap targets 44 px+; names and numbers keep room.
+- **Every width.** Phones get their own layout; tap targets 44 px+ (a small control takes the
+  `tap` utility, an invisible 44 px hit area that moves nothing); names and numbers keep room.
 
 ## The board
 

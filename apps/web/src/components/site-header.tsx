@@ -22,7 +22,7 @@ export async function SiteHeader({ theme }: { theme: Theme }) {
         <Link
           href="/"
           aria-label="ForkYou home"
-          className="inline-flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+          className="tap inline-flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
         >
           {/* biome-ignore lint/performance/noImgElement: the logo is a small SVG */}
           <img src="/brand/logo.svg" alt="" width={34} height={34} />

@@ -431,6 +431,9 @@ function inspectPage({ mobile, reducedMotion }) {
         parentText: el.parentElement?.textContent ?? "",
       };
       if (isLinkInText(link)) continue;
+      // A dense grid of like cells (the heatmap's hours) marks itself: WCAG's spacing exception
+      // covers it, and its own code says why it can't be 44 px.
+      if (el.closest("[data-tap-grid]")) continue;
       if (tooSmallToTap(r.width, r.height))
         smallTapTargets.push(`${describe(el)} ${Math.round(r.width)}×${Math.round(r.height)}px`);
     }

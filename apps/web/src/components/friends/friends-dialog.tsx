@@ -44,7 +44,7 @@ export function FriendsDialog({ initial }: { initial: FriendPeople }) {
               ? `${plural(friends, "friend")}, ${plural(asking, "request")} for you`
               : plural(friends, "friend")
           }
-          className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-[''] font-semibold text-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="tap inline-flex cursor-pointer items-center gap-1.5 rounded-lg font-semibold text-fg underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {plural(friends, "friend")}
           {asking > 0 && (

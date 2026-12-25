@@ -50,7 +50,7 @@ export function ChartSamples({ theme }: { theme: "light" | "dark" }) {
               aria-pressed={k === pick}
               onClick={() => setPick(k)}
               className={cx(
-                "cursor-pointer rounded-full px-3.5 py-1.5 text-sm",
+                "tap cursor-pointer rounded-full px-3.5 py-1.5 text-sm",
                 k === pick ? "bg-fg font-semibold text-bg" : "text-muted",
               )}
             >
