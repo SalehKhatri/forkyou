@@ -46,22 +46,78 @@ describe("TextField", () => {
   });
 });
 
-describe("TextArea and Select", () => {
-  it("are named by their labels", () => {
-    render(
-      <>
-        <TextArea label="Reason" />
-        <Select label="Time window" defaultValue="week">
-          <option value="day">Today</option>
-          <option value="week">This week</option>
-        </Select>
-      </>,
-    );
+describe("TextArea", () => {
+  it("is named by its label", () => {
+    render(<TextArea label="Reason" />);
 
     expect(screen.getByRole("textbox", { name: "Reason" })).toBeDefined();
-    expect((screen.getByRole("combobox", { name: "Time window" }) as HTMLSelectElement).value).toBe(
-      "week",
+  });
+});
+
+const WINDOWS = [
+  { value: "day", label: "Today" },
+  { value: "week", label: "This week" },
+];
+
+describe("Select", () => {
+  it("is a button named by its label and the current choice, not the browser's select", () => {
+    render(<Select label="Time window" value="week" options={WINDOWS} onValueChange={() => {}} />);
+
+    expect(screen.getByRole("button", { name: "Time window This week" })).toBeDefined();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("opens a menu with the current choice checked, and says what was picked", () => {
+    const picked = vi.fn();
+    render(<Select label="Time window" value="week" options={WINDOWS} onValueChange={picked} />);
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Time window This week" }), {
+      key: "Enter",
+    });
+    expect(
+      screen.getByRole("menuitemradio", { name: "This week" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Today" }));
+
+    expect(picked).toHaveBeenCalledWith("day");
+  });
+
+  it("names the open menu after its label", () => {
+    render(<Select label="Time window" value="week" options={WINDOWS} onValueChange={() => {}} />);
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Time window This week" }), {
+      key: "Enter",
+    });
+
+    expect(screen.getByRole("menu", { name: "Time window" })).toBeDefined();
+  });
+
+  it("doesn't report a pick of the choice already made, as a select wouldn't", () => {
+    const picked = vi.fn();
+    render(<Select label="Time window" value="week" options={WINDOWS} onValueChange={picked} />);
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Time window This week" }), {
+      key: "Enter",
+    });
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "This week" }));
+
+    expect(picked).not.toHaveBeenCalled();
+  });
+
+  it("reads its error out and marks itself invalid", () => {
+    render(
+      <Select
+        label="Role"
+        value="day"
+        options={WINDOWS}
+        onValueChange={() => {}}
+        error="Pick a role."
+      />,
     );
+    const button = screen.getByRole("button", { name: "Role Today" });
+
+    expect(button.getAttribute("aria-invalid")).toBe("true");
+    expect(button.getAttribute("aria-describedby")).toBeTruthy();
   });
 });
 

@@ -29,6 +29,12 @@ const row = (name: string) =>
     .getAllByRole("listitem")
     .find((li) => li.textContent?.includes(name)) as HTMLElement;
 
+/** Opens the role menu named `name` and picks `role`. */
+function pickRole(name: RegExp, role: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemradio", { name: role }));
+}
+
 async function search(text: string) {
   fireEvent.change(screen.getByLabelText("Find the account to appoint"), {
     target: { value: text },
@@ -60,21 +66,17 @@ describe("StaffMembers, for super admins", () => {
     render(<StaffMembers members={MEMBERS} canManage now={NOW} />);
 
     expect(within(row("grace")).getByText("from server config")).toBeDefined();
-    expect(within(row("grace")).queryByRole("combobox")).toBeNull();
-    expect(
-      (within(row("ada")).getByRole("combobox", { name: "Role for ada" }) as HTMLSelectElement)
-        .value,
-    ).toBe("admin");
+    expect(within(row("grace")).queryByRole("button", { name: /^Role for/ })).toBeNull();
+    expect(within(row("ada")).getByRole("button", { name: "Role for ada Admin" })).toBeDefined();
   });
 
   it("changes a role at once", async () => {
     api.mockResolvedValueOnce({ username: "linus", avatarUrl: null, role: "admin" });
     render(<StaffMembers members={MEMBERS} canManage now={NOW} />);
 
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Role for linus/ }), { key: "Enter" });
     await act(async () => {
-      fireEvent.change(screen.getByRole("combobox", { name: "Role for linus" }), {
-        target: { value: "admin" },
-      });
+      fireEvent.click(screen.getByRole("menuitemradio", { name: "Admin" }));
     });
 
     expect(api).toHaveBeenCalledWith("/v1/staff/members/linus", {
@@ -125,9 +127,7 @@ describe("Appointing someone", () => {
     expect(screen.getByText("Hidden")).toBeDefined();
 
     api.mockResolvedValueOnce({ username: "Rook", avatarUrl: null, role: "admin" });
-    fireEvent.change(screen.getByRole("combobox", { name: "Role" }), {
-      target: { value: "admin" },
-    });
+    pickRole(/^Role (Moderator|Admin)$/, "Admin");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Appoint Rook" }));
     });

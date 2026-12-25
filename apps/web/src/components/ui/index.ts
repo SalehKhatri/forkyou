@@ -3,6 +3,7 @@ export { Button, ButtonLink, buttonClass } from "./button";
 export { Dialog, DialogClose } from "./dialog";
 export { Checkbox, Select, Switch, TextArea, TextField } from "./form";
 export { LanguageLogo, LanguageLogos } from "./language";
+export { SelectMenu, type SelectOption } from "./select-menu";
 export { Skeleton } from "./skeleton";
 export { Card, CardTitle, LedPanel, Notice } from "./surface";
 export { Tab, TabList, TabPanel, Tabs } from "./tabs";

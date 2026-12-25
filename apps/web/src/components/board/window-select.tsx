@@ -4,6 +4,9 @@ import { LEADERBOARD_RANGES, type LeaderboardRange } from "@forkyou/shared";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { type WhoseBoard, WINDOW_LABEL } from "@/lib/board";
+import { SelectMenu } from "../ui";
+
+const OPTIONS = LEADERBOARD_RANGES.map((r) => ({ value: r, label: WINDOW_LABEL[r] }));
 
 /** Changing it loads that window's board, on the same tab. */
 export function WindowSelect({
@@ -14,42 +17,21 @@ export function WindowSelect({
   board?: WhoseBoard;
 }) {
   const router = useRouter();
-  const id = useId();
+  const label = useId();
   return (
-    <span className="relative inline-flex">
-      <label htmlFor={id} className="sr-only">
+    <>
+      <span id={label} className="sr-only">
         Time window
-      </label>
-      <select
-        id={id}
+      </span>
+      <SelectMenu
+        labelledBy={label}
         value={range}
-        onChange={(e) =>
-          router.push(boardHref(e.target.value as LeaderboardRange, board), { scroll: false })
-        }
-        className="min-h-11 cursor-pointer appearance-none rounded-full border border-led-line bg-led-raised pr-10 pl-4 text-[15px] font-semibold text-led-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent"
-      >
-        {LEADERBOARD_RANGES.map((r) => (
-          <option key={r} value={r}>
-            {WINDOW_LABEL[r]}
-          </option>
-        ))}
-      </select>
-      <svg
-        aria-hidden
-        width="12"
-        height="12"
-        viewBox="0 0 12 12"
-        className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-led-fg"
-      >
-        <path
-          d="M2 4l4 4 4-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
-      </svg>
-    </span>
+        options={OPTIONS}
+        onValueChange={(r) => router.push(boardHref(r, board), { scroll: false })}
+        align="end"
+        className="rounded-full border border-led-line bg-led-raised pr-3.5 pl-4 text-[15px] font-semibold text-led-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent"
+      />
+    </>
   );
 }
 

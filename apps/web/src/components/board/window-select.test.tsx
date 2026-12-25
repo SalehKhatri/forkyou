@@ -9,25 +9,35 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 beforeEach(() => push.mockReset());
 afterEach(cleanup);
 
-describe("WindowSelect", () => {
-  it("is a labelled choice of the three rolling windows", () => {
-    render(<WindowSelect range="day" />);
-    const select = screen.getByRole("combobox", { name: "Time window" }) as HTMLSelectElement;
+function choose(current: string, next: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: `Time window ${current}` }), {
+    key: "Enter",
+  });
+  fireEvent.click(screen.getByRole("menuitemradio", { name: next }));
+}
 
-    expect(select.value).toBe("day");
-    expect([...select.options].map((o) => o.textContent)).toEqual([
+describe("WindowSelect", () => {
+  it("is a labelled choice of the three rolling windows, the current one checked", () => {
+    render(<WindowSelect range="day" />);
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Time window Last 24 hours" }), {
+      key: "Enter",
+    });
+
+    expect(screen.getAllByRole("menuitemradio").map((o) => o.textContent)).toEqual([
       "Last 24 hours",
       "Last 7 days",
       "Last 30 days",
     ]);
+    expect(
+      screen.getByRole("menuitemradio", { name: "Last 24 hours" }).getAttribute("aria-checked"),
+    ).toBe("true");
   });
 
   it("loads the chosen board without jumping to the top", () => {
     render(<WindowSelect range="day" />);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Time window" }), {
-      target: { value: "month" },
-    });
+    choose("Last 24 hours", "Last 30 days");
 
     expect(push).toHaveBeenCalledWith("/leaderboard?range=month", { scroll: false });
   });
@@ -35,9 +45,7 @@ describe("WindowSelect", () => {
   it("stays on the friends board when you change the window", () => {
     render(<WindowSelect range="day" board="friends" />);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Time window" }), {
-      target: { value: "week" },
-    });
+    choose("Last 24 hours", "Last 7 days");
 
     expect(push).toHaveBeenCalledWith("/leaderboard?range=week&board=friends", { scroll: false });
   });
