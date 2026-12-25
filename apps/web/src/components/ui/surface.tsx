@@ -89,8 +89,14 @@ export function Notice({
   title,
   children,
   className,
+  compact = false,
   ...props
-}: { tone?: NoticeTone; title?: ReactNode } & ComponentProps<"div">) {
+}: {
+  tone?: NoticeTone;
+  title?: ReactNode;
+  /** Drops the icon on phones, for a notice holding rows of its own that need the width. */
+  compact?: boolean;
+} & ComponentProps<"div">) {
   const t = tones[tone];
   return (
     <div
@@ -101,8 +107,8 @@ export function Notice({
       )}
       {...props}
     >
-      {t.icon}
-      <div className="flex flex-col gap-1">
+      {compact ? <span className="mt-1.5 max-sm:hidden">{t.icon}</span> : t.icon}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         {title && <strong className="font-semibold">{title}</strong>}
         <div>{children}</div>
       </div>

@@ -8,11 +8,10 @@ export function FriendsSettings() {
         Friends
       </h2>
       <p className="m-0 text-[15px] text-muted">
-        Friends race you on a board of your own and see your profile even when it's off. Your
-        friends, requests, the people you blocked and your profile link are on the Friends page.
+        Friends, requests and blocks have their own page.
       </p>
       <ButtonLink href="/friends" className="self-start">
-        Go to Friends
+        Open Friends
       </ButtonLink>
     </Card>
   );

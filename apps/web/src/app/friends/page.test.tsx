@@ -74,17 +74,24 @@ describe("/friends", () => {
     ).toBeDefined();
   });
 
-  it("has a sleepy Ember and the link to send when you have nobody yet", async () => {
+  it("has a sleepy Ember, the link to send and empty cards when you have nobody yet", async () => {
     server.getMe.mockResolvedValue(ME);
     server.getFriends.mockResolvedValue(lists({}));
 
     render(await FriendsPage());
 
     expect(screen.getByText("0 friends")).toBeDefined();
-    expect(screen.getByText(/No friends yet/)).toBeDefined();
+    expect(screen.getByText("Send your profile link to the people you know.")).toBeDefined();
     expect(screen.getByRole("button", { name: "Copy your profile link" })).toBeDefined();
     expect(screen.queryByRole("link", { name: "Friends board" })).toBeNull();
-    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    // The cards are always there, each saying what's in it.
+    for (const heading of ["Your friends (0)", "Requests you sent (0)", "Blocked (0)"]) {
+      expect(screen.getByRole("heading", { level: 2, name: heading })).toBeDefined();
+    }
+    expect(screen.getByText("No friends yet.")).toBeDefined();
+    expect(screen.getByText("No requests waiting.")).toBeDefined();
+    expect(screen.getByText("You haven't blocked anyone.")).toBeDefined();
+    expect(screen.queryByRole("heading", { name: /Requests for you/ })).toBeNull();
   });
 
   it("offers no profile link while staff hide you, and says why", async () => {

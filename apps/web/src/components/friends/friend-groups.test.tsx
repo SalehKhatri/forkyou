@@ -23,15 +23,7 @@ const ALL: FriendGroup[] = ["incoming", "outgoing", "friends", "blocked"];
 /** Keeps the lists as a parent does. */
 function Harness({ initial, groups = ALL }: { initial: FriendPeople; groups?: FriendGroup[] }) {
   const [people, setPeople] = useState(initial);
-  return (
-    <FriendGroups
-      people={people}
-      setPeople={setPeople}
-      groups={groups}
-      label="Your people"
-      empty={<p>Nobody here</p>}
-    />
-  );
+  return <FriendGroups people={people} setPeople={setPeople} groups={groups} label="Your people" />;
 }
 
 const click = (name: string | RegExp) =>
@@ -41,13 +33,6 @@ const click = (name: string | RegExp) =>
 const group = (name: string) => screen.queryByRole("region", { name });
 
 describe("FriendGroups", () => {
-  it("shows what's empty when every group asked for is", () => {
-    render(<Harness initial={{ ...EMPTY, blocked: [person("eve")] }} groups={["friends"]} />);
-
-    expect(screen.getByText("Nobody here")).toBeDefined();
-    expect(screen.queryByText("eve")).toBeNull();
-  });
-
   it("lists requests, friends and blocks in their own groups, linking only friends", () => {
     render(
       <Harness
@@ -107,7 +92,7 @@ describe("FriendGroups", () => {
       ["/v1/friends/requests/linus", { method: "DELETE" }],
       ["/v1/friends/requests/ken", { method: "DELETE" }],
     ]);
-    expect(screen.getByText("Nobody here")).toBeDefined();
+    expect(screen.queryByRole("heading")).toBeNull();
   });
 
   it("asks before removing a friend, and removes them", async () => {
@@ -259,7 +244,9 @@ describe("FriendGroups", () => {
 
     await click("Accept linus");
 
-    expect(screen.getByRole("alert").textContent).toBe("Friend request not found");
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Couldn't accept linus: Friend request not found",
+    );
     expect(within(group("Requests for you") as HTMLElement).getByText("linus")).toBeDefined();
     expect(refresh).not.toHaveBeenCalled();
   });

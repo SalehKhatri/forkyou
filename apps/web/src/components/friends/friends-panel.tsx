@@ -30,76 +30,73 @@ export function FriendsPanel({
     setPeople(initial);
   }
   const friends = people.friends.length;
-  const groups = (g: Parameters<typeof FriendGroups>[0]["groups"], label: string) => (
-    <FriendGroups people={people} setPeople={setPeople} groups={g} label={label} headingLevel={2} />
+  const hero = (
+    <Card
+      aria-labelledby="friends-count"
+      className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+    >
+      <div className="flex flex-col gap-4">
+        <p
+          id="friends-count"
+          className="m-0 font-display text-[clamp(34px,5vw,48px)] leading-none font-bold tracking-[-0.03em] tabular-nums"
+        >
+          {plural(friends, "friend")}
+        </p>
+        {hidden && (
+          <p className="m-0 text-[15px] text-muted">
+            While you're hidden from the board, people can't find your profile, so new friends can't
+            add you.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {!hidden && <CopyProfileLink username={username} />}
+          {friends > 0 && (
+            <ButtonLink href="/leaderboard?range=week&board=friends">Friends board</ButtonLink>
+          )}
+        </div>
+      </div>
+      <Ember
+        size={friends > 0 ? 88 : 72}
+        label="Ember"
+        lines={[
+          // The count is right beside her, so she adds what to do, not the number again.
+          hidden
+            ? { mood: "focus", text: "Your friends stay your friends while you're hidden." }
+            : friends > 0
+              ? { mood: "happy", text: "Send your profile link to race more people." }
+              : { mood: "sleep", text: "Send your profile link to the people you know." },
+        ]}
+      />
+    </Card>
   );
 
+  // One FriendGroups for every section, so a single state runs the confirms, the focus and what's
+  // announced; it only hands each group back to be placed.
   return (
-    <div className="flex flex-col gap-5.5">
-      {people.incoming.length > 0 && (
-        <Notice tone="info">{groups(["incoming"], "Requests waiting for you")}</Notice>
-      )}
-
-      <Card
-        aria-labelledby="friends-count"
-        className="grid items-center gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-      >
-        <div className="flex flex-col gap-4">
-          <p
-            id="friends-count"
-            className="m-0 font-display text-[clamp(34px,5vw,48px)] leading-none font-extrabold tracking-[-0.03em] tabular-nums"
-          >
-            {plural(friends, "friend")}
-          </p>
-          {hidden && (
-            <p className="m-0 text-[15px] text-muted">
-              While you're hidden from the board, people can't find your profile, so new friends
-              can't add you.
-            </p>
+    <FriendGroups
+      people={people}
+      setPeople={setPeople}
+      groups={["incoming", "friends", "outgoing", "blocked"]}
+      label="Your friends and requests"
+      headingLevel={2}
+      layout={(parts) => (
+        <div className="flex flex-col gap-5.5">
+          {people.incoming.length > 0 && (
+            <Notice tone="info" compact>
+              {parts.incoming}
+            </Notice>
           )}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {!hidden && <CopyProfileLink username={username} />}
-            {friends > 0 && (
-              <ButtonLink href="/leaderboard?range=week&board=friends">Friends board</ButtonLink>
-            )}
-          </div>
-        </div>
-        <Ember
-          size={friends > 0 ? 88 : 72}
-          label="Ember"
-          lines={[
-            friends > 0
-              ? {
-                  mood: "happy",
-                  text: hidden
-                    ? `You race ${plural(friends, "friend")}.`
-                    : `You race ${plural(friends, "friend")}. Send your profile link to race more.`,
-                }
-              : {
-                  mood: "sleep",
-                  text: hidden
-                    ? "No friends yet."
-                    : "No friends yet. Send your profile link to the people you know.",
-                },
-          ]}
-        />
-      </Card>
-
-      {(friends > 0 || people.outgoing.length > 0 || people.blocked.length > 0) && (
-        <div className="grid items-start gap-5.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-          {friends > 0 ? (
-            <Card>{groups(["friends"], "Everyone you race")}</Card>
-          ) : (
-            <span className="hidden lg:block" />
-          )}
-          <div className="flex flex-col gap-5.5">
-            {people.outgoing.length > 0 && (
-              <Card>{groups(["outgoing"], "Requests waiting on others")}</Card>
-            )}
-            {people.blocked.length > 0 && <Card>{groups(["blocked"], "People you blocked")}</Card>}
+          {hero}
+          {/* Always there, empty or not, so the page keeps its shape and each says what's next. */}
+          <div className="grid items-start gap-5.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+            <Card>{parts.friends}</Card>
+            <div className="flex flex-col gap-5.5">
+              <Card>{parts.outgoing}</Card>
+              <Card>{parts.blocked}</Card>
+            </div>
           </div>
         </div>
       )}
-    </div>
+    />
   );
 }

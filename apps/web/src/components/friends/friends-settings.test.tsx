@@ -10,7 +10,7 @@ describe("FriendsSettings", () => {
     render(<FriendsSettings />);
 
     expect(screen.getByRole("heading", { name: "Friends" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "Go to Friends" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "Open Friends" }).getAttribute("href")).toBe(
       "/friends",
     );
   });
