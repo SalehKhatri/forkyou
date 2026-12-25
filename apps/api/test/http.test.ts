@@ -149,6 +149,16 @@ describe("misc", () => {
     expect(await (await app.request("/health")).json()).toEqual({ status: "ok" });
   });
 
+  it("names itself and links its docs at /, instead of a 404", async () => {
+    const res = await app.request("/");
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      name: "ForkYou API",
+      docs: "https://github.com/SalehKhatri/forkyou/blob/main/docs/api.md",
+    });
+  });
+
   it("answers 1.x extension endpoints with 410", async () => {
     const res = await app.request("/activities/sync", json([]));
     expect(res.status).toBe(410);

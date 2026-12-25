@@ -32,8 +32,8 @@ be cached:
 | `GET /v1/users/:username`         | `public, max-age=30` signed out; `private, no-store` signed in (blocks change the answer) |
 | `GET /v1/users/:username/private` | `public, max-age=30` signed out; `private, no-store` signed in                            |
 
-The rest send none: errors from the public endpoints, unknown routes, `GET /health`, the `/auth`
-endpoints and the `410` answers to ForkYou 1.x extensions.
+The rest send none: errors from the public endpoints, unknown routes, `GET /`, `GET /health`, the
+`/auth` endpoints and the `410` answers to ForkYou 1.x extensions.
 
 ## Errors
 
@@ -111,6 +111,7 @@ Every route the API serves, read from `apps/api/src/routes/`. The sections below
 
 | Method | Path                                           | Auth                 | Validates                                                               |
 | ------ | ---------------------------------------------- | -------------------- | ----------------------------------------------------------------------- |
+| GET    | `/`                                            | public               | —                                                                       |
 | GET    | `/health`                                      | public               | —                                                                       |
 | GET    | `/auth/github`                                 | public               | —                                                                       |
 | GET    | `/auth/github/callback`                        | public               | —                                                                       |
@@ -608,10 +609,15 @@ days. Nothing happens to a flagged account; staff decide. Thresholds: `REVIEW` i
 | `no_breaks`   | 8 hours or more with no gap between sessions longer than 10 minutes                                 | `from`, `to`, `seconds` (the span)   |
 | `sudden_jump` | 20 hours or more in the last 7 UTC days, and at least 5× their average week over the 3 weeks before | `weekSeconds`, `baselineWeekSeconds` |
 
+### `GET /`
+
+`200 {"name":"ForkYou API","docs":"<this page on GitHub>"}`, for anyone who opens the API's address.
+
 ### `GET /health`
 
 `200 {"status":"ok"}`, or `503 {"status":"degraded","db":"unreachable"}` if the database is
-unreachable.
+unreachable. Never cached: the check is one `select 1`, so monitors can ping it as often as they
+like, and a cached answer would hide an outage.
 
 ### ForkYou 1.x paths
 
