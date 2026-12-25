@@ -9,7 +9,7 @@ import {
   type StatsResponse,
   type StatsWithoutStreak,
 } from "@forkyou/shared";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/api.client";
 import { cx } from "@/lib/cx";
 import { formatDate, formatDuration } from "@/lib/format";
@@ -36,6 +36,7 @@ import {
   Card,
   LedPanel,
   Notice,
+  SelectMenu,
   Skeleton,
   Tab,
   TabList,
@@ -223,8 +224,20 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
 
       {nudge && <ShareNudge nudge={nudge} />}
 
-      <Tabs value={range} onValueChange={(v) => setRange(v as StatsRange)}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* `contents`, so the bar's sticking area is the whole profile: once it reaches the top it
+          stays there to the end. Only the tabs stick, so the strip stays short on a phone. */}
+      <Tabs value={range} onValueChange={(v) => setRange(v as StatsRange)} className="contents">
+        <RangeBar chip={<SelectMenuChip value={range} onValueChange={setRange} />}>
+          <TabList aria-label="Range" className="pointer-events-auto">
+            {STATS_RANGES.map((r) => (
+              <Tab key={r} value={r}>
+                {RANGE_LABEL[r]}
+              </Tab>
+            ))}
+          </TabList>
+        </RangeBar>
+
+        <TabPanel value={range} aria-busy={!stats} className="flex flex-col gap-5.5">
           <p className="m-0 min-h-6 text-[15px] text-muted">
             {shown && (
               <>
@@ -233,16 +246,6 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
               </>
             )}
           </p>
-          <TabList aria-label="Range">
-            {STATS_RANGES.map((r) => (
-              <Tab key={r} value={r}>
-                {RANGE_LABEL[r]}
-              </Tab>
-            ))}
-          </TabList>
-        </div>
-
-        <TabPanel value={range} aria-busy={!stats} className="mt-5.5 flex flex-col gap-5.5">
           {error && (
             <Notice tone="danger" role="alert">
               Your stats didn't load: {error}
@@ -324,6 +327,76 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
       </Tabs>
       <EarnedToast unseen={badges.unseen} onDismiss={badges.clearUnseen} />
     </div>
+  );
+}
+
+const RANGE_OPTIONS = STATS_RANGES.map((r) => ({ value: r, label: RANGE_LABEL[r] }));
+
+/**
+ * The range tabs, pinned to the top once you scroll past them. Pinned, they give way to a small
+ * chip in the corner, so they don't cover the cards; it keeps its height, so nothing below jumps.
+ * The strip around them lets clicks through to the cards underneath.
+ */
+function RangeBar({ children, chip }: { children: ReactNode; chip: ReactNode }) {
+  const probe = useRef<HTMLSpanElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = probe.current;
+    if (!el || typeof IntersectionObserver !== "function") return;
+    // The probe sits 1 px above the bar, so it leaves the window when the bar pins. The window is
+    // shrunk by 1 px at the top: resting on its edge would still count as inside.
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        setStuck(entry ? !entry.isIntersecting && entry.boundingClientRect.top < 1 : false),
+      { rootMargin: "-1px 0px 0px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div
+      data-range-bar
+      data-stuck={stuck ? "" : undefined}
+      className="group pointer-events-none sticky top-0 z-20 py-2.5"
+    >
+      <span
+        ref={probe}
+        aria-hidden
+        className="pointer-events-none absolute -top-px left-0 h-px w-px"
+      />
+      {/* Still shown while a tab has keyboard focus, so focus never lands on something hidden. */}
+      <div className="transition-opacity duration-150 group-data-stuck:not-focus-within:invisible group-data-stuck:not-focus-within:opacity-0">
+        {children}
+      </div>
+      <div className="pointer-events-auto absolute top-2.5 right-0 hidden group-data-stuck:block">
+        {chip}
+      </div>
+    </div>
+  );
+}
+
+function SelectMenuChip({
+  value,
+  onValueChange,
+}: {
+  value: StatsRange;
+  onValueChange: (range: StatsRange) => void;
+}) {
+  const label = useId();
+  return (
+    <>
+      <span id={label} className="sr-only">
+        Range
+      </span>
+      <SelectMenu
+        labelledBy={label}
+        value={value}
+        options={RANGE_OPTIONS}
+        onValueChange={onValueChange}
+        align="end"
+        className="rounded-full border border-border bg-surface px-4 text-[15px] font-semibold text-fg shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      />
+    </>
   );
 }
 

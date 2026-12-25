@@ -32,8 +32,9 @@ export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotPro
   const friends = board === "friends";
   const spot = findSpot(entries, me.username, { board });
   const heading = (friends ? FRIENDS_SPOT_HEADING : SPOT_HEADING)[range];
+  // Your own face is decoration here (the board row is yours): on a phone the words need the room.
   const avatar = (
-    <span className="shrink-0 rounded-full border-4 border-surface shadow-[0_0_0_2px_var(--accent),0_10px_24px_-12px_rgb(12_17_22/0.35)]">
+    <span className="hidden shrink-0 rounded-full border-4 border-surface shadow-[0_0_0_2px_var(--accent),0_10px_24px_-12px_rgb(12_17_22/0.35)] sm:block">
       <Avatar src={me.avatarUrl} name={me.username} size={56} />
     </span>
   );
@@ -61,9 +62,9 @@ export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotPro
       aria-labelledby="your-spot"
       className="grid items-center gap-x-10 gap-y-6 px-7 py-6 md:grid-cols-2 lg:grid-cols-3"
     >
-      <div className="flex items-center gap-4.5">
+      <div className="flex items-start gap-4.5">
         {avatar}
-        <div className="flex flex-col gap-0.5">
+        <div className="flex min-w-0 flex-col gap-1">
           <h2 id="your-spot" className="text-sm font-semibold text-muted">
             {heading}
           </h2>
@@ -87,7 +88,7 @@ export function YourSpot({ entries, range, me, board = "everyone" }: YourSpotPro
               {movementText(spot.movement, range)}.
             </p>
           )}
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
             <a
               href="#me"
               className="text-sm font-semibold text-accent underline underline-offset-2"

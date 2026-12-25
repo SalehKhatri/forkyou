@@ -156,6 +156,15 @@ html {
   color-scheme: light;
 }
 
+/* On the profile the range tabs stay pinned: keep focused controls below them clear of the bar.
+   Not scroll-padding on <html>, which made picking a tab scroll the page up. */
+[data-range-bar] ~ * :is(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-top: 5rem;
+}
+[data-range-bar] [id] {
+  scroll-margin-top: 0;
+}
+
 /* A same-page link lands its target a little below the window's edge, not flush with it. */
 :where([id]) {
   scroll-margin-top: 2.5rem;

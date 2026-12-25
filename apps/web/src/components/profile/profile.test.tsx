@@ -161,6 +161,57 @@ describe("Profile", () => {
     expect(screen.getByText("+1,840")).toBeDefined();
   });
 
+  it("keeps the range switcher in view while you scroll the stats it controls", async () => {
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+
+    const bar = screen.getByRole("tablist", { name: "Range" }).closest("[data-range-bar]");
+
+    expect(bar?.className).toContain("sticky top-0");
+    // Its sticking area is the whole profile, so it never lets go before the end.
+    expect(bar?.parentElement?.className).toContain("contents");
+    // Only the pill takes clicks: the strip beside it passes them to the cards underneath.
+    expect(bar?.className).toContain("pointer-events-none");
+    expect(screen.getByRole("tablist", { name: "Range" }).className).toContain(
+      "pointer-events-auto",
+    );
+  });
+
+  it("swaps the pinned tabs for a small range chip, so they don't cover the cards", async () => {
+    let report: IntersectionObserverCallback = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: IntersectionObserverCallback) {
+          report = cb;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
+    await screen.findByText("Coded on all 2 days.");
+    const bar = screen.getByRole("tablist", { name: "Range" }).closest("[data-range-bar]");
+
+    act(() =>
+      report(
+        [
+          {
+            isIntersecting: false,
+            boundingClientRect: { top: -1 },
+          } as unknown as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      ),
+    );
+    expect(bar?.hasAttribute("data-stuck")).toBe(true);
+
+    fireEvent.keyDown(screen.getByRole("button", { name: "Range 7 days" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "30 days" }));
+
+    expect(screen.getByRole("tab", { name: "30 days" }).getAttribute("aria-selected")).toBe("true");
+    vi.unstubAllGlobals();
+  });
+
   it("asks for the stats in the browser's time zone", async () => {
     render(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
     await screen.findByText("Coded on all 2 days.");
