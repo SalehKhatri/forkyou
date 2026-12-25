@@ -20,6 +20,10 @@ import { Avatar, LanguageLogo, Medal, OnlineDot } from "../ui";
 export const BOARD_COLUMNS =
   "grid grid-cols-[36px_minmax(0,1fr)_68px] items-center gap-2.5 @2xs:grid-cols-[44px_30px_minmax(0,1fr)_88px] @2xs:gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_88px] @md:gap-2.5 @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_104px] @2xl:gap-3.5";
 
+/** BOARD_COLUMNS without the rank, for a row drawn off the board: an empty column looks indented. */
+const UNRANKED_COLUMNS =
+  "grid grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-2.5 @2xs:grid-cols-[30px_minmax(0,1fr)_88px] @2xs:gap-3 @md:grid-cols-[30px_minmax(0,1fr)_92px_24px_88px] @md:gap-2.5 @2xl:grid-cols-[34px_minmax(0,1fr)_96px_140px_104px] @2xl:gap-3.5";
+
 const NAME = "truncate font-bold";
 
 /** Matched to the time column's width in BOARD_COLUMNS. */
@@ -115,7 +119,7 @@ export function BoardRow({
       <div
         data-style={style}
         className={cx(
-          BOARD_COLUMNS,
+          rank === null ? UNRANKED_COLUMNS : BOARD_COLUMNS,
           "relative rounded-[14px] border px-2.5 py-2.5 @2xs:px-3.5",
           styled
             ? STYLE_CLASS[style]
@@ -126,22 +130,24 @@ export function BoardRow({
           href && !styled && !you && "has-[a:hover]:border-led-line has-[a:hover]:bg-led-off",
         )}
       >
-        <span className="flex items-center">
-          {rank === null ? null : rank <= 3 ? (
-            <Medal rank={rank as 1 | 2 | 3} className="ring-sticker-edge!" />
-          ) : (
-            <span
-              className={cx(
-                "font-pixel text-lg tabular-nums @2xs:pl-2 @2xs:text-xl",
-                styled ? "text-(--row-rank)" : you ? "text-led-accent" : "text-led-muted",
-              )}
-            >
-              <span className="sr-only">Rank </span>
-              {String(rank).padStart(2, "0")}
-            </span>
-          )}
-        </span>
-        <span data-cell="avatar" className="hidden @2xs:flex">
+        {rank !== null && (
+          <span className="flex items-center">
+            {rank <= 3 ? (
+              <Medal rank={rank as 1 | 2 | 3} className="ring-sticker-edge!" />
+            ) : (
+              <span
+                className={cx(
+                  "font-pixel text-lg tabular-nums @2xs:pl-2 @2xs:text-xl",
+                  styled ? "text-(--row-rank)" : you ? "text-led-accent" : "text-led-muted",
+                )}
+              >
+                <span className="sr-only">Rank </span>
+                {String(rank).padStart(2, "0")}
+              </span>
+            )}
+          </span>
+        )}
+        <span data-cell="avatar" className={rank === null ? "flex" : "hidden @2xs:flex"}>
           <Avatar src={entry.avatarUrl} name={entry.username} size={32} onLedPanel />
         </span>
         <span className="flex min-w-0 flex-col">

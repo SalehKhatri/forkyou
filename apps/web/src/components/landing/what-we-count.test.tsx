@@ -70,14 +70,14 @@ describe("WhatWeCount", () => {
     ]);
   });
 
-  it("shows the coding-now dot to everyone only if you allow it, and never to moderators", () => {
+  it("shows the coding-now dot only if you allow it, and moderators when you were last seen", () => {
     render(<WhatWeCount />);
 
     expect(row("“Coding now” dot and language")).toEqual([
       "if you allow it",
       "if you allow it",
       "Yes",
-      "No",
+      "last seen",
     ]);
   });
 

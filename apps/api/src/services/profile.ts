@@ -93,15 +93,13 @@ async function buildProfile(
     return entry ? [{ range, entry }] : [];
   });
   const weekEntry = onBoard.find((b) => b.range === "week")?.entry;
-  const tz = user.timeZone ?? "UTC";
-  const [week, active, earned] = await Promise.all([
+  const [week, streak, earned] = await Promise.all([
     weekEntry
       ? { totalSeconds: weekEntry.totalSeconds, topLanguage: weekEntry.topLanguage }
       : weekFromSessions(db, user.id, now),
-    dayTotals(db, user.id, tz),
+    currentStreak(db, user, now),
     bestTiersEarned(db, user.id),
   ]);
-  const shown = (badge: BadgeId) => user.showMomentBadges || !BADGES[badge].moment;
 
   return {
     username: user.username,
@@ -116,10 +114,28 @@ async function buildProfile(
     codingNow: isOnline(user, now)
       ? { language: user.showLanguage ? user.presenceLanguage : null }
       : null,
-    streak: countStreaks(
-      active.map((d) => d.day),
-      dayIn(now, tz),
-    ).current,
+    streak,
+    ...shownBadges(user, earned),
+  };
+}
+
+/** In their own saved time zone, UTC until it's known. */
+export async function currentStreak(db: Db, user: User, now: Date): Promise<number> {
+  const tz = user.timeZone ?? "UTC";
+  const active = await dayTotals(db, user.id, tz);
+  return countStreaks(
+    active.map((d) => d.day),
+    dayIn(now, tz),
+  ).current;
+}
+
+/** What others may see of someone's badges and row: moment ones only while they show them. */
+export function shownBadges(
+  user: User,
+  earned: ReadonlyMap<BadgeId, number>,
+): Pick<PublicProfile, "badges" | "row"> {
+  const shown = (badge: BadgeId) => user.showMomentBadges || !BADGES[badge].moment;
+  return {
     badges: BADGE_IDS.filter((badge) => shown(badge) && earned.has(badge)).map((badge) => ({
       badge,
       tier: earned.get(badge) ?? 0,

@@ -19,7 +19,9 @@ import { likeEscape, usernameIs } from "../db/username.js";
 import type { Env } from "../env.js";
 import { outranks, seesStaff, staffRoleOf } from "../lib/staff.js";
 import { days } from "../lib/time.js";
+import { bestTiersEarned } from "./badges.js";
 import { hideFromLeaderboard, listHiddenFromLeaderboard, showOnLeaderboard } from "./moderation.js";
+import { currentStreak, shownBadges } from "./profile.js";
 import { getUserStats } from "./stats.js";
 
 /**
@@ -281,7 +283,7 @@ export async function lookupUser(
   if (!user) return null;
 
   const window = (n: number) => new Date(now.getTime() - days(n)).toISOString();
-  const [[keys], [recent], stats] = await Promise.all([
+  const [[keys], [recent], stats, earned, streak] = await Promise.all([
     db
       .select({
         active: sql<number>`count(*)::int`,
@@ -296,6 +298,8 @@ export async function lookupUser(
       from coding_sessions
       where user_id = ${user.id} and started_at >= ${window(30)}::timestamptz`),
     getUserStats(db, user.id, { range, tz }, now),
+    bestTiersEarned(db, user.id),
+    currentStreak(db, user, now),
   ]);
 
   return {
@@ -318,6 +322,8 @@ export async function lookupUser(
     },
     recent: recent ?? { day: 0, week: 0, month: 0 },
     stats: { ...stats, projects: [] },
+    streak,
+    ...shownBadges(user, earned),
   };
 }
 
