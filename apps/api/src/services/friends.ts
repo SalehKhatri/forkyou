@@ -18,7 +18,7 @@ import { AppError, notFound } from "../lib/errors.js";
 import { notifyFriend } from "../lib/events.js";
 
 /**
- * Friends and friend requests (ADR 0027). A friendship is mutual: one person asks, the other
+ * Friends and friend requests (ADR 0028). A friendship is mutual: one person asks, the other
  * accepts. Each pair has at most one row, stored with the smaller id as `user_a`. Sending and
  * blocking take a lock on the pair, so two people asking each other at once end up friends rather
  * than with two requests; accepting, declining and removing are single conditional statements.

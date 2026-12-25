@@ -8,7 +8,7 @@ import { boardHref } from "./window-select";
 
 const SHOWN = 5;
 
-/** Beside the leaderboard (ADR 0027); the full list is the board's Friends tab. */
+/** Beside the leaderboard (ADR 0028); the full list is the board's Friends tab. */
 export function YourFriends({
   entries,
   count,

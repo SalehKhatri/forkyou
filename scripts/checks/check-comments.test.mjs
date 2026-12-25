@@ -10,7 +10,7 @@ const firstWords = (problems) => problems.map((p) => p.split(". ")[0]);
 describe("commentProblems", () => {
   it("passes a file that follows the rule", () => {
     const source = [
-      "/** Friends (ADR 0027). */",
+      "/** Friends (ADR 0028). */",
       "",
       "/** Not locked: a request that read the old link still lands. */",
       "export function linkOwner() {}",
@@ -19,7 +19,7 @@ describe("commentProblems", () => {
   });
 
   it("fails a second ADR citation, naming every line", () => {
-    const source = "/** Friends (ADR 0027). */\nconst a = 1;\n// Hidden (ADR 0024).\n";
+    const source = "/** Friends (ADR 0028). */\nconst a = 1;\n// Hidden (ADR 0024).\n";
     assert.deepEqual(firstWords(errorsIn(source)), ["3: 2 ADR citations (lines 1, 3)"]);
   });
 
@@ -84,7 +84,7 @@ describe("commentProblems", () => {
   });
 
   it("counts ADR lists and citations split across lines", () => {
-    assert.deepEqual(firstWords(errorsIn("// Friends and staff (ADRs 0024 and 0027).\n")), [
+    assert.deepEqual(firstWords(errorsIn("// Friends and staff (ADRs 0024 and 0028).\n")), [
       "1: 2 ADR citations (lines 1, 1)",
     ]);
     assert.deepEqual(firstWords(errorsIn("/** Friends (ADR\n * 0027), staff (ADR 0024). */\n")), [

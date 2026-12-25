@@ -6,7 +6,7 @@
 -- Today is left empty for the load test's own uploads. User N's API key is `fy_load_N` and their
 -- session cookie `fy_load_session_N`.
 --
--- Friends (ADR 0027): user N is friends with N+1 … N+5, so most people have about 10. Every
+-- Friends (ADR 0028): user N is friends with N+1 … N+5, so most people have about 10. Every
 -- hundredth user is also friends with the next 200, and load1 with everyone
 -- (1,999), the worst case for a friends board. One profile in ten is switched off, so friends'
 -- views of hidden profiles get exercised.

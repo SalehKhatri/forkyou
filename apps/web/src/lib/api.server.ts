@@ -1,4 +1,4 @@
-// Server-side calls to the API. Profiles and friends follow ADR 0027.
+// Server-side calls to the API. Profiles and friends follow ADR 0028.
 import "server-only";
 import type {
   ApiKey,

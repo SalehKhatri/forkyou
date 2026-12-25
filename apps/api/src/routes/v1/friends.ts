@@ -25,7 +25,7 @@ import {
 } from "../../services/friends.js";
 
 /**
- * Friends (ADR 0027): your list, requests, your friend link, blocks and missed notifications.
+ * Friends (ADR 0028): your list, requests, your friend link, blocks and missed notifications.
  * Web only: editors have no business with friends, so API keys can't read or change them.
  */
 export const friendRoutes = new Hono<AppEnv>()

@@ -29,7 +29,7 @@ export type Deps = {
    * with `getRankStandings`.
    */
   rankCache: TtlCache<RankStandings>;
-  /** This server's open live-event streams, fed by Postgres `NOTIFY` (ADR 0027). */
+  /** This server's open live-event streams, fed by Postgres `NOTIFY` (ADR 0028). */
   events: EventHub;
   /** How often an idle event stream gets a comment, so proxies don't close it. */
   eventKeepAliveMs: number;

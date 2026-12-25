@@ -33,7 +33,7 @@ describe("PrivateProfileCard", () => {
     expect(screen.queryByText(/this week/i)).toBeNull();
   });
 
-  it("tells someone the owner blocked only that, with no pill or button (ADR 0027)", () => {
+  it("tells someone the owner blocked only that, with no pill or button (ADR 0028)", () => {
     render(<PrivateProfileCard profile={{ ...ADA, blockedYou: true }} initial="none" />);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ada");
