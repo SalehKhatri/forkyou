@@ -24,30 +24,6 @@ export function friendStatusLine(username: string, status: Status): string {
 }
 
 /**
- * What Ember says on the page a friend link opens, for where you stand with its owner. With no
- * owner, you're signed out and don't know whose link it is yet.
- */
-export function friendLinkLine(owner: string | null, status: Status): EmberLine {
-  if (owner === null) return { mood: "happy", text: "Sign in and I'll tell you who it is." };
-  switch (status) {
-    case "none":
-      return { mood: "happy", text: `${owner} wants to race you.` };
-    case "outgoing":
-      return { mood: "focus", text: `Sent. Once ${owner} says yes, you race on one board.` };
-    case "incoming":
-      return { mood: "happy", text: `${owner} asked you too. Say yes?` };
-    case "friends":
-      return { mood: "party", text: `You and ${owner} are friends. See you on the board.` };
-    case "blocked":
-      return { mood: "sad", text: `You blocked ${owner}.` };
-    case "blocked_you":
-      return { mood: "sad", text: `${owner} has blocked you.` };
-    case "self":
-      return { mood: "shades", text: "This is your link. Send it to someone you want to race." };
-  }
-}
-
-/**
  * The pill already says the profile is private, so she gives the next step. Not on your own page,
  * where the notice says it all.
  */

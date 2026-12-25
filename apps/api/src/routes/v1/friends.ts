@@ -1,6 +1,5 @@
 import {
   friendBlockSchema,
-  friendLinkResolveSchema,
   friendNotificationsSeenSchema,
   friendRequestSchema,
 } from "@forkyou/shared";
@@ -11,21 +10,18 @@ import { requireAuth } from "../../middleware/auth.js";
 import {
   acceptFriendRequest,
   blockUser,
-  createFriendLink,
   declineOrCancelFriendRequest,
-  deleteFriendLink,
   friendNotifications,
   friendStatus,
   listFriends,
   markAcceptancesSeen,
   removeFriend,
-  resolveFriendLink,
   sendFriendRequest,
   unblockUser,
 } from "../../services/friends.js";
 
 /**
- * Friends (ADR 0029): your list, requests, your friend link, blocks and missed notifications.
+ * Friends (ADR 0030): your list, requests, blocks and missed notifications.
  * Web only: editors have no business with friends, so API keys can't read or change them.
  */
 export const friendRoutes = new Hono<AppEnv>()
@@ -68,24 +64,6 @@ export const friendRoutes = new Hono<AppEnv>()
     await declineOrCancelFriendRequest(c.var.deps.db, c.var.user, c.req.param("username"));
     return c.body(null, 204);
   })
-  // Your friend link, under /me so it can't collide with /friends/:username for someone named
-  // "link". The friend endpoints take the token in request bodies, never in a URL. The one URL
-  // that carries it is `/auth/github?next=/f/<token>`, when someone signs in from the link.
-  .post("/me/friend-link", requireAuth("session"), async (c) => {
-    const { db, now } = c.var.deps;
-    return c.json(await createFriendLink(db, c.var.user, now()), 201);
-  })
-  .delete("/me/friend-link", requireAuth("session"), async (c) => {
-    await deleteFriendLink(c.var.deps.db, c.var.user);
-    return c.body(null, 204);
-  })
-  .post(
-    "/friends/links/resolve",
-    requireAuth("session"),
-    validate("json", friendLinkResolveSchema),
-    async (c) =>
-      c.json(await resolveFriendLink(c.var.deps.db, c.var.user, c.req.valid("json").token)),
-  )
   .post(
     "/friends/blocks",
     requireAuth("session"),

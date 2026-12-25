@@ -50,8 +50,8 @@ const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
 
 /**
  * The signed-in user: who you are, your settings and row, and your account's export and deletion.
- * Other `/me/*` routes live with their area: stats and badges in stats.ts, the friend link in
- * friends.ts, the event stream in events.ts.
+ * Other `/me/*` routes live with their area: stats and badges in stats.ts, the event stream in
+ * events.ts.
  */
 export const meRoutes = new Hono<AppEnv>()
   .get("/me", requireAuth("apiKey", "session"), (c) => c.json(toMe(c.var.user, c.var.deps.env)))

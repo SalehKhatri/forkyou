@@ -1,4 +1,4 @@
-// Someone's public profile (ADR 0029). A profile never disagrees with a board.
+// Someone's public profile (ADR 0030). A profile never disagrees with a board.
 
 import type { PublicProfile as Profile } from "@forkyou/shared";
 import Link from "next/link";

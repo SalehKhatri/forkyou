@@ -15,7 +15,7 @@ export type FriendToast = {
 };
 
 /**
- * Live friend notifications for the header (ADR 0029): requests waiting, and toasts one at a time.
+ * Live friend notifications for the header (ADR 0030): requests waiting, and toasts one at a time.
  * Every event also refreshes the page's server data.
  */
 export function useFriendNotifications() {

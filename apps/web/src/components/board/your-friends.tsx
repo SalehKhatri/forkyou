@@ -8,7 +8,7 @@ import { boardHref } from "./window-select";
 
 const SHOWN = 5;
 
-/** Beside the leaderboard (ADR 0029); the full list is the board's Friends tab. */
+/** Beside the leaderboard (ADR 0030); the full list is the board's Friends tab. */
 export function YourFriends({
   entries,
   count,
@@ -39,7 +39,7 @@ export function YourFriends({
       cut
     >
       <ButtonLink href="/friends" size="sm" className="self-start max-sm:min-h-11">
-        Invite a friend
+        Add friends
       </ButtonLink>
     </TopRowsCard>
   );

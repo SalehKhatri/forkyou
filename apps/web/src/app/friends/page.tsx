@@ -6,7 +6,7 @@ import { getFriends, getMe } from "@/lib/api.server";
 
 export const metadata: Metadata = { title: "Friends" };
 
-/** Your friends, requests, blocks and profile link (ADR 0029, decision 16). */
+/** Your friends, requests, blocks and profile link (ADR 0030, decision 16). */
 export default async function FriendsPage() {
   const me = await getMe();
   if (!me) redirect("/login?next=/friends");

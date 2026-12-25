@@ -1,8 +1,8 @@
-# 0029: Profiles and friends: who sees what
+# 0030: Profiles and friends: who sees what
 
-**Status:** accepted · **Date:** 2026-12-25 · **Area:** profiles · Replaces ADR 0028: friend
-links are gone, and you share your profile link instead (decisions 10, 11, 13 and 18); the Friends
-page keeps your profile link and blocks, and Settings points there (decision 16).
+**Status:** accepted · **Date:** 2026-12-25 · **Area:** profiles · Replaces ADR 0029: Settings
+has no Friends section any more; the account menu and the profile's "N friends" lead to the Friends
+page (decision 16).
 [ADR 0024](0024-moderation-and-staff.md)'s "hidden looks unknown" holds for everyone but a hidden
 account's friends (decision 13).
 
@@ -92,12 +92,11 @@ and the UI.
     `MAX_EVENT_STREAMS_PER_USER` per user; a catch-up call covers what was missed. Events carry only
     who (username, avatar). Each acceptance shows once. No email notifications without their own
     opt-in ADR.
-16. **Your friends, requests, blocks and profile link have their own page; Settings points there.**
+16. **Your friends, requests, blocks and profile link have their own page, not in Settings.**
     `/friends` lists them, to accept, decline, cancel, remove, block or unblock, and copies your
     profile link (except as decision 13 says); the profile's "N friends" and the account menu's
     Friends lead there, and a
-    friend's profile offers Remove and Block too. Settings' Friends section is a line pointing to
-    the page.
+    friend's profile offers Remove and Block too. Settings has no Friends section.
 17. **Friend endpoints are session-only; the public profile is the same for everyone signed out.**
     API keys can't read or change friends. A friend's view of a switched-off profile, and any
     signed-in answer, is built outside the shared cache and sent `private, no-store`; how you're
@@ -145,7 +144,9 @@ and the UI.
 - **A Friends page, not a dialog on the profile.** Reaching friends from any page went through
   your profile and away from where you were; a page has room for the list, requests, blocks and
   link, and is somewhere to come back to. Who your friends are, who you blocked and how to invite
-  someone belong together, not split between it and Settings.
+  someone belong together, not split between it and Settings. ADR 0029 left a line in Settings
+  pointing to the page; the account menu and the profile already lead there, so the line only
+  repeated them, and this replaces that.
 - **Your profile link, not a friend link.** Every account on the board has a page, and a switched-
   off
   one shows a private page with Add friend, so a profile link does what a friend link did and reads

@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Open to anyone (ADR 0029). Friends see a switched-off profile, others its private page; a missing
+ * Open to anyone (ADR 0030). Friends see a switched-off profile, others its private page; a missing
  * or staff-hidden account gets the same 404 as any page that doesn't exist.
  */
 export default async function PublicProfilePage({ params }: Props) {
@@ -36,8 +36,7 @@ export default async function PublicProfilePage({ params }: Props) {
     const page = await getPrivateProfile(username);
     if (!page) notFound();
     const yours = me?.username.toLowerCase() === page.username.toLowerCase();
-    // One column as wide as the card, its notice sharing the card's edges; placed like the card a
-    // friend link opens.
+    // One column as wide as the card, its notice sharing the card's edges.
     return (
       <div className={`mx-auto flex w-full max-w-md flex-col gap-5.5 ${yours ? "pt-3" : "pt-10"}`}>
         {yours && (

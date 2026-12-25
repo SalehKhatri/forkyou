@@ -34,7 +34,7 @@ Tokens and what they're for. Their light and dark values live in `apps/web/src/a
 | `border`, `field`                                                 | Hairlines; borders of inputs, selects and switches (3:1 against the page, as inputs need)                                                                                                         |
 | `fg`, `muted`                                                     | Text                                                                                                                                                                                              |
 | `accent`, `accent-fg`, `accent-hover`                             | **You and your time** (links, primary buttons, your row, the clock); text on it; primary buttons under the pointer                                                                                |
-| `accent-soft`                                                     | Cyan tint: accent tags, the chosen nav section, the friend-link banner                                                                                                                            |
+| `accent-soft`                                                     | Cyan tint: accent tags, the chosen nav section                                                                                                                                                    |
 | `win`, `win-fg`, `win-deep`                                       | **Wins** (streaks, bests, medals, friends), always a fill with `win-fg` text on it; the deep end of the Ember share-card gradient (same in both themes)                                           |
 | `win-text`, `win-soft`                                            | Amber as text, where it has to be; amber tint behind content (new API key callout, badges' Next panel)                                                                                            |
 | `led`, `led-fg`, `led-accent`, `led-off`, `led-raised`            | Scoreboard panels (`led-matrix`), dark in both themes; on them: text; cyan (chosen tab, focus rings, the heatmap's Afternoon); unlit lights and heatmap cells; raised tiles (same in both themes) |
@@ -109,7 +109,7 @@ gimmick on a white card. Columns of times use `tabular-nums` so digits line up.
   someone is named once, by Ember beside your spot ("You passed demo. You're #2 this week.").
 - **Your spot** is a light card: rank, time, then progress bars to your real neighbours ("Pass tove
   for #11, 1h 18m to go"). The friends board has no top-10 goals, meaningless among five people.
-- **Only what's theirs to show.** A profile shows what [ADR 0029](adr/0029-profiles-and-friends.md)
+- **Only what's theirs to show.** A profile shows what [ADR 0030](adr/0030-profiles-and-friends.md)
   makes public, once. Its streak is a number on a track to the next ten (so a short one doesn't look
   like it fell short), with no record or dates: which days someone coded stays theirs.
 

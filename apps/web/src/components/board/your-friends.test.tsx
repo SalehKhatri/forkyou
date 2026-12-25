@@ -48,9 +48,7 @@ describe("YourFriends", () => {
     render(<YourFriends entries={[]} count={0} {...props} />);
 
     expect(screen.getByText("No friends yet. Race the people you know.")).toBeDefined();
-    expect(screen.getByRole("link", { name: "Invite a friend" }).getAttribute("href")).toBe(
-      "/friends",
-    );
+    expect(screen.getByRole("link", { name: "Add friends" }).getAttribute("href")).toBe("/friends");
   });
 
   it("says nobody's coded yet when your friends have no time in the window", () => {
@@ -77,7 +75,7 @@ describe("TopOfTheBoard", () => {
     expect(
       screen.getByRole("link", { name: "and 1 more on the Everyone tab" }).getAttribute("href"),
     ).toBe("/leaderboard?range=week");
-    expect(screen.queryByRole("link", { name: "Invite a friend" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add friends" })).toBeNull();
     // Only the friends card says "top 5": this list stops at 100 people anyway.
     expect(screen.queryByText("top 5")).toBeNull();
   });

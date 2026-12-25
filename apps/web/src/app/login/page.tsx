@@ -19,7 +19,7 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const { error, next } = await searchParams;
-  // Back to the friend link or profile you came from (`next`), if it's one sign-in allows.
+  // Back to the page you came from (`next`), if it's one sign-in allows.
   const back = signInReturnSchema.safeParse(next);
   if (await getMe()) redirect(back.success ? back.data : SIGN_IN_HOME);
 

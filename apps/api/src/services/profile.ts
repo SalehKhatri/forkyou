@@ -20,7 +20,7 @@ import { isOnline } from "./presence.js";
 import { countStreaks } from "./stats.js";
 
 /**
- * Profiles (ADR 0029). An account hidden by staff answers exactly like no account at all, to
+ * Profiles (ADR 0030). An account hidden by staff answers exactly like no account at all, to
  * friends too, so a 404 never says someone was moderated.
  */
 

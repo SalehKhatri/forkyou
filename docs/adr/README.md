@@ -38,7 +38,7 @@ description.
 | [0023](0023-data-and-speed.md)            | Data and speed: Postgres only, the daily rollup, recomputed ranks | data         | accepted |
 | [0024](0024-moderation-and-staff.md)      | Moderation and staff roles                                        | staff        | accepted |
 | [0026](0026-badges-rows-and-time-zone.md) | Badges, row styles and the saved time zone                        | badges       | accepted |
-| [0029](0029-profiles-and-friends.md)      | Profiles and friends: who sees what                               | profiles     | accepted |
+| [0030](0030-profiles-and-friends.md)      | Profiles and friends: who sees what                               | profiles     | accepted |
 
 <!-- generated:adr-index end -->
 
@@ -58,15 +58,16 @@ Merged into a later ADR and deleted (git has the history). This table says where
 | 0007 | The maintainer can hide accounts from the leaderboard                                                  | [0024](0024-moderation-and-staff.md)      |
 | 0008 | Users can see why they were hidden from the leaderboard                                                | [0024](0024-moderation-and-staff.md)      |
 | 0009 | Staff roles: a super admin, admins and moderators                                                      | [0024](0024-moderation-and-staff.md)      |
-| 0012 | Public profiles                                                                                        | [0029](0029-profiles-and-friends.md)      |
+| 0012 | Public profiles                                                                                        | [0030](0030-profiles-and-friends.md)      |
 | 0013 | Staff see the staff ranked at or below them                                                            | [0024](0024-moderation-and-staff.md)      |
 | 0014 | Badges                                                                                                 | [0026](0026-badges-rows-and-time-zone.md) |
 | 0015 | Row styles, titles and pinned badges                                                                   | [0026](0026-badges-rows-and-time-zone.md) |
 | 0016 | Rank movement, recomputed rather than stored                                                           | [0023](0023-data-and-speed.md)            |
-| 0017 | Friends                                                                                                | [0029](0029-profiles-and-friends.md)      |
-| 0018 | Your friends and requests live on your profile                                                         | [0029](0029-profiles-and-friends.md)      |
-| 0019 | A switched-off profile shows a private page, not a 404                                                 | [0029](0029-profiles-and-friends.md)      |
+| 0017 | Friends                                                                                                | [0030](0030-profiles-and-friends.md)      |
+| 0018 | Your friends and requests live on your profile                                                         | [0030](0030-profiles-and-friends.md)      |
+| 0019 | A switched-off profile shows a private page, not a 404                                                 | [0030](0030-profiles-and-friends.md)      |
 | 0020 | The saved time zone also draws your own week                                                           | [0026](0026-badges-rows-and-time-zone.md) |
-| 0025 | Profiles and friends (blocks were kept secret from the blocked person)                                 | [0029](0029-profiles-and-friends.md)      |
-| 0027 | Profiles and friends (a friend hidden by staff answered friends with a 404, friends lived in a dialog) | [0029](0029-profiles-and-friends.md)      |
-| 0028 | Profiles and friends (friend links, and Settings kept the link and blocks)                             | [0029](0029-profiles-and-friends.md)      |
+| 0025 | Profiles and friends (blocks were kept secret from the blocked person)                                 | [0030](0030-profiles-and-friends.md)      |
+| 0027 | Profiles and friends (a friend hidden by staff answered friends with a 404, friends lived in a dialog) | [0030](0030-profiles-and-friends.md)      |
+| 0028 | Profiles and friends (friend links, and Settings kept the link and blocks)                             | [0030](0030-profiles-and-friends.md)      |
+| 0029 | Profiles and friends (Settings kept a Friends line pointing to the page)                               | [0030](0030-profiles-and-friends.md)      |

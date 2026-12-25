@@ -11,19 +11,16 @@ import { Button, buttonClass, Pill } from "../ui";
 type Status = FriendStatus["status"];
 
 /**
- * "Add friend" and the steps after it (ADR 0029). With `token`, asking goes through their friend
- * link, which reaches them even when their profile is switched off.
+ * "Add friend" and the steps after it (ADR 0030).
  */
 export function FriendButton({
   username,
   initial,
-  token,
   returnTo,
   onChange,
 }: {
   username: string;
   initial: Status | "signed-out";
-  token?: string;
   returnTo: string;
   onChange?: (status: Status) => void;
 }) {
@@ -61,10 +58,9 @@ export function FriendButton({
 
   const ask = () =>
     run("ask", async () => {
-      const body = token ? { token } : { username };
       const result = await api<FriendRequestResult>("/v1/friends/requests", {
         method: "POST",
-        body: JSON.stringify(body),
+        body: JSON.stringify({ username }),
       });
       return result.status === "friends" ? "friends" : "outgoing";
     });

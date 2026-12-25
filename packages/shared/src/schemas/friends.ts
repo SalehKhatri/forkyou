@@ -1,36 +1,9 @@
 import { z } from "zod";
 import { FRIEND_NOTIFICATIONS_PAGE } from "../constants.js";
 
-const friendLinkToken = z.string().min(20).max(100);
-
-/**
- * `POST /v1/friends/requests`: ask someone to be your friend, by their username or with the token
- * from their friend link. A link reaches its owner even when their profile is off.
- */
-export const friendRequestSchema = z.union([
-  z.object({ username: z.string().trim().min(1).max(39) }),
-  z.object({ token: friendLinkToken }),
-]);
+/** `POST /v1/friends/requests`: ask someone to be your friend, by their username. */
+export const friendRequestSchema = z.object({ username: z.string().trim().min(1).max(39) });
 export type FriendRequest = z.infer<typeof friendRequestSchema>;
-
-/** `POST /v1/me/friend-link`: your new friend link's token. Shown once; only its hash is kept. */
-export const friendLinkCreatedSchema = z.object({ token: z.string() });
-export type FriendLinkCreated = z.infer<typeof friendLinkCreatedSchema>;
-
-/** `POST /v1/friends/links/resolve`: whose link this is, for the page a friend link opens. */
-export const friendLinkResolveSchema = z.object({ token: friendLinkToken });
-export type FriendLinkResolve = z.infer<typeof friendLinkResolveSchema>;
-
-export const friendLinkOwnerSchema = z.object({
-  username: z.string(),
-  avatarUrl: z.string().nullable(),
-  /**
-   * How you're connected already: `self` when it's your own link, `blocked` if you blocked them,
-   * `blocked_you` if they blocked you.
-   */
-  status: z.enum(["none", "outgoing", "incoming", "friends", "self", "blocked", "blocked_you"]),
-});
-export type FriendLinkOwner = z.infer<typeof friendLinkOwnerSchema>;
 
 /** `POST /v1/friends/blocks`: block someone, by username. */
 export const friendBlockSchema = z.object({ username: z.string().trim().min(1).max(39) });
@@ -60,7 +33,7 @@ export const friendsResponseSchema = z.object({
   outgoing: z.array(friendPersonSchema),
   /** People you've blocked; `since` is when. */
   blocked: z.array(friendPersonSchema).default([]),
-  /** Your friend link, if it's on: only when you made it, since the link itself is shown once. */
+  /** Always null: friend links are gone (ADR 0030). Kept for clients that still read it. */
   link: z.object({ createdAt: z.iso.datetime() }).nullable().default(null),
 });
 export type FriendsResponse = z.infer<typeof friendsResponseSchema>;

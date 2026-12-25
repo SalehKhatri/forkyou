@@ -82,7 +82,7 @@ describe("LeaderboardView", () => {
     expect(screen.getByRole("list", { name: "Friends board, last 24 hours" })).toBeDefined();
   });
 
-  it("nudges you to send your friend link while it's only you", () => {
+  it("nudges you to send your profile link while it's only you", () => {
     address.search = "?board=friends";
     render(
       <LeaderboardView

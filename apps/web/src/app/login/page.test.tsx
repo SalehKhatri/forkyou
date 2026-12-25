@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("/login", () => {
-  it("signs in and comes back to the friend link or profile you came from", async () => {
+  it("signs in and comes back to the profile you came from", async () => {
     server.getMe.mockResolvedValueOnce(null);
 
     render(await page({ next: "/u/ada" }));
