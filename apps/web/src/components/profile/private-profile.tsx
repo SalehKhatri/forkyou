@@ -13,8 +13,8 @@ import { Avatar, Card, Pill } from "../ui";
 type Status = FriendStatus["status"] | "signed-out";
 
 /**
- * Only what the board already shows, a Private pill and Add friend. Someone the owner blocked
- * gets it for any profile, with no pill or button.
+ * Only what the board already shows, a Private pill and Add friend. Someone the owner blocked gets
+ * no pill or button; a staff-hidden account's friend only "isn't available", never why.
  */
 export function PrivateProfileCard({
   profile,
@@ -33,6 +33,21 @@ export function PrivateProfileCard({
     setStatus(next);
     // Friends see the whole profile: fetch the page again and the server shows it.
     if (next === "friends") router.refresh();
+  }
+  if (profile.unavailable) {
+    return (
+      <Card className="flex w-full flex-col items-center gap-4 p-7 text-center">
+        <Avatar src={profile.avatarUrl} name={profile.username} size={80} />
+        <div className="flex flex-col items-center gap-2">
+          <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">
+            {profile.username}
+          </h1>
+          <p className="m-0 text-[15px] text-balance text-muted">
+            This profile isn't available right now.
+          </p>
+        </div>
+      </Card>
+    );
   }
   return (
     <Card className="flex w-full flex-col items-center gap-4 p-7 text-center">

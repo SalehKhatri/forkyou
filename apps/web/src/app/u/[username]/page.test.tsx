@@ -115,6 +115,25 @@ describe("/u/[username]", () => {
     expect(screen.queryByRole("link", { name: "Add friend" })).toBeNull();
   });
 
+  it("tells a staff-hidden account's friend only that the profile isn't available (ADR 0030)", async () => {
+    server.getPublicProfile.mockResolvedValueOnce(null);
+    server.getPrivateProfile.mockResolvedValueOnce({
+      username: "ada",
+      avatarUrl: null,
+      unavailable: true,
+    });
+    server.getMe.mockResolvedValueOnce({ username: "linus" } as MeResponse);
+    server.getFriendStatus.mockResolvedValueOnce("friends");
+
+    render(await PublicProfilePage(params("ada")));
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ada");
+    expect(screen.getByText("This profile isn't available right now.")).toBeDefined();
+    expect(screen.queryByText("Private profile")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add friend" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("tells you it's your own private page, with no friend button, and where to make it public", async () => {
     server.getPublicProfile.mockResolvedValueOnce(null);
     server.getPrivateProfile.mockResolvedValueOnce({ username: "ada", avatarUrl: null });

@@ -104,12 +104,17 @@ export type FriendsBoardResponse = z.infer<typeof friendsBoardResponseSchema>;
 /**
  * `GET /v1/users/:username/private`, the page a switched-off profile shows everyone: who they
  * are, already public on the board, and nothing else. Also what someone the owner blocked gets
- * instead of their profile, with `blockedYou`.
+ * instead of their profile, with `blockedYou`, and a staff-hidden account's friends, with `unavailable`.
  */
 export const privateProfileSchema = z.object({
   username: z.string(),
   avatarUrl: z.string().nullable(),
   blockedYou: z.boolean().optional(),
+  /**
+   * Hidden by staff, shown only to accepted friends (ADR 0030, decision 13): the page says it
+   * isn't available right now, and nothing about why.
+   */
+  unavailable: z.boolean().optional(),
 });
 export type PrivateProfile = z.infer<typeof privateProfileSchema>;
 
