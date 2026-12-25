@@ -1,4 +1,4 @@
-import { signInReturnSchema } from "@forkyou/shared";
+import { SIGN_IN_HOME, signInPromptSchema, signInReturnSchema } from "@forkyou/shared";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { AppEnv } from "../context.js";
@@ -29,7 +29,8 @@ export const authRoutes = new Hono<AppEnv>()
     const next = signInReturnSchema.safeParse(c.req.query("next"));
     if (next.success) setCookie(c, NEXT_COOKIE, next.data, cookie);
     else deleteCookie(c, NEXT_COOKIE, { path: "/" });
-    return c.redirect(github.authorizationUrl(state).toString());
+    const pickAccount = signInPromptSchema.safeParse(c.req.query("prompt")).success;
+    return c.redirect(github.authorizationUrl(state, { pickAccount }).toString());
   })
 
   .get("/github/callback", async (c) => {
@@ -62,7 +63,7 @@ export const authRoutes = new Hono<AppEnv>()
       session.token,
       sessionCookieOptions(env, session.expiresAt),
     );
-    return c.redirect(`${env.WEB_URL}${next.success ? next.data : "/dashboard"}`);
+    return c.redirect(`${env.WEB_URL}${next.success ? next.data : SIGN_IN_HOME}`);
   })
 
   .post("/logout", async (c) => {

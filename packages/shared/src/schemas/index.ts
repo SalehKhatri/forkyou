@@ -3,6 +3,7 @@
  * clients still read answers from servers that predate them: read a missing one as its default.
  * No answer outside the staff routes reveals whether a username exists or is hidden by staff.
  */
+export * from "./auth.js";
 export { type ApiError, apiErrorSchema } from "./common.js";
 export * from "./friends.js";
 export * from "./ingest.js";

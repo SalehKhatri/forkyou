@@ -100,6 +100,10 @@ everywhere. A friend never sees more than a public profile holds: no days, hours
 editors. If staff hide your account, you're off your friends' boards too. Your data export lists your
 friends, your requests and the people you've blocked.
 
+The website remembers the last account signed in on a browser, in that browser's own storage, to
+name it on the sign-in page ("Last signed in"). It never reaches ForkYou, and anyone using
+the same browser can see it.
+
 Users can download everything stored about them, or delete their account and all of it, under
 Settings → Your data on the website (`GET /v1/me/export`, `DELETE /v1/me`).
 

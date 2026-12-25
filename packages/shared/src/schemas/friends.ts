@@ -1,18 +1,6 @@
 import { z } from "zod";
 import { FRIEND_NOTIFICATIONS_PAGE } from "../constants.js";
 
-/**
- * Where sign-in may send you back to (`/api/auth/github?next=…`): a friend link's page
- * (`/f/<token>`), a profile (`/u/<username>`) or the friends board
- * (`/leaderboard?range=week&board=friends`), so following one signed out doesn't lose it. Only
- * these exact shapes, never anything else, so `next` can't be used to send people to another site.
- */
-export const signInReturnSchema = z
-  .string()
-  .regex(
-    /^\/(?:f\/[A-Za-z0-9_-]{20,100}|u\/[A-Za-z0-9-]{1,39}|leaderboard\?range=(?:day|week|month)&board=friends)$/,
-  );
-
 const friendLinkToken = z.string().min(20).max(100);
 
 /**

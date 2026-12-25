@@ -64,7 +64,10 @@ export function setupTestDb() {
 export const fakeGithub = (
   profile: GithubProfile = { githubId: 1, username: "octo", name: "Octo", avatarUrl: null },
 ): GithubOAuth => ({
-  authorizationUrl: (state) => new URL(`https://github.test/authorize?state=${state}`),
+  authorizationUrl: (state, options) =>
+    new URL(
+      `https://github.test/authorize?state=${state}${options?.pickAccount ? "&prompt=select_account" : ""}`,
+    ),
   exchangeCode: async (code) => {
     if (code !== "good-code") throw new Error("bad code");
     return profile;

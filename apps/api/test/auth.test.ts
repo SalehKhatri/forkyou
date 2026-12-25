@@ -42,6 +42,16 @@ describe("GitHub login", () => {
     expect(res.headers.get("location")).toContain(`state=${state}`);
   });
 
+  it("asks GitHub for its account picker only when you choose a different account", async () => {
+    const usual = await app.request("/auth/github");
+    const other = await app.request("/auth/github?prompt=select_account");
+    const anythingElse = await app.request("/auth/github?prompt=consent");
+
+    expect(usual.headers.get("location")).not.toContain("prompt=");
+    expect(other.headers.get("location")).toContain("prompt=select_account");
+    expect(anythingElse.headers.get("location")).not.toContain("prompt=");
+  });
+
   it("sends you back to the friend link or profile you signed in from", async () => {
     const token = "a".repeat(43);
 
@@ -59,13 +69,13 @@ describe("GitHub login", () => {
       "/dashboard?x=1",
       "/f/short",
       "/u/ada/../../evil",
-      "/settings",
+      "/settings/keys",
     ];
 
     const locations = [];
     for (const next of tries) locations.push((await login(app, next)).headers.get("location"));
 
-    expect(locations).toEqual(tries.map(() => "http://localhost:3000/dashboard"));
+    expect(locations).toEqual(tries.map(() => "http://localhost:3000/leaderboard"));
   });
 
   it("rejects a callback whose state doesn't match", async () => {
@@ -86,7 +96,7 @@ describe("GitHub login", () => {
 
   it("creates the user, sets a session cookie, and the cookie authenticates", async () => {
     const res = await login();
-    expect(res.headers.get("location")).toBe("http://localhost:3000/dashboard");
+    expect(res.headers.get("location")).toBe("http://localhost:3000/leaderboard");
     const token = cookiesOf(res).fy_session;
     expect(token).toBeTruthy();
     const me = await app.request("/v1/me", { headers: { Cookie: `fy_session=${token}` } });

@@ -22,7 +22,7 @@ const SECTIONS = [
 
 export default async function SettingsPage() {
   const me = await getMe();
-  if (!me) redirect("/login");
+  if (!me) redirect("/login?next=/settings");
   const [keys, board, badges, friends] = await Promise.all([
     getApiKeys(),
     getLeaderboard("week").catch(() => ({ range: "week" as const, entries: [] })),

@@ -1,7 +1,8 @@
 import type { GithubProfile } from "./auth.js";
 
 export interface GithubOAuth {
-  authorizationUrl(state: string): URL;
+  /** `pickAccount` asks GitHub for its account picker, to sign in with another account. */
+  authorizationUrl(state: string, options?: { pickAccount?: boolean }): URL;
   exchangeCode(code: string): Promise<GithubProfile>;
 }
 
@@ -17,11 +18,12 @@ export function createGithubOAuth(
   fetchFn: typeof fetch = fetch,
 ): GithubOAuth {
   return {
-    authorizationUrl(state) {
+    authorizationUrl(state, options) {
       const url = new URL("https://github.com/login/oauth/authorize");
       url.searchParams.set("client_id", config.clientId);
       url.searchParams.set("redirect_uri", config.redirectUri);
       url.searchParams.set("state", state);
+      if (options?.pickAccount) url.searchParams.set("prompt", "select_account");
       return url;
     },
 

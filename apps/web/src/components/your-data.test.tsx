@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { lastAccount, rememberAccount } from "@/lib/last-account";
 import { YourData } from "./your-data";
 
 const api = vi.hoisted(() => vi.fn());
@@ -47,6 +48,27 @@ describe("YourData", () => {
       body: JSON.stringify({ confirm: "ada" }),
     });
     expect(deleteButton().getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("forgets the sign-in page's last-account hint once the account is gone", async () => {
+    rememberAccount({ username: "ada", avatarUrl: null });
+    api.mockResolvedValueOnce(undefined);
+    const assign = vi.fn();
+    const real = window.location;
+    Object.defineProperty(window, "location", { value: { assign }, configurable: true });
+    try {
+      render(<YourData username="ada" />);
+      fireEvent.change(confirmField(), { target: { value: "ada" } });
+
+      await act(async () => {
+        fireEvent.click(deleteButton());
+      });
+
+      expect(assign).toHaveBeenCalledWith("/");
+      expect(lastAccount()).toBeNull();
+    } finally {
+      Object.defineProperty(window, "location", { value: real, configurable: true });
+    }
   });
 
   it("shows the API's message when deleting fails", async () => {

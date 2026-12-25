@@ -3,6 +3,7 @@
 import type { AccountDelete } from "@forkyou/shared";
 import { useState } from "react";
 import { api } from "@/lib/api.client";
+import { forgetAccount } from "@/lib/last-account";
 import { Button, buttonClass, Card, Notice, TextField } from "./ui";
 
 export function YourData({ username }: { username: string }) {
@@ -17,6 +18,7 @@ export function YourData({ username }: { username: string }) {
     try {
       const body: AccountDelete = { confirm: typed };
       await api("/v1/me", { method: "DELETE", body: JSON.stringify(body) });
+      forgetAccount();
       window.location.assign("/");
     } catch (err) {
       setError((err as Error).message);
