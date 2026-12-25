@@ -422,10 +422,10 @@ describe("Profile", () => {
     const { rerender } = render(
       <Profile me={ME} rank={RANK} entry={null} board={[]} friends={friends} />,
     );
-    expect(screen.getByRole("button", { name: "1 friend" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "1 friend" }).getAttribute("href")).toBe("/friends");
 
     rerender(<Profile me={ME} rank={RANK} entry={null} board={[]} friends={null} />);
-    expect(screen.queryByRole("button", { name: /friend/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^\d+ friends?/ })).toBeNull();
   });
 
   it("says when you're not on the board", async () => {

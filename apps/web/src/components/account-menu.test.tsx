@@ -103,9 +103,7 @@ describe("AccountMenu", () => {
   it("links to your friends, without a count when nobody's asking", () => {
     open();
 
-    expect(screen.getByRole("menuitem", { name: "Friends" }).getAttribute("href")).toBe(
-      "/dashboard?friends",
-    );
+    expect(screen.getByRole("menuitem", { name: "Friends" }).getAttribute("href")).toBe("/friends");
   });
 
   it("counts requests waiting for you on the avatar and on Friends", () => {
@@ -138,6 +136,26 @@ describe("AccountMenu", () => {
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     });
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers an optional View link to the Friends page, which also dismisses the toast", () => {
+    const dismiss = vi.fn();
+    notifications.value = {
+      incoming: 1,
+      toast: {
+        key: "request:linus",
+        text: "linus sent you a friend request.",
+        username: "linus",
+        avatarUrl: null,
+      },
+      dismiss,
+    };
+    render(<AccountMenu username="ada" name="Ada" avatarUrl={null} />);
+    const view = screen.getByRole("link", { name: "View" });
+
+    expect(view.getAttribute("href")).toBe("/friends");
+    fireEvent.click(view);
     expect(dismiss).toHaveBeenCalledTimes(1);
   });
 });

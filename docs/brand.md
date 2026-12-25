@@ -160,15 +160,16 @@ the pixel font. On your row the style replaces the cyan tint; ring, tag and Embe
 ## Dialogs
 
 For what needs full attention for a moment: confirming what can't be undone (name it in the button:
-"Revoke key"), an editor ("Customise your row"), or a short list managed where it's counted
-(friends, from "3 friends" on your profile). A surface card on a dimmed page, title and close button
+"Revoke key") or an editor ("Customise your row"). A list you come back to gets a page instead
+(Friends). A surface card on a dimmed page, title and close button
 in view while it scrolls. Focus stays inside, Escape closes it, focus returns to what opened it.
 
 ## Toasts
 
 A quiet confirmation that leaves by itself: an ink pill (`bg-fg`, `text-bg`) at the bottom that pops
 up once, stays while pointer or focus is on it, and has a dismiss button. Screen readers hear it
-without losing their place. Never anything to act on (use a `Notice` or dialog). Today: a badge
+without losing their place. Never anything you must act on (use a `Notice` or dialog); an optional
+link to where the thing waits is fine ("View", on a friend request). Today: a badge
 earned, friend requests sent and accepted, all in the one `ToastArea`, so two stack.
 
 ## Ember, the mascot

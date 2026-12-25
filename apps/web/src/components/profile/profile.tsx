@@ -27,7 +27,7 @@ import { DayByDay } from "../charts/day-by-day";
 import { Streak } from "../charts/streak-track";
 import { WhenYouCode } from "../charts/when-you-code";
 import { Ember } from "../ember";
-import { FriendsDialog } from "../friends/friends-dialog";
+import { FriendsLink } from "../friends/friends-link";
 import { ShareDialog } from "../share/share-dialog";
 import { ShareNudge } from "../share/share-nudge";
 import {
@@ -206,7 +206,9 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
             <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-[15px] text-muted">
               {rank && <span>#{rank.rank} this week</span>}
               <span>Coding since {formatDate(me.createdAt)}</span>
-              {friends && <FriendsDialog initial={friends} />}
+              {friends && (
+                <FriendsLink friends={friends.friends.length} asking={friends.incoming.length} />
+              )}
             </p>
           </div>
         </div>

@@ -61,10 +61,7 @@ export function AccountMenu({
               <Link href="/dashboard">Profile</Link>
             </Menu.Item>
             <Menu.Item asChild className={`${item} justify-between gap-3`}>
-              <Link
-                href="/dashboard?friends"
-                aria-label={incoming > 0 ? `Friends, ${requests}` : "Friends"}
-              >
+              <Link href="/friends" aria-label={incoming > 0 ? `Friends, ${requests}` : "Friends"}>
                 Friends
                 {incoming > 0 && (
                   <Pill tone="win" className="h-5! min-w-5 justify-center px-1.5! tabular-nums">
@@ -90,7 +87,17 @@ export function AccountMenu({
             onDismiss={dismiss}
             icon={<Avatar src={toast.avatarUrl} name={toast.username} size={28} />}
           >
-            <strong className="font-semibold text-balance">{toast.text}</strong>
+            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <strong className="font-semibold text-balance">{toast.text}</strong>
+              {/* Optional: the request also waits on the Friends page (brand.md → Toasts). */}
+              <Link
+                href="/friends"
+                onClick={dismiss}
+                className="tap rounded-sm font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+              >
+                View
+              </Link>
+            </span>
           </Toast>
         </InToastArea>
       )}

@@ -95,8 +95,8 @@ describe("LeaderboardView", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: "Send someone your friend link" }).getAttribute("href"),
-    ).toBe("/settings#friends");
+      screen.getByRole("link", { name: "Send someone your profile link" }).getAttribute("href"),
+    ).toBe("/friends");
   });
 
   it("says nobody's coded yet when your friends have no time in the window", () => {
@@ -189,7 +189,7 @@ describe("LeaderboardView", () => {
       />,
     );
 
-    expect(screen.queryByRole("link", { name: "Send someone your friend link" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Send someone your profile link" })).toBeNull();
     expect(screen.getByRole("list", { name: "Friends board, last 24 hours" })).toBeDefined();
   });
 

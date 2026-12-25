@@ -92,9 +92,9 @@ describe("FriendButton", () => {
   it("points to Settings when you've blocked them", () => {
     render(<FriendButton username="ada" initial="blocked" returnTo="/u/ada" />);
 
-    expect(screen.getByRole("link", { name: "Unblock in Settings" }).getAttribute("href")).toBe(
-      "/settings#friends",
-    );
+    expect(
+      screen.getByRole("link", { name: "Unblock on your Friends page" }).getAttribute("href"),
+    ).toBe("/friends");
   });
 
   it("moves focus to the button that replaced the one you pressed, and says what changed", async () => {
