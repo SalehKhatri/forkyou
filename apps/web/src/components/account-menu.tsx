@@ -9,7 +9,7 @@ import { useFriendNotifications } from "./friends/use-friend-notifications";
 import { Avatar, InToastArea, Pill, Toast } from "./ui";
 
 const item =
-  "flex min-h-10 cursor-pointer items-center rounded-[10px] px-3 text-[15px] text-fg outline-none select-none data-[highlighted]:bg-surface-2";
+  "flex min-h-10 cursor-pointer items-center rounded-[10px] px-3 text-[15px] outline-none select-none data-[highlighted]:bg-surface-2";
 
 /**
  * On every signed-in page, so it also carries live friend notifications (ADR 0030): a count of
