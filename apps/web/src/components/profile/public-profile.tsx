@@ -48,14 +48,14 @@ export function PublicProfile({
     <div className="flex flex-col gap-5.5">
       <Card
         aria-labelledby="profile-name"
-        className="grid items-center gap-x-10 gap-y-6 p-6.5 lg:grid-cols-2"
+        className="grid items-start gap-x-10 gap-y-6 p-6.5 lg:grid-cols-2"
       >
         {/* Below sm the action takes a full row under the avatar, so its buttons fit on one line on
             a phone; from sm up it sits under the name. */}
         <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-4 sm:gap-y-2">
           <span
             className={cx(
-              "shrink-0 self-center rounded-full border-4 border-surface shadow-[0_0_0_1px_var(--border),0_10px_24px_-12px_rgb(12_17_22/0.35)]",
+              "shrink-0 self-center sm:self-start rounded-full border-4 border-surface shadow-[0_0_0_1px_var(--border),0_10px_24px_-12px_rgb(12_17_22/0.35)]",
               action != null && "sm:row-span-2",
             )}
           >

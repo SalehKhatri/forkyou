@@ -14,7 +14,7 @@ type Status = FriendStatus["status"] | "signed-out";
 
 /**
  * Only what the board already shows, a Private pill and Add friend. Someone the owner blocked gets
- * no pill or button; a staff-hidden account's friend only "isn't available", never why.
+ * no pill or button; a staff-hidden account's friend "isn't available" and Remove or Block.
  */
 export function PrivateProfileCard({
   profile,
@@ -46,6 +46,14 @@ export function PrivateProfileCard({
             This profile isn't available right now.
           </p>
         </div>
+        {/* Nobody can ask them while they're hidden, so no Add friend after Remove. */}
+        <FriendButton
+          username={profile.username}
+          initial="friends"
+          returnTo={`/u/${profile.username}`}
+          askable={false}
+          centered
+        />
       </Card>
     );
   }

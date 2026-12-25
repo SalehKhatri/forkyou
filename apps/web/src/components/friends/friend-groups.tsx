@@ -17,6 +17,7 @@ import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/format";
 import { announceFriendsChanged } from "@/lib/friend-events";
 import { Avatar, Button, Notice } from "../ui";
+import { BlockConfirmText, ConfirmStrip, RemoveConfirmText } from "./friend-confirm";
 
 type Person = FriendsResponse["friends"][number];
 export type FriendPeople = Omit<FriendsResponse, "link">;
@@ -179,12 +180,7 @@ export function FriendGroups({
     </Button>
   );
   const blockConfirm = (p: Person, from: "incoming" | "friends") => (
-    <div className="flex flex-wrap items-center gap-1 rounded-2xl bg-danger-soft p-3">
-      <span className="min-w-0 flex-1 basis-48 pr-1.5 text-sm">
-        Block <strong>{p.username}</strong>?{" "}
-        {from === "incoming" ? "We decline their request" : "You stop being friends"}, they can't
-        ask you again, and they'll see you've blocked them. Unblock any time under Blocked.
-      </span>
+    <ConfirmStrip text={<BlockConfirmText username={p.username} from={from} onFriendsPage />}>
       <Button
         variant="danger"
         size="sm"
@@ -196,7 +192,7 @@ export function FriendGroups({
         Block
       </Button>
       {keep(p)}
-    </div>
+    </ConfirmStrip>
   );
 
   // Each group as its own part, so a page can place them in different cards; the state, the
@@ -290,11 +286,7 @@ export function FriendGroups({
           confirming?.kind === "block" ? (
             blockConfirm(p, "friends")
           ) : (
-            <div className="flex flex-wrap items-center gap-1 rounded-2xl bg-danger-soft p-3">
-              <span className="min-w-0 flex-1 basis-48 pr-1.5 text-sm">
-                Remove <strong>{p.username}</strong> as a friend? They aren't told, and either of
-                you can ask again.
-              </span>
+            <ConfirmStrip text={<RemoveConfirmText username={p.username} />}>
               <Button
                 variant="danger"
                 size="sm"
@@ -306,7 +298,7 @@ export function FriendGroups({
                 Remove friend
               </Button>
               {keep(p)}
-            </div>
+            </ConfirmStrip>
           )
         }
         actions={(p) => (
