@@ -34,6 +34,15 @@ export class SessionQueue {
     return this.sessions.length;
   }
 
+  /** When the oldest waiting session started, in ms; undefined when none waits. */
+  oldestStartedAt(): number | undefined {
+    if (this.sessions.length === 0) return undefined;
+    return this.sessions.reduce(
+      (oldest, s) => Math.min(oldest, Date.parse(s.startedAt)),
+      Number.POSITIVE_INFINITY,
+    );
+  }
+
   /** The oldest sessions, up to one request's worth. */
   peek(max: number = LIMITS.maxSessionsPerBatch): SessionInput[] {
     return this.sessions.slice(0, max);

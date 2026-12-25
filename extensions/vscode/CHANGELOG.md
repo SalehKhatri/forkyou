@@ -11,8 +11,12 @@ A rewrite for ForkYou 2.0.
 - The API key is stored in your OS keychain instead of plain extension storage.
 - File paths are no longer sent. Project names can be turned off with `forkyou.sendProjectName`.
 - New commands: **Open Dashboard** and **Show Log**.
-- Today's coding time in the status bar, from the lightweight `/v1/me/today` endpoint. It turns
-  into a warning if your key is rejected or the extension needs an update.
+- Today's coding time in the status bar, labelled **ForkYou 2h 15m**, from the lightweight
+  `/v1/me/today` endpoint. Its tooltip names the account your key is linked to. It turns into a
+  warning if your key is rejected (**ForkYou: key needed**) or the extension needs an update.
+- A rejected key is brought up again when you come back to the window, at most every 4 hours
+  across all windows. From day 5, the reminder says which day's time will be lost when waiting
+  sessions reach the server's 7-day limit.
 - Presence: while you're active, your profile shows you as coding now (and in which language, if
   you allow it in Settings). You go offline when you're idle, sign out or close VS Code. Leaving
   the window doesn't hide you straight away, so you can switch to the board and see yourself.
