@@ -2,6 +2,7 @@
 
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { cx } from "@/lib/cx";
+import { SelectMenu, type SelectOption } from "./select-menu";
 
 const control =
   "w-full rounded-xl border border-field bg-surface px-3.5 text-[15px] text-fg placeholder:text-muted disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-invalid:border-danger";
@@ -28,7 +29,7 @@ function Field({
   const note = error ?? hint;
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+      <label id={`${id}-label`} htmlFor={id} className="mb-1.5 block text-sm font-semibold">
         {label}
       </label>
       {children(note ? noteId : undefined)}
@@ -97,46 +98,40 @@ export function TextArea({
   );
 }
 
-export function Select({
+export function Select<T extends string>({
   label,
   hint,
   error,
   id,
   className,
-  children,
-  ...props
-}: FieldProps & ComponentProps<"select">) {
+  value,
+  options,
+  onValueChange,
+  disabled,
+}: FieldProps & {
+  id?: string;
+  className?: string;
+  value: T;
+  options: ReadonlyArray<SelectOption<T>>;
+  onValueChange: (value: T) => void;
+  disabled?: boolean;
+}) {
   const generated = useId();
   const inputId = id ?? generated;
   return (
     <Field id={inputId} label={label} hint={hint} error={error}>
       {(described) => (
-        <span className="relative block">
-          <select
-            id={inputId}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={described}
-            className={cx(control, "min-h-11 appearance-none pr-10", className)}
-            {...props}
-          >
-            {children}
-          </select>
-          <svg
-            aria-hidden
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2"
-          >
-            <path
-              d="M2 4l4 4 4-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </svg>
-        </span>
+        <SelectMenu
+          id={inputId}
+          labelledBy={`${inputId}-label`}
+          describedBy={described}
+          invalid={Boolean(error)}
+          value={value}
+          options={options}
+          onValueChange={onValueChange}
+          disabled={disabled}
+          className={cx(control, className)}
+        />
       )}
     </Field>
   );

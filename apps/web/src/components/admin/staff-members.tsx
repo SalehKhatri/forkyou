@@ -12,6 +12,7 @@ import { useAccountSearch } from "./use-account-search";
 type Appointable = (typeof APPOINTABLE_STAFF_ROLES)[number];
 const path = (username: string) => `/v1/staff/members/${encodeURIComponent(username)}`;
 const aRole = (role: Appointable) => (role === "admin" ? "an admin" : "a moderator");
+const ROLE_OPTIONS = APPOINTABLE_STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }));
 
 type StaffMembersProps = {
   members: StaffMember[];
@@ -125,15 +126,10 @@ export function StaffMembers({ members, canManage, now }: StaffMembersProps) {
                     label={<span className="sr-only">Role for {m.username}</span>}
                     value={m.role}
                     disabled={busy}
-                    onChange={(e) => setRole(m.username, e.target.value as Appointable)}
+                    onValueChange={(r) => setRole(m.username, r)}
+                    options={ROLE_OPTIONS}
                     className="min-w-38"
-                  >
-                    {APPOINTABLE_STAFF_ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_LABEL[r]}
-                      </option>
-                    ))}
-                  </Select>
+                  />
                   <Button
                     size="sm"
                     variant="danger-soft"
@@ -255,15 +251,10 @@ function AppointForm({
             <Select
               label="Role"
               value={role}
-              onChange={(e) => setRole(e.target.value as Appointable)}
+              onValueChange={setRole}
+              options={ROLE_OPTIONS}
               className="min-w-38"
-            >
-              {APPOINTABLE_STAFF_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABEL[r]}
-                </option>
-              ))}
-            </Select>
+            />
             <Button
               type="submit"
               variant="primary"

@@ -44,6 +44,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export function Showcase({ theme }: { theme: "light" | "dark" }) {
   const [online, setOnline] = useState(true);
   const [language, setLanguage] = useState(true);
+  const [timeWindow, setTimeWindow] = useState("week");
   const [busy, setBusy] = useState(false);
   const [range, setRange] = useState("7d");
   const [whose, setWhose] = useState("everyone");
@@ -86,11 +87,16 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Key name" placeholder="e.g. Work laptop" hint="Up to 64 characters." />
           <TextField label="Look up an account" defaultValue="@" error="Type a GitHub username." />
-          <Select label="Time window" defaultValue="week">
-            <option value="day">Today</option>
-            <option value="week">This week</option>
-            <option value="month">This month</option>
-          </Select>
+          <Select
+            label="Time window"
+            value={timeWindow}
+            onValueChange={setTimeWindow}
+            options={[
+              { value: "day", label: "Today" },
+              { value: "week", label: "This week" },
+              { value: "month", label: "This month" },
+            ]}
+          />
           <TextField label="Disabled" disabled defaultValue="Can't change this" />
         </div>
         <TextArea label="Reason" placeholder="What you saw, in a sentence." />
