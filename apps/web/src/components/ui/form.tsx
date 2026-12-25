@@ -143,7 +143,7 @@ export function Checkbox({
   ...props
 }: { label: ReactNode } & Omit<ComponentProps<"input">, "type">) {
   return (
-    <label className={cx("flex cursor-pointer items-center gap-2.5 text-[15px]", className)}>
+    <label className={cx("tap flex cursor-pointer items-center gap-2.5 text-[15px]", className)}>
       <input
         type="checkbox"
         className="size-[18px] accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -194,7 +194,7 @@ export function Switch({
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
         className={cx(
-          "relative h-[30px] w-[52px] shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          "tap h-[30px] w-[52px] shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
           checked ? "bg-accent" : "bg-field",
         )}
       >

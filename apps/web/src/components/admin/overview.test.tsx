@@ -42,7 +42,7 @@ describe("Overview", () => {
     expect(within(chart).getByText("3 Dec 2026")).toBeDefined();
     expect(within(chart).getByText("950h")).toBeDefined();
 
-    fireEvent.click(within(chart).getByRole("button", { name: "2 Dec 2026: 240 coded" }));
+    fireEvent.keyDown(within(chart).getByRole("slider"), { key: "ArrowLeft" });
 
     expect(within(chart).getByText("2 Dec 2026")).toBeDefined();
     expect(within(chart).getByText("1,100h")).toBeDefined();

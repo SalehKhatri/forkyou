@@ -34,7 +34,7 @@ export function AccountMenu({
       <Menu.Root>
         <Menu.Trigger
           aria-label={incoming > 0 ? `Your account, ${requests}` : "Your account"}
-          className="relative rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="tap rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Avatar src={avatarUrl} name={username} size={36} />
           {incoming > 0 && (

@@ -1,7 +1,7 @@
 "use client";
 
 import type { StaffOverview } from "@forkyou/shared";
-import { useId, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, useId, useState } from "react";
 import { axisTop } from "@/lib/axis";
 import { cx } from "@/lib/cx";
 import { formatDate, formatHours } from "@/lib/format";
@@ -10,7 +10,19 @@ type Day = StaffOverview["days"][number];
 
 const short = (day: string) => formatDate(`${day}T00:00:00Z`).replace(/ \d{4}$/, "");
 
-/** A bar per UTC day of how many people coded; pick one to read that day's numbers. */
+const STEP: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowDown: -1,
+  ArrowRight: 1,
+  ArrowUp: 1,
+  PageDown: -7,
+  PageUp: 7,
+};
+
+/**
+ * A bar per UTC day of how many people coded, as one slider: tap or drag anywhere to pick the day
+ * under your finger, or step with the keys. Thirty bars are too narrow to be a button each.
+ */
 export function DaysChart({ days }: { days: Day[] }) {
   const heading = useId();
   const [picked, setPicked] = useState(days.length - 1);
@@ -19,6 +31,23 @@ export function DaysChart({ days }: { days: Day[] }) {
   const first = days[0];
   const middle = days[Math.floor(days.length / 2)];
   const last = days[days.length - 1];
+  const pick = (k: number) => setPicked(Math.min(days.length - 1, Math.max(0, k)));
+  const label = (d: Day) =>
+    `${formatDate(`${d.day}T00:00:00Z`)}: ${d.activeUsers.toLocaleString("en-GB")} coded`;
+
+  function pickAt(event: PointerEvent<HTMLDivElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width > 0) pick(Math.floor(((event.clientX - box.left) / box.width) * days.length));
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const step = STEP[event.key];
+    if (step !== undefined) pick(picked + step);
+    else if (event.key === "Home") pick(0);
+    else if (event.key === "End") pick(days.length - 1);
+    else return;
+    event.preventDefault();
+  }
 
   return (
     <section
@@ -41,16 +70,27 @@ export function DaysChart({ days }: { days: Day[] }) {
           <span>0</span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div className="flex h-45 items-end gap-1 border-b border-border bg-[linear-gradient(var(--surface-2)_1px,transparent_1px)] bg-size-[100%_90px]">
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-labelledby={heading}
+            aria-valuemin={0}
+            aria-valuemax={days.length - 1}
+            aria-valuenow={picked}
+            aria-valuetext={day ? label(day) : undefined}
+            onKeyDown={onKeyDown}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return; // a right-click opens the menu, it doesn't pick
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+              pickAt(e);
+            }}
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture?.(e.pointerId)) pickAt(e);
+            }}
+            className="flex h-45 cursor-pointer touch-pan-y items-end gap-1 rounded border-b border-border bg-[linear-gradient(var(--surface-2)_1px,transparent_1px)] bg-size-[100%_90px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             {days.map((d, k) => (
-              <button
-                key={d.day}
-                type="button"
-                aria-pressed={k === picked}
-                aria-label={`${formatDate(`${d.day}T00:00:00Z`)}: ${d.activeUsers.toLocaleString("en-GB")} coded`}
-                onClick={() => setPicked(k)}
-                className="group flex h-full min-w-0 flex-1 cursor-pointer items-end rounded p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
+              <span key={d.day} className="group flex h-full min-w-0 flex-1 items-end">
                 <span
                   className={cx(
                     "block w-full rounded-t rounded-b-sm transition-colors duration-100 motion-reduce:transition-none",
@@ -60,7 +100,7 @@ export function DaysChart({ days }: { days: Day[] }) {
                     height: `${Math.max(d.activeUsers > 0 ? 2 : 0, (d.activeUsers / top) * 100)}%`,
                   }}
                 />
-              </button>
+              </span>
             ))}
           </div>
           <div aria-hidden className="flex justify-between font-mono text-xs text-muted">
@@ -71,10 +111,8 @@ export function DaysChart({ days }: { days: Day[] }) {
         </div>
       </div>
       {day && (
-        <p
-          aria-live="polite"
-          className="m-0 flex flex-wrap gap-x-5.5 gap-y-1.5 rounded-[14px] bg-bg px-4 py-3 text-[15px]"
-        >
+        // Not aria-live: the slider's value text already says the day, once per step.
+        <p className="m-0 flex flex-wrap gap-x-5.5 gap-y-1.5 rounded-[14px] bg-bg px-4 py-3 text-[15px]">
           <strong>{formatDate(`${day.day}T00:00:00Z`)}</strong>
           <span>
             <span className="font-display font-bold tabular-nums">

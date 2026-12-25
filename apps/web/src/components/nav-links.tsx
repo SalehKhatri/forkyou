@@ -23,7 +23,7 @@ export function NavLinks({ links }: { links: NavLink[] }) {
             href={link.href}
             aria-current={current ? "page" : undefined}
             className={cx(
-              "rounded-md hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent",
+              "tap rounded-md hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent",
               current ? "font-semibold text-fg" : "text-muted",
             )}
           >

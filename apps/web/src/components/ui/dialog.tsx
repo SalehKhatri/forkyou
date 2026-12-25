@@ -58,7 +58,7 @@ export function Dialog({
             <RadixDialog.Close
               aria-label="Close"
               // 40 px to look at, 44 px to tap.
-              className="relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted after:absolute after:-inset-0.5 after:rounded-full after:content-[''] hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="tap grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
                 <path

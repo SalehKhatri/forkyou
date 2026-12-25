@@ -115,16 +115,19 @@ export default async function Home() {
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-led-fg/15 pt-5 text-sm text-led-fg/70">
           <span>MIT licensed</span>
-          <a className="text-led-fg hover:text-led-accent" href={REPO}>
+          <a className="tap text-led-fg hover:text-led-accent" href={REPO}>
             GitHub
           </a>
           <a
-            className="text-led-fg hover:text-led-accent"
+            className="tap text-led-fg hover:text-led-accent"
             href={`${REPO}/blob/main/docs/extensions.md#privacy`}
           >
             Privacy
           </a>
-          <a className="text-led-fg hover:text-led-accent" href={`${REPO}/blob/main/docs/api.md`}>
+          <a
+            className="tap text-led-fg hover:text-led-accent"
+            href={`${REPO}/blob/main/docs/api.md`}
+          >
             API
           </a>
           <span>Language logos from Devicon (MIT)</span>

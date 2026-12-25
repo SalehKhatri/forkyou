@@ -148,7 +148,9 @@ export function WhenYouCode({ heatmap, range }: WhenYouCodeProps) {
                   <span key={k}>{h}</span>
                 ))}
               </div>
-              <div ref={grid} className="contents">
+              {/* 24 hours a row can't each be 44 px on a phone. WCAG's spacing exception covers 22 px
+                  cells 4 px apart, arrow keys move between them, and the readout names the hour. */}
+              <div ref={grid} data-tap-grid className="contents">
                 {cells.map((row, d) => (
                   <div key={HEAT_DAYS[d]} className={GRID}>
                     <span

@@ -65,7 +65,7 @@ export function SectionNav({ sections, label }: { sections: Section[]; label: st
             clicked.current = s.id;
           }}
           className={cx(
-            "flex min-h-10 items-center rounded-[10px] px-3 text-[15px] hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            "tap flex min-h-10 items-center rounded-[10px] px-3 text-[15px] hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
             active === s.id ? "bg-accent-soft font-semibold text-accent" : "font-medium text-muted",
           )}
         >

@@ -154,7 +154,7 @@ export function PrivacySettings({
               {/* On a narrow screen the host gives way, never the name. */}
               <Link
                 href={profilePath}
-                className="flex min-w-0 font-semibold text-accent underline-offset-2 hover:underline"
+                className="tap flex min-w-0 font-semibold text-accent underline-offset-2 hover:underline"
               >
                 <span className="truncate">{host}</span>
                 <span className="shrink-0">{profilePath}</span>

@@ -206,6 +206,20 @@ body {
   mix-blend-mode: normal;
 }
 
+/* A small control's hit area: at least 44 × 44 px, centred on it (brand.md → Pages), without
+   moving the layout. Not for controls packed closer than that, whose areas would overlap. */
+@utility tap {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    top: min(0px, calc(50% - 22px));
+    bottom: min(0px, calc(50% - 22px));
+    left: min(0px, calc(50% - 22px));
+    right: min(0px, calc(50% - 22px));
+  }
+}
+
 /* The scoreboard's dot-matrix background, for LED panels. */
 @utility led-matrix {
   --logo-dark-filter: invert(1) brightness(1.1);
@@ -395,7 +409,8 @@ body {
   /* Dark+ selection blue, drawn behind the code as in the editor. */
   --vsc-selection: #264f78;
   --vsc-focus: #0078d4;
-  --vsc-ts: #3178c6;
+  /* Lighter than TypeScript's #3178c6, which falls below 4.5:1 on the demo's dark rows. */
+  --vsc-ts: #6aaaee;
   --vsc-json: #cbcb41;
   --vsc-keyword: #c586c0;
   --vsc-storage: #569cd6;
