@@ -11,7 +11,7 @@ import { Button, buttonClass, Pill } from "../ui";
 type Status = FriendStatus["status"];
 
 /**
- * "Add friend" and the steps after it (ADR 0027). With `token`, asking goes through their friend
+ * "Add friend" and the steps after it (ADR 0028). With `token`, asking goes through their friend
  * link, which reaches them even when their profile is switched off.
  */
 export function FriendButton({

@@ -122,7 +122,7 @@ describe("GET /v1/users/:username", () => {
     expect(await profile("ada")).toEqual({ status: 404, body: NOT_FOUND });
   });
 
-  describe("for someone the owner blocked (ADR 0027)", () => {
+  describe("for someone the owner blocked (ADR 0028)", () => {
     const block = (cookie: Record<string, string>, username: string) =>
       makeApp(db).request("/v1/friends/blocks", json({ username }, cookie));
     const asViewer = (path: string, cookie: Record<string, string>, app = makeApp(db)) =>

@@ -32,7 +32,7 @@ describe("friendLinkLine", () => {
     });
   });
 
-  it("says when the link's owner blocked you (ADR 0027)", () => {
+  it("says when the link's owner blocked you (ADR 0028)", () => {
     expect(friendLinkLine("eve", "blocked_you")).toEqual({
       mood: "sad",
       text: "eve has blocked you.",

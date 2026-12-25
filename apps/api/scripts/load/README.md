@@ -8,7 +8,7 @@ release that touches ingestion, presence, stats, the leaderboard, profiles or fr
 - `seed.sql` creates 2,000 users with API keys (`fy_load_1` … `fy_load_2000`), browser login
   sessions (cookie `fy_load_session_1` …) and 30 days of sessions: 0–89 a day each,
   drawn anew for every user and day, about 2.67 million rows. It also
-  makes friends ([ADR 0027](../../../../docs/adr/0027-profiles-and-friends.md)): user N with N+1 … N+5, so most
+  makes friends ([ADR 0028](../../../../docs/adr/0028-profiles-and-friends.md)): user N with N+1 … N+5, so most
   people have about 10; every hundredth user with the next 200 as well; and `load1`
   with everyone (1,999), the worst case. One profile in ten is switched off.
 - `run.ts` simulates editor extensions on the VS Code extension's schedule (presence every

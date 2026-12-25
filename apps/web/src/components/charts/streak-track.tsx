@@ -225,7 +225,7 @@ export function StreakPreview({
 }
 
 /**
- * Someone's streak on their public profile (ADR 0027): the number of days in a row and that many
+ * Someone's streak on their public profile (ADR 0028): the number of days in a row and that many
  * lit flames. Only the number is public, so there's no record, start date or "today" here.
  */
 export function PublicStreak({ username, streak }: { username: string; streak: number }) {

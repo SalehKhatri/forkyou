@@ -4,7 +4,7 @@ import type { Db, Tx } from "../db/client.js";
 import type { Logger } from "./log.js";
 
 /**
- * Live friend notifications (ADR 0027): Postgres `NOTIFY` wakes each API server, and the server
+ * Live friend notifications (ADR 0028): Postgres `NOTIFY` wakes each API server, and the server
  * passes the event to that user's open streams (`GET /v1/me/events`). Postgres does the fan-out
  * between servers, so several of them work without a message broker.
  */

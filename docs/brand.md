@@ -109,7 +109,7 @@ gimmick on a white card. Columns of times use `tabular-nums` so digits line up.
   someone is named once, by Ember beside your spot ("You passed demo. You're #2 this week.").
 - **Your spot** is a light card: rank, time, then progress bars to your real neighbours ("Pass tove
   for #11, 1h 18m to go"). The friends board has no top-10 goals, meaningless among five people.
-- **Only what's theirs to show.** A profile shows what [ADR 0027](adr/0027-profiles-and-friends.md)
+- **Only what's theirs to show.** A profile shows what [ADR 0028](adr/0028-profiles-and-friends.md)
   makes public, once. Its streak is a number on a track to the next ten (so a short one doesn't look
   like it fell short), with no record or dates: which days someone coded stays theirs.
 

@@ -4,7 +4,7 @@ import { formatDuration } from "./format";
 import { languageName } from "./languages";
 
 /**
- * What someone's public profile (ADR 0027) says, from `GET /v1/users/:username`. Every line comes
+ * What someone's public profile (ADR 0028) says, from `GET /v1/users/:username`. Every line comes
  * from that response, so it never says more than the board already does, plus the streak.
  */
 

@@ -27,8 +27,9 @@ time. If Postgres is down, say so: never skip the tests.
 
 ## API
 
-- A username never reveals whether an account exists or was hidden: ADR 0027 promises it
-  publicly. `test/api-rules.test.ts` finds routes with a name in the path; a route taking one in
+- A username never reveals whether an account exists or was hidden, except that a staff-hidden
+  account's accepted friends see "not available" (ADR 0028, decision 13; not built yet, #178): the
+  promise is public. `test/api-rules.test.ts` finds routes with a name in the path; a route taking one in
   its body or query goes in its list by hand, because the test can't see it.
 - A read-then-write on a row two requests can change at once takes a lock first (advisory lock,
   `select … for update`, or one checked conditional `update … returning`), or both requests pass

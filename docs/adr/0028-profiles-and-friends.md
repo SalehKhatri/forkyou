@@ -1,7 +1,9 @@
-# 0027: Profiles and friends: who sees what
+# 0028: Profiles and friends: who sees what
 
-**Status:** accepted · **Date:** 2026-12-21 · **Area:** profiles · Replaces ADR 0025 (which merged
-0012, 0017, 0018 and 0019): a block is now shown to the person blocked (decisions 6, 7, 11 and 17)
+**Status:** accepted · **Date:** 2026-12-25 · **Area:** profiles · Replaces ADR 0027: friends see
+"not available" for a friend staff hid, instead of a 404 (decisions 6, 7 and 13), and friends get
+their own page (decision 16). [ADR 0024](0024-moderation-and-staff.md)'s "hidden looks unknown"
+now holds for everyone but those friends.
 
 ## Context
 
@@ -36,14 +38,16 @@ links**, in code, docs and the UI.
    hiding from it is a moderation action, not a privacy setting.
 6. **The API keeps the full profile and the private page apart.** `GET /v1/users/:username`
    answers 404 for a switched-off profile, except to a friend. `GET /v1/users/:username/private`
-   answers `{ username, avatarUrl }` for one, 404 otherwise. The web asks for it after a 404. Both
+   answers `{ username, avatarUrl }` for one, 404 otherwise, except as decision 13 says for a
+   staff-hidden account's friends. The web asks for it after a 404. Both
    answer someone the owner blocked as decision 11 says. A signed-out answer is the same for
    everyone and cached like a public profile; a signed-in one depends on blocks, so it's sent
    `private, no-store`.
-7. **A staff-hidden account looks exactly like an unknown name.** It answers like a username that
-   doesn't exist everywhere: profile, private page and every friend endpoint, also to someone it
-   blocked. Only a switched-off profile's existence and a block (decision 11) may be revealed.
-   Tests use `expectSameAnswer`.
+7. **A staff-hidden account looks exactly like an unknown name, except to its friends.** It
+   answers like a username that doesn't exist everywhere: profile, private page and every friend
+   endpoint, also to someone it blocked. Only a switched-off profile's existence, a block (decision
+   11) and, to its friends, that it isn't available (decision 13) may be revealed. Tests use
+   `expectSameAnswer`.
 8. **Profiles aren't indexed, and renames don't redirect.** Pages and the API answer carry
    `noindex`, so searching a name doesn't find someone's hours; sharing a link works. A renamed
    account's old `/u/` URL stops working.
@@ -65,9 +69,14 @@ links**, in code, docs and the UI.
     language, top 100 or not, using the public board's rules and tie-break. Never more than a
     public profile holds. The switches ("online", "coding in", moment badges) apply to friends as
     to everyone.
-13. **Staff-hidden accounts are left off friends boards.** Their friends still list them, with no
-    time or rank, and their profile answers 404 to them. Their own friends board still shows their
-    friends and themselves. Nothing says why.
+13. **Staff-hidden accounts are left off friends boards, and say "not available" to friends.**
+    Their friends still list them, with no time or rank. To an accepted friend (not a pending
+    request), `GET /v1/users/:username/private` answers `{ username, avatarUrl, unavailable: true }`,
+    built outside the shared cache and sent `private, no-store`, and the page says only that the
+    profile isn't available right now: no ranks, time, streak, badges or row, and nothing about why.
+    It keeps Remove and Block, as decision 16 offers on a friend's profile. Everyone else, signed
+    out or not a friend, still gets the unknown-name answer. Their own friends board still shows
+    their friends and themselves.
 14. **No cap on friends or pending requests; a daily limit on sending.** `FRIEND_REQUESTS_PER_DAY`
     (20, a UTC day) counts requests sent, not friends.
 15. **Requests and acceptances arrive live, on the site only.** Server-Sent Events
@@ -76,9 +85,10 @@ links**, in code, docs and the UI.
     `MAX_EVENT_STREAMS_PER_USER` per user; a catch-up call covers what was missed. Events carry only
     who (username, avatar). Each acceptance shows once. No email notifications without their own
     opt-in ADR.
-16. **Your friends and requests live on your profile; Settings keeps the link and blocks.** The
-    header's "N friends" opens a dialog to accept, decline, cancel, remove or block; both places use
-    `FriendGroups`.
+16. **Your friends and requests have their own page; Settings keeps the link and blocks.**
+    `/friends` lists them, to accept, decline, cancel, remove or block; the profile's "N friends" and
+    the account menu's Friends lead there, and a friend's profile offers Remove and Block too. The
+    page and Settings use `FriendGroups`.
 17. **Friend endpoints are session-only; the public profile is the same for everyone signed out.**
     API keys can't read or change friends. A friend's view of a switched-off profile, and any
     signed-in answer, is built outside the shared cache and sent `private, no-store`; how you're
@@ -103,8 +113,12 @@ links**, in code, docs and the UI.
   anyway, so a profile that answered only them with "no such account" hid nothing and confused
   them; ADR 0025 kept it secret, and this replaces that. What a block protects is the profile's
   numbers and the friend requests, so those are what it stops.
-- **Moderation must never leak.** Hidden accounts can't be trusted on any board, and answering like
-  an unknown name means nobody learns someone was moderated.
+- **Moderation must never leak to strangers.** Hidden accounts can't be trusted on any board, and
+  answering like an unknown name means nobody outside learns someone was moderated. Their friends
+  are different: the hidden friend is still in their list, so a 404 on someone they know exists
+  already told them something had happened, and read as a broken link. "Not available right now"
+  is plainer about the same thing. It does mean "hidden by staff", since nothing else produces it,
+  and it never says why. ADR 0027 answered them with a 404, and this replaces that.
 - **SSE over polling or WebSockets.** A 5-second poll costs per open tab (about 400 queries a second
   at 1,000 tabs), almost all "nothing new". WebSockets can't pass the web's `/api` rewrite and would
   need CORS and a separate token. Events only flow one way. The cost is long-lived connections,
@@ -113,7 +127,8 @@ links**, in code, docs and the UI.
 - **The friends board isn't cached globally.** It's per user, computed from the rollup
   ([ADR 0023](0023-data-and-speed.md)). Thousands of friends make a bigger query; a cap or cache
   waits for a measured need (`docs/performance.md`).
-- **Friends on the profile** put the people you deal with most next to your stats; Settings keeps
-  what you set once.
+- **A Friends page, not a dialog on the profile.** Reaching friends from any page went through
+  your profile and away from where you were; a page has room for the list, requests and link, and
+  is somewhere to come back to. Settings keeps what you set once.
 - **No redirects on renames:** usernames come from GitHub and we keep no history of old ones. The
   cost is broken old links.

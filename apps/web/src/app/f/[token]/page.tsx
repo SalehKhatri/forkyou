@@ -15,7 +15,7 @@ type Props = { params: Promise<{ token: string }> };
 export const metadata: Metadata = { title: "Friend link", robots: { index: false } };
 
 /**
- * Friend links (ADR 0027). A request sent here reaches the owner even if their profile is off; an
+ * Friend links (ADR 0028). A request sent here reaches the owner even if their profile is off; an
  * unknown, replaced or turned-off link is a 404, and one whose owner blocked you says so.
  */
 export default async function FriendLinkPage({ params }: Props) {

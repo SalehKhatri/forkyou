@@ -9,7 +9,7 @@ import { Button, Card, Notice } from "../ui";
 import { FriendGroups } from "./friend-groups";
 
 /**
- * Settings → Friends (ADR 0027). A new link is shown once, as an API key is, since only its hash
+ * Settings → Friends (ADR 0028). A new link is shown once, as an API key is, since only its hash
  * is kept; making another stops the old one working.
  */
 export function FriendsSettings({ initial }: { initial: FriendsResponse }) {
