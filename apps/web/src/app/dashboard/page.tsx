@@ -20,7 +20,7 @@ async function weekBoard(): Promise<LeaderboardEntry[]> {
 
 export default async function ProfilePage() {
   const me = await getMe();
-  if (!me) redirect("/login");
+  if (!me) redirect("/login?next=/dashboard");
   const [keys, board, friends, week] = await Promise.all([
     getApiKeys(),
     weekBoard(),

@@ -93,11 +93,14 @@ export function Avatar({
   size = 28,
   you = false,
   onLedPanel = false,
+  onError,
 }: {
   src: string | null;
   name: string;
   size?: number;
   you?: boolean;
+  /** For client callers: the picture didn't load, so pass `src={null}` to show the letter. */
+  onError?: () => void;
   onLedPanel?: boolean;
 }) {
   const ring = you && "ring-2 ring-accent ring-offset-2 ring-offset-surface";
@@ -124,6 +127,7 @@ export function Avatar({
       alt=""
       width={size}
       height={size}
+      onError={onError}
       className={cx("shrink-0 rounded-full", ring)}
     />
   );

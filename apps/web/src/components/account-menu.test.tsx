@@ -38,6 +38,15 @@ function open() {
 }
 
 describe("AccountMenu", () => {
+  it("remembers who's signed in, in this browser only, for the sign-in page's hint", () => {
+    render(<AccountMenu username="ada" name="Ada" avatarUrl="https://a.example/ada.png" />);
+
+    expect(JSON.parse(window.localStorage.getItem("fy-last-account") ?? "null")).toEqual({
+      username: "ada",
+      avatarUrl: "https://a.example/ada.png",
+    });
+  });
+
   it("starts closed", () => {
     render(<AccountMenu username="ada" name="Ada" avatarUrl={null} />);
 

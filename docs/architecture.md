@@ -55,7 +55,8 @@ badge award never fails the upload; the next upload or `db:award-badges` catches
 - **Web and login:** pages fetch the API server-side with the cookie forwarded; client code calls
   `/api/*`. Sign-in (`/api/auth/github`) upserts the user by GitHub id, stores only the SHA-256 of a
   random session token, sets an `HttpOnly`, `SameSite=Lax` cookie (`__Host-fy_session` in
-  production) for 30 sliding days, and redirects to `/dashboard` or an allowed `?next=` path.
+  production) for 30 sliding days, and redirects to an allowed `?next=` path (the page that sent you
+  to sign in) or else `/leaderboard`.
 - **Friend events** (`GET /v1/me/events`) are Server-Sent Events. A write runs `pg_notify` in its
   transaction; each API server holds one `LISTEN` connection and passes events to that user's
   streams (`EventHub`, `src/lib/events.ts`), so several servers need no broker (ADR 0027).

@@ -12,8 +12,8 @@ const server = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api.server", () => server);
 vi.mock("next/navigation", () => ({
-  redirect: () => {
-    throw new Error("NEXT_REDIRECT");
+  redirect: (to: string) => {
+    throw new Error(`NEXT_REDIRECT ${to}`);
   },
 }));
 // The page is what's under test: the profile only shows what it was given.
@@ -72,9 +72,9 @@ describe("/dashboard", () => {
     expect(profile.firstWeek).toBeNull();
   });
 
-  it("sends a signed-out visitor to sign in", async () => {
+  it("sends a signed-out visitor to sign in, and back here afterwards", async () => {
     server.getMe.mockResolvedValue(null);
 
-    await expect(ProfilePage()).rejects.toThrow("NEXT_REDIRECT");
+    await expect(ProfilePage()).rejects.toThrow("NEXT_REDIRECT /login?next=/dashboard");
   });
 });

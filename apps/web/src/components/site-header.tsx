@@ -3,8 +3,8 @@ import { getMe } from "@/lib/api.server";
 import type { Theme } from "@/lib/theme";
 import { AccountMenu } from "./account-menu";
 import { type NavLink, NavLinks } from "./nav-links";
+import { SignInLink } from "./sign-in-link";
 import { ThemeToggle } from "./theme-toggle";
-import { ButtonLink } from "./ui";
 
 export async function SiteHeader({ theme }: { theme: Theme }) {
   const me = await getMe();
@@ -39,9 +39,7 @@ export async function SiteHeader({ theme }: { theme: Theme }) {
           {me ? (
             <AccountMenu username={me.username} name={me.name} avatarUrl={me.avatarUrl} />
           ) : (
-            <ButtonLink href="/login" variant="primary" size="sm">
-              Sign in
-            </ButtonLink>
+            <SignInLink />
           )}
         </div>
       </nav>

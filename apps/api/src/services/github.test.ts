@@ -41,6 +41,12 @@ describe("createGithubOAuth", () => {
     });
   });
 
+  it("asks for GitHub's account picker when told to", () => {
+    const url = createGithubOAuth(config).authorizationUrl("state-abc", { pickAccount: true });
+
+    expect(url.searchParams.get("prompt")).toBe("select_account");
+  });
+
   it("exchanges the code for a token, then reads the profile with it", async () => {
     const { fn, calls } = fakeFetch(json({ access_token: "gho_token" }), json(ada));
 

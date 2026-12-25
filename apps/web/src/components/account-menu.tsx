@@ -2,6 +2,8 @@
 
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
+import { useEffect } from "react";
+import { rememberAccount } from "@/lib/last-account";
 import { useSignOut } from "@/lib/use-sign-out";
 import { useFriendNotifications } from "./friends/use-friend-notifications";
 import { Avatar, InToastArea, Pill, Toast } from "./ui";
@@ -23,6 +25,8 @@ export function AccountMenu({
   avatarUrl: string | null;
 }) {
   const signOut = useSignOut();
+  // For the sign-in page's "Last signed in" card; it stays in this browser.
+  useEffect(() => rememberAccount({ username, avatarUrl }), [username, avatarUrl]);
   const { incoming, toast, dismiss } = useFriendNotifications();
   const requests = `${incoming} friend request${incoming === 1 ? "" : "s"}`;
   return (
