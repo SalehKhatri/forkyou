@@ -47,7 +47,7 @@ afterEach(cleanup);
 
 describe("/dashboard", () => {
   it("draws your first week on the server, in the zone saved for your badges", async () => {
-    render(await ProfilePage());
+    render(await ProfilePage({ searchParams: Promise.resolve({}) }));
 
     expect(server.getMyStats).toHaveBeenCalledWith("7d", "Europe/Berlin");
     expect(profile.firstWeek).toEqual({ timeZone: "Europe/Berlin", stats: WEEK });
@@ -56,7 +56,7 @@ describe("/dashboard", () => {
   it("leaves the week to the browser when no zone is saved yet", async () => {
     server.getMe.mockResolvedValue({ ...ME, timeZone: null });
 
-    render(await ProfilePage());
+    render(await ProfilePage({ searchParams: Promise.resolve({}) }));
 
     expect(server.getMyStats).not.toHaveBeenCalled();
     expect(profile.firstWeek).toBeNull();
@@ -64,17 +64,25 @@ describe("/dashboard", () => {
 
   it("leaves the week to the browser when the stats don't load", async () => {
     server.getMyStats.mockResolvedValueOnce(null);
-    render(await ProfilePage());
+    render(await ProfilePage({ searchParams: Promise.resolve({}) }));
     expect(profile.firstWeek).toBeNull();
 
     server.getMyStats.mockRejectedValueOnce(new Error("API down"));
-    render(await ProfilePage());
+    render(await ProfilePage({ searchParams: Promise.resolve({}) }));
     expect(profile.firstWeek).toBeNull();
+  });
+
+  it("sends an old ?friends link to the Friends page", async () => {
+    await expect(ProfilePage({ searchParams: Promise.resolve({ friends: "" }) })).rejects.toThrow(
+      "NEXT_REDIRECT /friends",
+    );
   });
 
   it("sends a signed-out visitor to sign in, and back here afterwards", async () => {
     server.getMe.mockResolvedValue(null);
 
-    await expect(ProfilePage()).rejects.toThrow("NEXT_REDIRECT /login?next=/dashboard");
+    await expect(ProfilePage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      "NEXT_REDIRECT /login?next=/dashboard",
+    );
   });
 });

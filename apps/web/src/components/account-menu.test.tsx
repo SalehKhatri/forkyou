@@ -104,7 +104,7 @@ describe("AccountMenu", () => {
     open();
 
     expect(screen.getByRole("menuitem", { name: "Friends" }).getAttribute("href")).toBe(
-      "/dashboard?friends",
+      "/friends",
     );
   });
 

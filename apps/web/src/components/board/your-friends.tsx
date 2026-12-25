@@ -92,8 +92,14 @@ function TopRowsCard({
   const rest = entries.length - Math.min(entries.length, SHOWN);
   return (
     <Card aria-labelledby={id} className="flex flex-col gap-3 p-5.5">
-      <h2 id={id} className="text-base font-bold">
+      <h2 id={id} className="flex flex-wrap items-baseline gap-x-2 text-base font-bold">
         {title}
+        {/* Says it's a cut, not everyone: the rest are a link below. */}
+        {rest > 0 && (
+          <span className="text-sm font-normal text-muted">
+            top {SHOWN} of {entries.length}
+          </span>
+        )}
       </h2>
       {entries.length === 0 ? (
         <p className="m-0 text-[15px] text-muted">{empty}</p>

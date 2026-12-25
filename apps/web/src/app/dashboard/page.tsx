@@ -18,7 +18,13 @@ async function weekBoard(): Promise<LeaderboardEntry[]> {
   }
 }
 
-export default async function ProfilePage() {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ friends?: string }>;
+}) {
+  // Friends had a dialog here, opened by `?friends`: old links lead to their page now.
+  if ((await searchParams).friends !== undefined) redirect("/friends");
   const me = await getMe();
   if (!me) redirect("/login?next=/dashboard");
   const [keys, board, friends, week] = await Promise.all([
