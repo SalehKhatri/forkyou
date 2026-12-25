@@ -55,6 +55,19 @@ export function WhenYouCode({ heatmap, range }: WhenYouCodeProps) {
   );
   const grid = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  // Set after mount: the server renders in its own time zone, the stats are in the browser's.
+  const [now, setNow] = useState<{ day: number; hour: number } | null>(null);
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date();
+      const day = (d.getDay() + 6) % 7;
+      const hour = d.getHours();
+      setNow((was) => (was?.day === day && was.hour === hour ? was : { day, hour }));
+    };
+    tick();
+    const timer = setInterval(tick, 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   // On a narrow screen the hours scroll; open them on the busiest hour, not midnight. Only once:
   // picking later must not jump the scroll.
@@ -140,12 +153,16 @@ export function WhenYouCode({ heatmap, range }: WhenYouCodeProps) {
                   <div key={HEAT_DAYS[d]} className={GRID}>
                     <span
                       aria-hidden
-                      className="sticky left-0 z-10 self-stretch bg-led font-mono text-xs leading-[2] text-led-fg/80"
+                      className={cx(
+                        "sticky left-0 z-10 self-stretch bg-led font-mono text-xs leading-[2]",
+                        now?.day === d ? "font-bold text-led-accent" : "text-led-fg/80",
+                      )}
                     >
                       {HEAT_DAYS[d]}
                     </span>
                     {row.map((c) => {
                       const on = c.day === picked.day && c.hour === picked.hour;
+                      const isNow = c.day === now?.day && c.hour === now.hour;
                       return (
                         <button
                           key={c.hour}
@@ -153,13 +170,16 @@ export function WhenYouCode({ heatmap, range }: WhenYouCodeProps) {
                           data-cell={`${c.day}-${c.hour}`}
                           tabIndex={on ? 0 : -1}
                           aria-pressed={on}
-                          aria-label={c.label}
+                          aria-label={isNow ? `${c.label}, now` : c.label}
                           onClick={() => setPicked({ day: c.day, hour: c.hour })}
                           onKeyDown={(e) => move(e, c.day, c.hour)}
                           style={cellStyle(c.level)}
                           className={cx(
-                            "aspect-square w-full cursor-pointer rounded-md border-2 border-transparent p-0 transition-transform duration-100 hover:scale-118 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent aria-pressed:border-led-fg motion-reduce:transition-none",
+                            "aspect-square w-full cursor-pointer rounded-md border-2 p-0 transition-transform duration-100 hover:scale-118 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent aria-pressed:border-led-fg motion-reduce:transition-none",
                             c.level === 0 && "bg-led-off",
+                            // Cyan, so it never reads as the picked cell's white border. One or the
+                            // other: with both, `border-transparent` comes later in the CSS and wins.
+                            isNow ? "border-led-accent" : "border-transparent",
                             c.level >= 50 / 60 && "shadow-[0_0_8px_rgb(34_211_238/0.5)]",
                           )}
                         />

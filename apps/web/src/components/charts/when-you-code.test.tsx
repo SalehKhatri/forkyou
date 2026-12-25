@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WhenYouCode } from "./when-you-code";
 
@@ -95,5 +95,32 @@ describe("WhenYouCode", () => {
     render(<WhenYouCode heatmap={HEAT} range="30d" />);
 
     expect(screen.getByText("A full hour every week")).toBeDefined();
+  });
+
+  it("marks the hour it is now, after the page has loaded", () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    // A Thursday, 10:15 in the test's time zone: day 3 Monday first, hour 10.
+    vi.setSystemTime(new Date(2026, 11, 24, 10, 15));
+    try {
+      render(<WhenYouCode heatmap={HEAT} range="7d" />);
+
+      expect(
+        screen.getByRole("button", { name: "Thursday, 10 am to 11 am: 0m, now" }),
+      ).toBeDefined();
+      expect(screen.getAllByRole("button", { name: /, now$/ })).toHaveLength(1);
+      expect(screen.getByRole("button", { name: /, now$/ }).className).toContain(
+        "border-led-accent",
+      );
+
+      act(() => {
+        vi.setSystemTime(new Date(2026, 11, 24, 11, 0));
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(
+        screen.getByRole("button", { name: "Thursday, 11 am to 12 pm: 0m, now" }),
+      ).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
