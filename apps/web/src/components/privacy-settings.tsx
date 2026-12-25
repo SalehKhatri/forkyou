@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Profile visibility (ADR 0028): on, everyone sees it; off, friends still do and everyone else
+ * Profile visibility (ADR 0029): on, everyone sees it; off, friends still do and everyone else
  * gets its private page (just name and avatar), so the address works either way. Staff hiding an
  * account makes its profile and private page a 404 for everyone, friends too.
  */

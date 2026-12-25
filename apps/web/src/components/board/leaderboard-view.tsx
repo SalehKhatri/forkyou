@@ -29,7 +29,7 @@ const boardIn = (params: URLSearchParams | null): WhoseBoard =>
   params?.get("board") === "friends" ? "friends" : "everyone";
 
 /**
- * Everyone / Friends tabs (ADR 0028). Both boards come from the server, so switching is instant;
+ * Everyone / Friends tabs (ADR 0029). Both boards come from the server, so switching is instant;
  * `?board=friends` is the source of truth, so a reload, a link or Back opens the tab it names.
  */
 export function LeaderboardView({

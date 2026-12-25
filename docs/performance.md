@@ -18,7 +18,7 @@ has a year at 6 h/day (about 32,850 sessions).
 | Friends board by group size                     | p50, ~10 / ~207 / 2,000 members                           | 3.0–3.5 / 9–14 / 32–72 (query up to 177 at 12:00 UTC)                  | #145        |
 | `GET /v1/users/:username`                       | under load, 1× · 5×                                       | 9.7 / 20.8 · 5.1 / 19.9 (same session's main: 9.7 / 32.4 · 4.3 / 17.2) | #205        |
 | Public profile, one request                     | p50 / p95: miss · heavy-user miss · cached · unknown name | 21 / 30 · 41 / 45 · 2.0 / 2.5 · 6.1 / 8.2                              | #137        |
-| Public profile, signed in, cached               | p50, before · after the block lookup (ADR 0028)           | 0.3 · 0.8 (localhost; only the difference compares with #137)          | #205        |
+| Public profile, signed in, cached               | p50, before · after the block lookup (ADR 0029)           | 0.3 · 0.8 (localhost; only the difference compares with #137)          | #205        |
 | `GET /v1/me/today`                              | under load, 1× · 5×                                       | 3.0 / 8.7 · 1.8 / 5.8                                                  | #149        |
 | `GET /v1/me/stats`, heavy user, `jit=off`       | p50, 7d / 30d / 365d                                      | 16.8 / 16.1 / 96; with `streak=false` 4.9 / 6.2 / 101                  | #169        |
 | `GET /v1/me/badges`, heavy user                 | p50                                                       | about 110                                                              | #109        |

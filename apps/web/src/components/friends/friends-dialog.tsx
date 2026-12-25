@@ -9,7 +9,7 @@ import { FriendGroups, type FriendPeople } from "./friend-groups";
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
- * "3 friends" in your profile's header (ADR 0028). It keeps the lists, so the count follows every
+ * "3 friends" in your profile's header (ADR 0029). It keeps the lists, so the count follows every
  * change. `?friends` opens it; closing takes that off, so a reload doesn't reopen it.
  */
 export function FriendsDialog({ initial }: { initial: FriendPeople }) {

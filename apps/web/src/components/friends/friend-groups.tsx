@@ -21,7 +21,7 @@ export type FriendPeople = Omit<FriendsResponse, "link">;
 export type FriendGroup = "incoming" | "outgoing" | "friends" | "blocked";
 
 /**
- * Your friends, requests and blocks (ADR 0028), in the groups asked for. The parent keeps `people`,
+ * Your friends, requests and blocks (ADR 0029), in the groups asked for. The parent keeps `people`,
  * so a count elsewhere follows each change and a reopened dialog shows the latest lists.
  */
 export function FriendGroups({

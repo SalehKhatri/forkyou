@@ -1,9 +1,10 @@
-# 0028: Profiles and friends: who sees what
+# 0029: Profiles and friends: who sees what
 
-**Status:** accepted · **Date:** 2026-12-25 · **Area:** profiles · Replaces ADR 0027: friends see
-"not available" for a friend staff hid, instead of a 404 (decisions 6, 7 and 13), and friends get
-their own page (decision 16). [ADR 0024](0024-moderation-and-staff.md)'s "hidden looks unknown"
-now holds for everyone but those friends.
+**Status:** accepted · **Date:** 2026-12-25 · **Area:** profiles · Replaces ADR 0028: friend
+links are gone, and you share your profile link instead (decisions 10, 11, 13 and 18); the Friends
+page keeps your profile link and blocks, and Settings points there (decision 16).
+[ADR 0024](0024-moderation-and-staff.md)'s "hidden looks unknown" holds for everyone but a hidden
+account's friends (decision 13).
 
 ## Context
 
@@ -12,8 +13,8 @@ gives friends somewhere to land. Friends let the people you know rank you, since
 reach the public top 100. Both change what's public, which the landing page and
 `docs/extensions.md` → Privacy promise in public. These decisions set exactly what the public, a
 friend and only you can see. "Invites" means the invite-only test site
-([ADR 0011](0011-invite-only-test-site.md)); this feature says **friend requests** and **friend
-links**, in code, docs and the UI.
+([ADR 0011](0011-invite-only-test-site.md)); this feature says **friend requests**, in code, docs
+and the UI.
 
 ## Decisions
 
@@ -53,17 +54,19 @@ links**, in code, docs and the UI.
    account's old `/u/` URL stops working.
 9. **Friendship is mutual.** One asks, the other accepts; until then neither sees anything a
    stranger can't. If both ask, the second request accepts the first.
-10. **You ask from a profile or with a friend link.** "Add friend" on `/u/<username>`, switched off
-    or not, or a link you paste anywhere. At most one link each, stored as a SHA-256 hash; you can
-    replace it (the old one stops working) or turn it off. Signed out, it signs you in and comes
-    back. It never gets anyone past the invite-only site.
+10. **You ask from a profile, and share your profile link.** "Add friend" on `/u/<username>`,
+    switched off or not; the Friends page copies your own profile link to paste anywhere (not while
+    staff hide you, decision 13). Signed
+    out, Add friend signs you in and comes back. Friend links (`/f/<token>`) are gone: an old one's
+    page says they aren't used any more and to ask for a profile link. Nothing gets anyone past the
+    invite-only site.
 11. **Declining and removing are quiet; a block shows to the person blocked.** A declined request
     disappears for both, and the asker may ask again. Either side removes a friend at once.
-    Blocking ends any friendship or request and stops requests by name or link. Someone you blocked
+    Blocking ends any friendship or request and stops their requests. Someone you blocked
     still sees you on the boards like everyone does, but your profile shows them only your avatar,
-    name and "<you> has blocked you": no ranks, time, streak, badges or row. Their requests, by name
-    or link, answer `403 blocked_you`, and your link's page says the same. Your own block is yours
-    to see, and never hides them from you. You can unblock.
+    name and "<you> has blocked you": no ranks, time, streak, badges or row. Their requests answer
+    `403 blocked_you`. Your own block is yours to see, and never hides them from you. You can
+    unblock.
 12. **A friend sees the friends board and your profile even when it's switched off.** The friends
     board ranks you and your friends in each window (24 hours, 7 days, 30 days) by time, with top
     language, top 100 or not, using the public board's rules and tie-break. Never more than a
@@ -71,12 +74,16 @@ links**, in code, docs and the UI.
     to everyone.
 13. **Staff-hidden accounts are left off friends boards, and say "not available" to friends.**
     Their friends still list them, with no time or rank. To an accepted friend (not a pending
-    request), `GET /v1/users/:username/private` answers `{ username, avatarUrl, unavailable: true }`,
+    request), `GET /v1/users/:username/private` answers `{ username, avatarUrl, unavailable: true
+    }`,
     built outside the shared cache and sent `private, no-store`, and the page says only that the
     profile isn't available right now: no ranks, time, streak, badges or row, and nothing about why.
     It keeps Remove and Block, as decision 16 offers on a friend's profile. Everyone else, signed
     out or not a friend, still gets the unknown-name answer. Their own friends board still shows
-    their friends and themselves.
+    their friends and themselves. Nobody new can add them while they're hidden, since their profile
+    answers others as an unknown name: their own Friends page doesn't offer their profile link, and
+    says new friends can't add them while they're hidden from the board (they already know they
+    are: their dashboard and Settings say so).
 14. **No cap on friends or pending requests; a daily limit on sending.** `FRIEND_REQUESTS_PER_DAY`
     (20, a UTC day) counts requests sent, not friends.
 15. **Requests and acceptances arrive live, on the site only.** Server-Sent Events
@@ -85,19 +92,26 @@ links**, in code, docs and the UI.
     `MAX_EVENT_STREAMS_PER_USER` per user; a catch-up call covers what was missed. Events carry only
     who (username, avatar). Each acceptance shows once. No email notifications without their own
     opt-in ADR.
-16. **Your friends and requests have their own page; Settings keeps the link and blocks.**
-    `/friends` lists them, to accept, decline, cancel, remove or block; the profile's "N friends" and
-    the account menu's Friends lead there, and a friend's profile offers Remove and Block too. The
-    page and Settings use `FriendGroups`.
+16. **Your friends, requests, blocks and profile link have their own page; Settings points there.**
+    `/friends` lists them, to accept, decline, cancel, remove, block or unblock, and copies your
+    profile link (except as decision 13 says); the profile's "N friends" and the account menu's
+    Friends lead there, and a
+    friend's profile offers Remove and Block too. Settings' Friends section is a line pointing to
+    the page.
 17. **Friend endpoints are session-only; the public profile is the same for everyone signed out.**
     API keys can't read or change friends. A friend's view of a switched-off profile, and any
     signed-in answer, is built outside the shared cache and sent `private, no-store`; how you're
     connected comes from a separate endpoint (`/v1/friends/status/:username`, `blocked_you` when
     they blocked you).
-18. **Data: `friendships` holds each pair once, plus `friend_blocks` and a link hash on `users`.**
-    Each pair is stored in a fixed order with who asked, `pending` or `accepted`, when, and whether
-    the asker saw the acceptance. Deleting an account deletes its rows. The export lists friends,
-    requests and blocks.
+18. **Data: `friendships` holds each pair once, plus `friend_blocks`.** Each pair is stored in a
+    fixed order with who asked, `pending` or `accepted`, when, and whether the asker saw the
+    acceptance. Deleting an account deletes its rows. The export lists friends, requests and
+    blocks. The friend-link hash on `users` is dropped once no code reads it (expand, migrate,
+    contract), so a deploy never runs code against a missing column. What only friend links used:
+    `GET /v1/friends` keeps `link`, always `null`, so its shape stays additive; the export keeps
+    `friendLinkCreatedAt` while the column still holds data; the `{ token }` form of
+    `POST /v1/friends/requests`, the friend-link endpoints and `/f/` in `signInReturnSchema` are
+    removed. Only the web used them, never the editor extension, and the owner chose removing them.
 
 ## Why
 
@@ -106,7 +120,8 @@ links**, in code, docs and the UI.
   `docs/extensions.md` → Privacy and the export say so, and change with the code.
 - **The private page costs one secret: that the account exists.** The board already shows
   username and avatar, and people with the switch off still want to be added; a 404 left them
-  reachable only by link. What the switch protects is their numbers, badges and row. Opening
+  reachable only by a friend link (since removed). What the switch protects is their numbers, badges
+  and row. Opening
   requests by name to them invites spam, which the daily limit, quiet declines and blocks answer;
   if they don't, staff tooling needs its own decision.
 - **A block shows, as on most social sites.** The blocked person sees the name on the board
@@ -128,7 +143,16 @@ links**, in code, docs and the UI.
   ([ADR 0023](0023-data-and-speed.md)). Thousands of friends make a bigger query; a cap or cache
   waits for a measured need (`docs/performance.md`).
 - **A Friends page, not a dialog on the profile.** Reaching friends from any page went through
-  your profile and away from where you were; a page has room for the list, requests and link, and
-  is somewhere to come back to. Settings keeps what you set once.
+  your profile and away from where you were; a page has room for the list, requests, blocks and
+  link, and is somewhere to come back to. Who your friends are, who you blocked and how to invite
+  someone belong together, not split between it and Settings.
+- **Your profile link, not a friend link.** Every account on the board has a page, and a switched-
+  off
+  one shows a private page with Add friend, so a profile link does what a friend link did and reads
+  as what it is. The exception is an account staff hid, whose profile answers strangers as an
+  unknown name: nobody new can add it until it's shown again, which decision 13 accepts. One way to
+  invite is less to explain, store and secure. The
+  cost is that friend links already shared stop working; their page says what to do instead. ADR
+  0028 kept friend links, and this replaces that.
 - **No redirects on renames:** usernames come from GitHub and we keep no history of old ones. The
   cost is broken old links.

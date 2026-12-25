@@ -7,7 +7,7 @@ import { requireAuth } from "../../middleware/auth.js";
 
 export const eventRoutes = new Hono<AppEnv>()
   /*
-   * Live friend events (ADR 0028), as Server-Sent Events: `ready` once it's open, then
+   * Live friend events (ADR 0029), as Server-Sent Events: `ready` once it's open, then
    * `friend_request` and `friend_accepted` as they happen, and a comment every
    * `eventKeepAliveMs` so proxies don't close an idle stream. The session is checked once, when it
    * opens. An open stream costs memory, not queries: events come from Postgres `NOTIFY`.

@@ -153,7 +153,7 @@ describe("POST /v1/friends/links/resolve", () => {
     expect(res.status).toBe(404);
   });
 
-  it("says when the link's owner blocked you (ADR 0028)", async () => {
+  it("says when the link's owner blocked you (ADR 0029)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     const token = await makeLink(ada.cookie);
@@ -278,7 +278,7 @@ describe("blocking", () => {
     expect(await db.select().from(friendships)).toEqual([]);
   });
 
-  it("stops them asking again, by name or by link, and tells them why (ADR 0028)", async () => {
+  it("stops them asking again, by name or by link, and tells them why (ADR 0029)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     const token = await makeLink(ada.cookie);
@@ -346,7 +346,7 @@ describe("blocking", () => {
     expect((await friendsOf(ada.cookie)).blocked).toEqual([]);
   });
 
-  it("blocks someone whose profile is off, as their private page shows they're there (ADR 0028)", async () => {
+  it("blocks someone whose profile is off, as their private page shows they're there (ADR 0029)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const ken = await createUser(db, "ken");
     await setUser(ken.id, { profilePublic: false });

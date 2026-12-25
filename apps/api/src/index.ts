@@ -47,7 +47,7 @@ const rankCache = new TtlCache<RankStandings>(RANK_CACHE.ttlMs, {
   maxStaleMs: RANK_CACHE.maxStaleMs,
   onError: (_key, error) => log.error("rank badges failed", error),
 });
-// One listening connection per server feeds every live-event stream it holds (ADR 0028).
+// One listening connection per server feeds every live-event stream it holds (ADR 0029).
 const events = new EventHub();
 void events.listenTo(listen, log);
 

@@ -1,6 +1,6 @@
 "use client";
 
-// A switched-off profile, as everyone but friends sees it (ADR 0028).
+// A switched-off profile, as everyone but friends sees it (ADR 0029).
 
 import type { FriendStatus, PrivateProfile } from "@forkyou/shared";
 import { useRouter } from "next/navigation";

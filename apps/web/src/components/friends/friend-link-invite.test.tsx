@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("FriendLinkInvite", () => {
-  it("tells someone the owner blocked that they were, with nothing to press (ADR 0028)", () => {
+  it("tells someone the owner blocked that they were, with nothing to press (ADR 0029)", () => {
     const owner = { username: "ada", avatarUrl: null, status: "blocked_you" as const };
     render(<FriendLinkInvite owner={owner} token={"t".repeat(43)} />);
 

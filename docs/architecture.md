@@ -59,12 +59,12 @@ badge award never fails the upload; the next upload or `db:award-badges` catches
   to sign in) or else `/leaderboard`.
 - **Friend events** (`GET /v1/me/events`) are Server-Sent Events. A write runs `pg_notify` in its
   transaction; each API server holds one `LISTEN` connection and passes events to that user's
-  streams (`EventHub`, `src/lib/events.ts`), so several servers need no broker (ADR 0028).
+  streams (`EventHub`, `src/lib/events.ts`), so several servers need no broker (ADR 0029).
 - **Stats** (`/v1/me/stats`) are summed on request from `coding_sessions` in the viewer's time zone.
 - **Leaderboard:** one query over `daily_stats` plus raw sessions for partial days, cached 30 s in
   the API and refreshed in the background (ADR 0023); the friends board runs it per user, uncached.
 - **Profiles:** ranks from the cached boards, the rest a few indexed queries; cached 30 s, at most
-  5,000 (ADR 0028). Numbers: [performance.md](performance.md).
+  5,000 (ADR 0029). Numbers: [performance.md](performance.md).
 
 ## Security summary
 

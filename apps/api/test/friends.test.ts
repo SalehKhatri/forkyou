@@ -324,7 +324,7 @@ describe("POST /v1/friends/requests", () => {
     expect(await res.json()).toEqual({ status: "friends" });
   });
 
-  it("reaches someone whose profile is off, since their private page shows they're there (ADR 0028)", async () => {
+  it("reaches someone whose profile is off, since their private page shows they're there (ADR 0029)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const ken = await createUser(db, "ken");
     await db.update(users).set({ profilePublic: false }).where(eq(users.id, ken.id));
@@ -335,7 +335,7 @@ describe("POST /v1/friends/requests", () => {
     expect(await res.json()).toEqual({ status: "pending" });
   });
 
-  it("answers like an unknown name for an account hidden by staff, profile on or off (ADR 0028)", async () => {
+  it("answers like an unknown name for an account hidden by staff, profile on or off (ADR 0029)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const grace = await createUser(db, "grace");
     const ken = await createUser(db, "ken");

@@ -34,7 +34,7 @@ const hide = (id: string) =>
     .set({ leaderboardHiddenAt: NOW, leaderboardHiddenReason: "spam" })
     .where(eq(users.id, id));
 
-describe("a username never tells whether an account exists or was hidden (ADR 0028)", () => {
+describe("a username never tells whether an account exists or was hidden (ADR 0029)", () => {
   // Staff routes are left out: staff see hidden accounts by design.
   const ASK: Record<string, (name: string) => [string, RequestInit]> = {
     "GET /v1/users/:username": (name) => [`/v1/users/${name}`, {}],
@@ -78,7 +78,7 @@ describe("a username never tells whether an account exists or was hidden (ADR 00
     expect(
       listed.sort(),
       "A route taking a username must answer an unknown name and a staff-hidden account alike " +
-        "(ADR 0028's public promise): add it to ASK in this file.",
+        "(ADR 0029's public promise): add it to ASK in this file.",
     ).toEqual(withUsername.sort());
   });
 

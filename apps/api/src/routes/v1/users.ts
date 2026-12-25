@@ -13,7 +13,7 @@ import {
 import { allBoards } from "./leaderboard.js";
 
 /**
- * Profiles by username: public ones, a friend's switched-off one, and private pages (ADR 0028).
+ * Profiles by username: public ones, a friend's switched-off one, and private pages (ADR 0029).
  * An unknown name and an account hidden by staff answer alike on every route here.
  */
 export const userRoutes = new Hono<AppEnv>()

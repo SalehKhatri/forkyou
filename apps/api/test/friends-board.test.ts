@@ -140,7 +140,7 @@ describe("GET /v1/leaderboard/friends", () => {
     expect(names(await board(linus.cookie))).toEqual(["linus", "ada"]);
   });
 
-  it("links every row, yours too when it's off: it leads to your private page (ADR 0028)", async () => {
+  it("links every row, yours too when it's off: it leads to your private page (ADR 0029)", async () => {
     const ada = await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
     await befriend(ada, linus, "ada");
@@ -196,7 +196,7 @@ describe("GET /v1/leaderboard/friends", () => {
     expect(names(await board(ada.cookie))).toEqual(["ada"]);
   });
 
-  it("works with any number of friends: there's no cap (ADR 0028)", async () => {
+  it("works with any number of friends: there's no cap (ADR 0029)", async () => {
     const ada = await createUser(db, "ada");
     await codedToday(ada.id, 30);
     const many = Array.from({ length: 20_000 }, () => randomUUID());
