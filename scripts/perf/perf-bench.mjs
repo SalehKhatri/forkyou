@@ -173,7 +173,7 @@ export function noiseGaps(comparisons) {
 
 /**
  * Answers run.ts asks for on purpose, up to a share of the endpoint's requests: signed out, a
- * switched-off profile is a 404 (ADR 0028), about 5 % of profile requests with seed.sql's data.
+ * switched-off profile is a 404 (ADR 0029), about 5 % of profile requests with seed.sql's data.
  */
 export const EXPECTED = { "GET /v1/users/:username": { status: "404", maxShare: 0.1 } };
 

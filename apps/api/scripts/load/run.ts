@@ -8,7 +8,7 @@
  * Each client follows the VS Code extension's schedule: presence every 60 s, an upload of 1-2
  * sessions every 3-5 minutes, and a /v1/me/today request after each upload (the status bar).
  * The web side requests the leaderboard and the online list at fixed rates, and, signed in as a
- * random user, friends boards and profiles (ADR 0028): half of the profiles are a friend's, which
+ * random user, friends boards and profiles (ADR 0029): half of the profiles are a friend's, which
  * for a switched-off profile is the uncached friend's view. Prints latency per endpoint every 30 s
  * and a summary at the end; with REPORT_JSON, also writes the summary there as JSON (perf-bench
  * reads it).

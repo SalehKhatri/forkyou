@@ -67,7 +67,7 @@ export const requireAuth = (...methods: Method[]) =>
 
 /**
  * From the login cookie only (not an API key). Never refuses and never renews the cookie: public
- * routes use it only to show a friend more (ADR 0028).
+ * routes use it only to show a friend more (ADR 0029).
  */
 export async function sessionUser(c: Context<AppEnv>): Promise<User | null> {
   const { db, env, now } = c.var.deps;

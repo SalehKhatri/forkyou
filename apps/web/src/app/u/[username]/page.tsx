@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Open to anyone (ADR 0028). Friends see a switched-off profile, others its private page; a missing
+ * Open to anyone (ADR 0029). Friends see a switched-off profile, others its private page; a missing
  * or staff-hidden account gets the same 404 as any page that doesn't exist.
  */
 export default async function PublicProfilePage({ params }: Props) {
