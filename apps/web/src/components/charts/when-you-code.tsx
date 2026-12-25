@@ -249,7 +249,7 @@ export function WhenYouCodePreview({ heatmap }: { heatmap: number[][] }) {
       role="region"
       className="flex min-w-0 flex-col gap-1.5 rounded-3xl p-6"
     >
-      <div className="mb-2 flex items-baseline justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
         <h3 id={heading} className="font-display text-[22px] font-extrabold tracking-[-0.02em]">
           When you code
         </h3>

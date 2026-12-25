@@ -18,7 +18,7 @@ import { Avatar, LanguageLogo, Medal, OnlineDot } from "../ui";
  * them so they line up; the time column is fixed, wide enough for "123h 45m" at TIME_SIZE.
  */
 export const BOARD_COLUMNS =
-  "grid grid-cols-[36px_minmax(0,1fr)_68px] items-center gap-2.5 @2xs:grid-cols-[44px_30px_minmax(0,1fr)_88px] @2xs:gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_88px] @md:gap-2.5 @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_104px] @2xl:gap-3.5";
+  "grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5 @2xs:grid-cols-[44px_30px_minmax(0,1fr)_88px] @2xs:gap-3 @md:grid-cols-[44px_30px_minmax(0,1fr)_92px_24px_88px] @md:gap-2.5 @2xl:grid-cols-[52px_34px_minmax(0,1fr)_96px_140px_104px] @2xl:gap-3.5";
 
 /** BOARD_COLUMNS without the rank, for a row drawn off the board: an empty column looks indented. */
 const UNRANKED_COLUMNS =
@@ -26,7 +26,10 @@ const UNRANKED_COLUMNS =
 
 const NAME = "truncate font-bold";
 
-/** Matched to the time column's width in BOARD_COLUMNS. */
+/**
+ * Matched to the time column's width in BOARD_COLUMNS. Below @2xs that column fits its text, so a
+ * phone-narrow board gives the name the room: the time is right-aligned, so rows still line up.
+ */
 const TIME_SIZE = "text-sm @2xs:text-lg @2xl:text-xl";
 
 export const STYLE_CLASS: Record<RowStyle, string> = {

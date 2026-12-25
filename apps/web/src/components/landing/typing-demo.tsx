@@ -305,7 +305,9 @@ export function TypingDemo() {
                 />
                 {view.phase}
               </span>
-              <span className="font-pixel text-lg glow-accent">{view.counted}</span>
+              <span className="font-pixel text-lg whitespace-nowrap glow-accent">
+                {view.counted}
+              </span>
             </div>
             <p className="text-xs text-led-fg/60">
               Demo clock: 30× fast, so 4 quiet seconds stand for the real two minutes.

@@ -74,10 +74,8 @@ export function DayByDay({
 
   return (
     <section aria-labelledby={heading}>
-      <LedPanel className="grid grid-cols-1 gap-x-8 gap-y-6 rounded-[28px] p-6.5 lg:grid-cols-3">
-        {/* As tall as the buttons in every range, so switching to 30 days or a year doesn't
-            push the rows down. */}
-        <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:col-span-3">
+      <LedPanel className="grid grid-cols-1 gap-x-8 gap-y-6 rounded-[28px] p-6.5 max-[359px]:px-4 lg:grid-cols-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 lg:col-span-3">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 id={heading} className="font-display text-[26px] font-extrabold tracking-[-0.02em]">
               Day by day
@@ -86,24 +84,28 @@ export function DayByDay({
               Each light is {unit}. Pick a {chart.group}.
             </span>
           </div>
-          {pages > 1 && (
-            <span className="flex gap-2">
-              <PageButton
-                label={`Earlier ${what}`}
-                disabled={page >= pages - 1}
-                onClick={() => go(page + 1)}
-                text="Earlier"
-                side="earlier"
-              />
-              <PageButton
-                label={`Later ${what}`}
-                disabled={page === 0}
-                onClick={() => go(page - 1)}
-                text="Later"
-                side="later"
-              />
-            </span>
-          )}
+          {/* Unseen when there's one page, so the header is as tall in every range and switching
+              doesn't push the rows down. */}
+          <span
+            className={cx("flex gap-2", pages <= 1 && "invisible")}
+            aria-hidden={pages <= 1 || undefined}
+            inert={pages <= 1 || undefined}
+          >
+            <PageButton
+              label={`Earlier ${what}`}
+              disabled={page >= pages - 1}
+              onClick={() => go(page + 1)}
+              text="Earlier"
+              side="earlier"
+            />
+            <PageButton
+              label={`Later ${what}`}
+              disabled={page === 0}
+              onClick={() => go(page - 1)}
+              text="Later"
+              side="later"
+            />
+          </span>
         </div>
 
         <div className="flex min-w-0 flex-col gap-0.5 lg:col-span-2">
@@ -133,7 +135,7 @@ export function DayByDay({
           ))}
           <div
             aria-hidden
-            className="grid grid-cols-[64px_minmax(0,1fr)_64px] gap-3 px-2.5 pt-1.5 font-mono text-[11px] text-led-muted sm:grid-cols-[96px_minmax(0,1fr)_84px] sm:gap-3.5"
+            className="grid grid-cols-[64px_minmax(0,1fr)_76px] gap-3 px-2.5 pt-1.5 max-[359px]:grid-cols-[50px_minmax(0,1fr)_66px] max-[359px]:gap-2 max-[359px]:px-1.5 font-mono text-[11px] text-led-muted sm:grid-cols-[96px_minmax(0,1fr)_96px] sm:gap-3.5"
           >
             <span />
             <span className="flex justify-between">
@@ -202,7 +204,7 @@ function Row({
       aria-label={r.label}
       tabIndex={r.key ? undefined : -1}
       onClick={onPick}
-      className="grid w-full cursor-pointer grid-cols-[64px_minmax(0,1fr)_64px] items-center gap-3 rounded-xl border border-transparent px-2.5 py-1.75 text-left transition-colors duration-150 hover:bg-led-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent aria-pressed:border-led-line aria-pressed:bg-led-off/60 motion-reduce:transition-none sm:grid-cols-[96px_minmax(0,1fr)_84px] sm:gap-3.5"
+      className="grid w-full cursor-pointer grid-cols-[64px_minmax(0,1fr)_76px] items-center gap-3 rounded-xl border border-transparent px-2.5 py-1.75 max-[359px]:grid-cols-[50px_minmax(0,1fr)_66px] max-[359px]:gap-2 max-[359px]:px-1.5 text-left transition-colors duration-150 hover:bg-led-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-led-accent aria-pressed:border-led-line aria-pressed:bg-led-off/60 motion-reduce:transition-none sm:grid-cols-[96px_minmax(0,1fr)_96px] sm:gap-3.5"
     >
       <span className="flex flex-col leading-tight">
         <span
@@ -229,7 +231,8 @@ function Row({
       </span>
       <span
         className={cx(
-          "text-right font-display text-lg font-bold tracking-[-0.03em] tabular-nums",
+          // Sized with the time column: "123h 45m" stays on one line at every width.
+          "text-right font-display text-lg font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums max-[359px]:text-[15px]",
           TIME[r.tone],
         )}
       >
@@ -298,7 +301,7 @@ export function DayByDayPreview({
       role="region"
       className="flex min-w-0 flex-col gap-1.5 rounded-3xl p-6"
     >
-      <div className="mb-2 flex items-baseline justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
         <h3 id={heading} className="font-display text-[22px] font-extrabold tracking-[-0.02em]">
           Day by day
         </h3>

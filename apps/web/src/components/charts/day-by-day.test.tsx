@@ -84,6 +84,15 @@ describe("DayByDay", () => {
     expect(screen.getByText("Best day").nextElementSibling?.textContent).toBe("6h 12m");
   });
 
+  it("keeps the page buttons' room, unseen and unreachable, when there's only one page", () => {
+    renderWeek();
+
+    // Hidden from the accessibility tree and inert: no buttons to find, nothing to tab to.
+    expect(screen.queryByRole("button", { name: "Earlier days" })).toBeNull();
+    const kept = screen.getByText("Earlier").closest("span[inert]");
+    expect(kept?.className).toContain("invisible");
+  });
+
   it("explains the lights per range", () => {
     renderWeek();
     expect(screen.getByText("Each light is 30 minutes. Pick a day.")).toBeDefined();
