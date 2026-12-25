@@ -161,8 +161,8 @@ function FriendsBoard({
     friends.count === 0 ? (
       <p className="m-0 px-3.5 pt-4 text-[15px] text-led-fg/80">
         Just you so far.{" "}
-        <Link href="/settings#friends" className={ledLink}>
-          Send someone your friend link
+        <Link href="/friends" className={ledLink}>
+          Send someone your profile link
         </Link>{" "}
         to race them here.
       </p>

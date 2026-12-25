@@ -3,7 +3,7 @@ import { Pill } from "../ui";
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** "3 friends" in your profile's header, leading to the Friends page (ADR 0028, decision 16). */
+/** "3 friends" in your profile's header, leading to the Friends page (ADR 0029, decision 16). */
 export function FriendsLink({ friends, asking }: { friends: number; asking: number }) {
   return (
     <Link

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { FriendsResponse, MeResponse } from "@forkyou/shared";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const server = vi.hoisted(() => ({ getMe: vi.fn(), getFriends: vi.fn() }));
@@ -21,12 +21,14 @@ afterEach(() => {
   server.getFriends.mockReset();
 });
 
-const ME = { username: "ada" } as MeResponse;
+const ME = { username: "ada", leaderboardHidden: false } as MeResponse;
 const person = (username: string) => ({
   username,
   avatarUrl: null,
   since: "2026-12-01T00:00:00.000Z",
 });
+const lists = (over: Partial<FriendsResponse>) =>
+  ({ friends: [], incoming: [], outgoing: [], blocked: [], ...over }) as unknown as FriendsResponse;
 
 describe("/friends", () => {
   it("sends a signed-out visitor to sign in, and back here afterwards", async () => {
@@ -35,22 +37,64 @@ describe("/friends", () => {
     await expect(FriendsPage()).rejects.toThrow("NEXT_REDIRECT /login?next=/friends");
   });
 
-  it("lists your requests and friends, with your link and blocks left to Settings", async () => {
+  it("shows requests for you on top, your count and link, then friends, sent and blocked", async () => {
     server.getMe.mockResolvedValue(ME);
-    server.getFriends.mockResolvedValue({
-      friends: [person("linus")],
-      incoming: [person("grace")],
-      outgoing: [],
-    } as unknown as FriendsResponse);
+    server.getFriends.mockResolvedValue(
+      lists({
+        friends: [person("linus")],
+        incoming: [person("grace")],
+        outgoing: [person("ken")],
+        blocked: [person("rook")],
+      }),
+    );
 
     render(await FriendsPage());
 
-    expect(screen.getByRole("heading", { level: 1, name: "Friends" })).toBeDefined();
-    expect(screen.getByText("linus")).toBeDefined();
-    expect(screen.getByText("grace")).toBeDefined();
-    expect(screen.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
-      "/settings#friends",
+    expect(screen.getByRole("heading", { level: 1, name: "Friends." })).toBeDefined();
+    expect(screen.getByText("1 friend")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Copy your profile link" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "Friends board" }).getAttribute("href")).toBe(
+      "/leaderboard?range=week&board=friends",
     );
+    for (const heading of [
+      "Requests for you (1)",
+      "Your friends (1)",
+      "Requests you sent (1)",
+      "Blocked (1)",
+    ]) {
+      expect(screen.getByRole("heading", { level: 2, name: heading })).toBeDefined();
+    }
+    const requests = screen.getByRole("heading", { name: "Requests for you (1)" });
+    const count = screen.getByText("1 friend");
+    expect(requests.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      within(screen.getByRole("region", { name: "Blocked" })).getByRole("button", {
+        name: "Unblock rook",
+      }),
+    ).toBeDefined();
+  });
+
+  it("has a sleepy Ember and the link to send when you have nobody yet", async () => {
+    server.getMe.mockResolvedValue(ME);
+    server.getFriends.mockResolvedValue(lists({}));
+
+    render(await FriendsPage());
+
+    expect(screen.getByText("0 friends")).toBeDefined();
+    expect(screen.getByText(/No friends yet/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Copy your profile link" })).toBeDefined();
+    expect(screen.queryByRole("link", { name: "Friends board" })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
+  it("offers no profile link while staff hide you, and says why", async () => {
+    server.getMe.mockResolvedValue({ ...ME, leaderboardHidden: true } as MeResponse);
+    server.getFriends.mockResolvedValue(lists({ friends: [person("linus")] }));
+
+    render(await FriendsPage());
+
+    expect(screen.queryByRole("button", { name: "Copy your profile link" })).toBeNull();
+    expect(screen.getByText(/new friends can't add you/)).toBeDefined();
   });
 
   it("says so when the lists don't load", async () => {

@@ -38,6 +38,7 @@ describe("YourFriends", () => {
     render(<YourFriends entries={entries} count={7} {...props} />);
 
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getByRole("heading", { name: /^Your friends\s*top 5$/ })).toBeDefined();
     expect(
       screen.getByRole("link", { name: "and 2 more on the Friends tab" }).getAttribute("href"),
     ).toBe("/leaderboard?range=week&board=friends");
@@ -48,7 +49,7 @@ describe("YourFriends", () => {
 
     expect(screen.getByText("No friends yet. Race the people you know.")).toBeDefined();
     expect(screen.getByRole("link", { name: "Invite a friend" }).getAttribute("href")).toBe(
-      "/settings#friends",
+      "/friends",
     );
   });
 
@@ -77,5 +78,7 @@ describe("TopOfTheBoard", () => {
       screen.getByRole("link", { name: "and 1 more on the Everyone tab" }).getAttribute("href"),
     ).toBe("/leaderboard?range=week");
     expect(screen.queryByRole("link", { name: "Invite a friend" })).toBeNull();
+    // Only the friends card says "top 5": this list stops at 100 people anyway.
+    expect(screen.queryByText("top 5")).toBeNull();
   });
 });

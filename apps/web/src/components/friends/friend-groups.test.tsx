@@ -87,7 +87,9 @@ describe("FriendGroups", () => {
     expect(api).toHaveBeenCalledWith("/v1/friends/requests/linus/accept", { method: "POST" });
     expect(group("Requests for you")).toBeNull();
     expect(within(group("Your friends") as HTMLElement).getByText("linus")).toBeDefined();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove linus" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Remove linus as a friend" }),
+    );
     expect(screen.getByRole("status").textContent).toBe("You and linus are friends.");
   });
 
@@ -112,25 +114,65 @@ describe("FriendGroups", () => {
     api.mockResolvedValueOnce(undefined);
     render(<Harness initial={{ ...EMPTY, friends: [person("ada")] }} />);
 
-    await click("Remove ada");
+    await click("Remove ada as a friend");
     expect(api).not.toHaveBeenCalled();
     expect(screen.getByText(/They aren't told/).textContent).toBe(
-      "Remove ada? They aren't told. Block them too and they can't ask again.",
+      "Remove ada as a friend? They aren't told, and either of you can ask again.",
     );
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep" }));
-    await click(/^Remove$/);
+    await click(/^Remove friend$/);
 
     expect(api).toHaveBeenCalledWith("/v1/friends/ada", { method: "DELETE" });
     expect(group("Your friends")).toBeNull();
   });
 
-  it("puts focus back on Remove when you keep a friend", async () => {
+  it("puts focus back on the button you came from when you keep a friend", async () => {
     render(<Harness initial={{ ...EMPTY, friends: [person("ada")] }} />);
 
-    await click("Remove ada");
+    await click("Remove ada as a friend");
     await click("Keep");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Remove ada as a friend" }),
+    );
 
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Remove ada" }));
+    // Escape leaves a confirm too, back on the button you came from.
+    await click("Remove ada as a friend");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Keep" }), { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Keep" })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Remove ada as a friend" }),
+    );
+
+    await click("Block ada");
+    await click("Keep");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Block ada" }));
+  });
+
+  it("puts Block first and marks it as dangerous, before the quiet Remove friend", () => {
+    render(<Harness initial={{ ...EMPTY, friends: [person("ada")] }} />);
+    const row = within(group("Your friends") as HTMLElement);
+    const [first, second] = row.getAllByRole("button");
+
+    expect(first?.getAttribute("aria-label")).toBe("Block ada");
+    expect(first?.className).toContain("danger");
+    expect(second?.getAttribute("aria-label")).toBe("Remove ada as a friend");
+  });
+
+  it("asks before blocking a friend, saying what a block does, then blocks", async () => {
+    api.mockResolvedValueOnce({ blocked: true });
+    render(<Harness initial={{ ...EMPTY, friends: [person("ada")] }} />);
+
+    await click("Block ada");
+    expect(api).not.toHaveBeenCalled();
+    expect(screen.getByText(/can't ask you again/).textContent).toContain("Block ada?");
+    await click(/^Block$/);
+
+    expect(api).toHaveBeenCalledWith("/v1/friends/blocks", {
+      method: "POST",
+      body: JSON.stringify({ username: "ada" }),
+    });
+    expect(group("Your friends")).toBeNull();
+    expect(within(group("Blocked") as HTMLElement).getByText("ada")).toBeDefined();
   });
 
   it("blocks someone who asked, moving them to Blocked", async () => {
@@ -138,6 +180,8 @@ describe("FriendGroups", () => {
     render(<Harness initial={{ ...EMPTY, incoming: [person("eve")] }} />);
 
     await click("Block eve");
+    expect(api).not.toHaveBeenCalled();
+    await click(/^Block$/);
 
     expect(api).toHaveBeenCalledWith("/v1/friends/blocks", {
       method: "POST",
@@ -151,6 +195,7 @@ describe("FriendGroups", () => {
     render(<Harness initial={{ ...EMPTY, incoming: [person("eve")] }} />);
 
     await click("Block eve");
+    await click(/^Block$/);
 
     expect(group("Blocked")).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("eve wasn't blocked");
@@ -184,7 +229,7 @@ describe("FriendGroups", () => {
     );
 
     expect(screen.getByText("Asked 1 Dec 2026")).toBeDefined();
-    expect(screen.getByText("Friends since 1 Dec 2026")).toBeDefined();
+    expect(screen.getByText("Since 1 Dec 2026")).toBeDefined();
   });
 
   it("refreshes the page's data after a change, so going Back doesn't show the old lists", async () => {

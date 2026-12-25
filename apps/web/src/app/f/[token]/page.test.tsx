@@ -113,8 +113,8 @@ describe("/f/[token]", () => {
 
     render(await FriendLinkPage(params()));
 
-    expect(screen.getByRole("link", { name: "Manage it in Settings" }).getAttribute("href")).toBe(
-      "/settings#friends",
+    expect(screen.getByRole("link", { name: "Go to your Friends page" }).getAttribute("href")).toBe(
+      "/friends",
     );
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -156,8 +156,8 @@ describe("/f/[token]", () => {
     expect(screen.getByRole("status").textContent).toBe(
       "This is your link. Send it to someone you want to race.",
     );
-    expect(screen.getByRole("link", { name: "Manage it in Settings" }).getAttribute("href")).toBe(
-      "/settings#friends",
+    expect(screen.getByRole("link", { name: "Go to your Friends page" }).getAttribute("href")).toBe(
+      "/friends",
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ada");
   });

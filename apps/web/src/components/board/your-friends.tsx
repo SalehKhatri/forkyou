@@ -36,8 +36,9 @@ export function YourFriends({
           : `Nobody's coded in the ${windowLabel} yet.`
       }
       more={{ href: boardHref(range, "friends"), tab: "Friends" }}
+      cut
     >
-      <ButtonLink href="/settings#friends" size="sm" className="self-start max-sm:min-h-11">
+      <ButtonLink href="/friends" size="sm" className="self-start max-sm:min-h-11">
         Invite a friend
       </ButtonLink>
     </TopRowsCard>
@@ -79,6 +80,7 @@ function TopRowsCard({
   you,
   empty,
   more,
+  cut = false,
   children,
 }: {
   id: string;
@@ -87,6 +89,8 @@ function TopRowsCard({
   you: string | undefined;
   empty: string;
   more: { href: string; tab: string };
+  /** Says in the heading that the list stops at the top few. */
+  cut?: boolean;
   children?: ReactNode;
 }) {
   const rest = entries.length - Math.min(entries.length, SHOWN);
@@ -94,12 +98,7 @@ function TopRowsCard({
     <Card aria-labelledby={id} className="flex flex-col gap-3 p-5.5">
       <h2 id={id} className="flex flex-wrap items-baseline gap-x-2 text-base font-bold">
         {title}
-        {/* Says it's a cut, not everyone: the rest are a link below. */}
-        {rest > 0 && (
-          <span className="text-sm font-normal text-muted">
-            top {SHOWN} of {entries.length}
-          </span>
-        )}
+        {cut && rest > 0 && <span className="text-sm font-normal text-muted">top {SHOWN}</span>}
       </h2>
       {entries.length === 0 ? (
         <p className="m-0 text-[15px] text-muted">{empty}</p>

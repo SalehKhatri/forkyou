@@ -25,10 +25,10 @@ export function FriendLinkInvite({
   const action =
     status === "self" ? (
       <Link
-        href="/settings#friends"
+        href="/friends"
         className="font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        Manage it in Settings
+        Go to your Friends page
       </Link>
     ) : (
       <FriendButton

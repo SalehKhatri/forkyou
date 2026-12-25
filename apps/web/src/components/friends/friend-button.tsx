@@ -158,10 +158,10 @@ export function FriendButton({
           <span className="text-sm text-muted">
             You blocked {username}.{" "}
             <Link
-              href="/settings#friends"
+              href="/friends"
               className="font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              Unblock in Settings
+              Unblock on your Friends page
             </Link>
           </span>
         )}

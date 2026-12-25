@@ -22,7 +22,7 @@ export type FriendGroup = "incoming" | "outgoing" | "friends" | "blocked";
 
 /**
  * Your friends, requests and blocks (ADR 0029), in the groups asked for. The parent keeps `people`,
- * so a count elsewhere follows each change and a reopened dialog shows the latest lists.
+ * so a count elsewhere follows each change.
  */
 export function FriendGroups({
   people: lists,
@@ -30,6 +30,7 @@ export function FriendGroups({
   groups,
   label,
   empty,
+  headingLevel = 3,
 }: {
   people: FriendPeople;
   setPeople: Dispatch<SetStateAction<FriendPeople>>;
@@ -37,8 +38,14 @@ export function FriendGroups({
   /** Names the list for screen readers, and the place focus lands when a row leaves. */
   label: string;
   empty?: ReactNode;
+  /** The groups' headings: 2 on a page of their own, 3 inside a titled section. */
+  headingLevel?: 2 | 3;
 }) {
-  const [confirming, setConfirming] = useState<string | null>(null);
+  // Which destructive action is waiting for a yes, and for whom: each has its own confirm.
+  const [confirming, setConfirming] = useState<{
+    kind: "remove" | "block";
+    username: string;
+  } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -145,14 +152,44 @@ export function FriendGroups({
       setLists((l) => ({ ...l, blocked: without(l.blocked, p.username) }));
       announceAndFocus(`Unblocked ${p.username}.`);
     });
-  function openConfirm(username: string) {
-    setConfirming(username);
+  function openConfirm(kind: "remove" | "block", username: string) {
+    setConfirming({ kind, username });
     setFocusNext(`keep:${username}`);
   }
-  function closeConfirm(username: string) {
+  function closeConfirm() {
+    if (confirming) setFocusNext(`${confirming.kind}:${confirming.username}`);
     setConfirming(null);
-    setFocusNext(`remove:${username}`);
   }
+  const keep = (p: Person) => (
+    <Button
+      size="sm"
+      className="px-2.5!"
+      disabled={locked}
+      data-focus={`keep:${p.username}`}
+      onClick={closeConfirm}
+    >
+      Keep
+    </Button>
+  );
+  const blockConfirm = (p: Person) => (
+    <div className="flex flex-wrap items-center gap-1 rounded-2xl bg-danger-soft p-3">
+      <span className="min-w-0 flex-1 basis-48 pr-1.5 text-sm">
+        Block <strong>{p.username}</strong>? You stop being friends, they can't ask you again, and
+        they'll see you've blocked them. Unblock any time here.
+      </span>
+      <Button
+        variant="danger"
+        size="sm"
+        className="px-2.5!"
+        busy={busy === `block:${p.username}`}
+        disabled={locked}
+        onClick={() => block(p)}
+      >
+        Block
+      </Button>
+      {keep(p)}
+    </div>
+  );
 
   const nobody = groups.every((g) => lists[g].length === 0);
 
@@ -167,6 +204,7 @@ export function FriendGroups({
       {show("incoming") && (
         <PeopleList
           title="Requests for you"
+          headingLevel={headingLevel}
           people={lists.incoming}
           when={(p) => `Asked ${formatDate(p.since)}`}
           actions={(p) => (
@@ -194,23 +232,27 @@ export function FriendGroups({
                 Decline
               </Button>
               <Button
-                variant="quiet"
+                variant="danger-soft"
                 size="sm"
-                busy={busy === `block:${p.username}`}
                 disabled={locked}
                 aria-label={`Block ${p.username}`}
+                data-focus={`block:${p.username}`}
                 className="px-2.5!"
-                onClick={() => block(p)}
+                onClick={() => openConfirm("block", p.username)}
               >
                 Block
               </Button>
             </>
           )}
+          confirming={confirming?.username ?? null}
+          onEscape={closeConfirm}
+          confirm={blockConfirm}
         />
       )}
       {show("outgoing") && (
         <PeopleList
           title="Requests you sent"
+          headingLevel={headingLevel}
           people={lists.outgoing}
           when={(p) => `Sent ${formatDate(p.since)}`}
           actions={(p) => (
@@ -231,66 +273,67 @@ export function FriendGroups({
         <PeopleList
           title="Your friends"
           people={lists.friends}
-          when={(p) => `Friends since ${formatDate(p.since)}`}
+          when={(p) => `Since ${formatDate(p.since)}`}
+          headingLevel={headingLevel}
           linked
-          confirming={confirming}
-          confirm={(p) => (
-            <div className="flex flex-wrap items-center gap-1 rounded-2xl bg-danger-soft p-3">
-              <span className="min-w-0 flex-1 basis-48 pr-1.5 text-sm">
-                Remove <strong>{p.username}</strong>? They aren't told. Block them too and they
-                can't ask again.
-              </span>
+          confirming={confirming?.username ?? null}
+          onEscape={closeConfirm}
+          confirm={(p) =>
+            confirming?.kind === "block" ? (
+              blockConfirm(p)
+            ) : (
+              <div className="flex flex-wrap items-center gap-1 rounded-2xl bg-danger-soft p-3">
+                <span className="min-w-0 flex-1 basis-48 pr-1.5 text-sm">
+                  Remove <strong>{p.username}</strong> as a friend? They aren't told, and either of
+                  you can ask again.
+                </span>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="px-2.5!"
+                  busy={busy === `remove:${p.username}`}
+                  disabled={locked}
+                  onClick={() => remove(p)}
+                >
+                  Remove friend
+                </Button>
+                {keep(p)}
+              </div>
+            )
+          }
+          actions={(p) => (
+            // Block looks like what it is; removing is quiet. Each still asks first.
+            <>
               <Button
-                variant="danger"
+                variant="danger-soft"
                 size="sm"
                 className="px-2.5!"
-                busy={busy === `remove:${p.username}`}
                 disabled={locked}
-                onClick={() => remove(p)}
+                aria-label={`Block ${p.username}`}
+                data-focus={`block:${p.username}`}
+                onClick={() => openConfirm("block", p.username)}
               >
-                Remove
+                Block
               </Button>
               <Button
                 variant="quiet"
                 size="sm"
                 className="px-2.5!"
-                busy={busy === `block:${p.username}`}
                 disabled={locked}
-                aria-label={`Block ${p.username}`}
-                onClick={() => block(p)}
+                aria-label={`Remove ${p.username} as a friend`}
+                data-focus={`remove:${p.username}`}
+                onClick={() => openConfirm("remove", p.username)}
               >
-                Block
+                Remove friend
               </Button>
-              <Button
-                size="sm"
-                className="px-2.5!"
-                disabled={locked}
-                data-focus={`keep:${p.username}`}
-                onClick={() => closeConfirm(p.username)}
-              >
-                Keep
-              </Button>
-            </div>
-          )}
-          actions={(p) => (
-            // Quiet, though red: it's on every friend's row, and the confirm guards it.
-            <Button
-              variant="quiet"
-              size="sm"
-              className="text-danger-text!"
-              disabled={locked}
-              aria-label={`Remove ${p.username}`}
-              data-focus={`remove:${p.username}`}
-              onClick={() => openConfirm(p.username)}
-            >
-              Remove
-            </Button>
+            </>
           )}
         />
       )}
       {show("blocked") && (
         <PeopleList
           title="Blocked"
+          headingLevel={headingLevel}
           people={lists.blocked}
           when={(p) => `Blocked ${formatDate(p.since)}`}
           actions={(p) => (
@@ -334,28 +377,40 @@ function PeopleList({
   linked = false,
   confirming = null,
   confirm,
+  headingLevel = 3,
+  onEscape,
 }: {
   title: string;
   people: Person[];
   when: (p: Person) => string;
   actions: (p: Person) => ReactNode;
+  headingLevel?: 2 | 3;
+  /** Closes the open confirm, as Keep does. */
+  onEscape?: () => void;
   linked?: boolean;
   confirming?: string | null;
   confirm?: (p: Person) => ReactNode;
 }) {
   if (people.length === 0) return null;
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <section aria-label={title} className="flex flex-col">
-      <h3 className="pb-1 font-bold">
+      <Heading
+        className={
+          headingLevel === 2
+            ? "pb-2 font-display text-[22px] font-extrabold tracking-[-0.02em]"
+            : "pb-1 font-bold"
+        }
+      >
         {title} <span className="font-medium text-muted">({people.length})</span>
-      </h3>
+      </Heading>
       <ul className="m-0 list-none p-0">
         {people.map((p) => {
           const name = (
             <>
               <Avatar src={p.avatarUrl} name={p.username} size={32} />
               <span className="flex min-w-0 flex-col">
-                <span className="truncate font-semibold">{p.username}</span>
+                <span className="font-semibold [overflow-wrap:break-word]">{p.username}</span>
                 <span className="text-sm text-muted">{when(p)}</span>
               </span>
             </>
@@ -364,7 +419,8 @@ function PeopleList({
           return (
             <li
               key={p.username}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border py-3"
+              // On a phone the actions take their own line, so every row has the same shape.
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border py-3 max-sm:flex-col max-sm:items-start"
             >
               {linked ? (
                 <Link
@@ -377,10 +433,21 @@ function PeopleList({
                 <span className="flex min-w-0 items-center gap-3">{name}</span>
               )}
               {confirmingThis ? (
-                <div className="basis-full">{confirm(p)}</div>
+                // Escape leaves it, as Keep does.
+                <fieldset
+                  aria-label={`Confirm for ${p.username}`}
+                  className="m-0 min-w-0 basis-full border-0 p-0"
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") onEscape?.();
+                  }}
+                >
+                  {confirm(p)}
+                </fieldset>
               ) : (
                 // ml-auto keeps actions in one right-hand column, also when they wrap under the name.
-                <div className="ml-auto flex flex-wrap items-center gap-1">{actions(p)}</div>
+                <div className="ml-auto flex flex-wrap items-center gap-1 max-sm:ml-0">
+                  {actions(p)}
+                </div>
               )}
             </li>
           );
