@@ -151,7 +151,7 @@ export const accountExportSchema = z.object({
     presenceEditor: z.string().nullable(),
     /** The time zone saved from your latest stats request, or null until then. */
     timeZone: z.string().nullable(),
-    /** When you made your old friend link (ADR 0030 removed them), or null; never its hash. */
+    /** Always null: friend links are gone (ADR 0030). Kept for clients that still read it. */
     friendLinkCreatedAt: z.iso.datetime().nullable().default(null),
   }),
   /** Every badge tier you've earned, oldest first. */

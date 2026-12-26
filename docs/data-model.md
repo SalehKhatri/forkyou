@@ -105,8 +105,6 @@ erDiagram
     boolean leaderboard_hidden_reason_visible "default false"
     date friend_requests_day "null"
     integer friend_requests_sent "default 0"
-    text friend_link_hash UK "null"
-    timestamptz friend_link_created_at "null"
     text staff_role "null"
     timestamptz created_at "default now()"
     timestamptz updated_at "default now()"
@@ -141,13 +139,7 @@ renamed; one the catalogue no longer knows reads as the default.
 `friend_requests_day` and `friend_requests_sent` count the friend requests the user sent on one UTC
 day, for the daily limit (`FRIEND_REQUESTS_PER_DAY`, [ADR 0030](adr/0030-profiles-and-friends.md)). It's a
 counter rather than a count of `friendships` rows, because cancelling or declining a request deletes
-its row, and the limit has to hold anyway. `friend_link_hash` and `friend_link_created_at` are left from
-friend links, which [ADR 0030](adr/0030-profiles-and-friends.md) removed: the SHA-256 of an old link's
-token and when it was made. Nothing writes them, and `schema.ts` no longer names them, so the
-running API works once they're gone. The export still shows the date, read through `to_jsonb` so it
-gives null after the drop. The next `pnpm db:generate` drops both: ship that migration only once the
-release without them is deployed, since migrations run as the API starts and the older API must
-work on the newer schema.
+its row, and the limit has to hold anyway.
 
 **`friendships`**: friendships and friend requests (ADR 0030), one row per pair. `user_a` is always
 the smaller id (a check constraint), so a pair can't be stored twice in either order. `requested_by`
@@ -235,7 +227,6 @@ Every index, unique constraint and check. Indexes match real queries.
 | `user_badges`     | `user_badges_tier_positive`         | `check ("tier" > 0)`                                            |
 | `users`           | `users_github_id_unique`            | `unique (github_id)`                                            |
 | `users`           | `users_username_unique`             | `unique (username)`                                             |
-| `users`           | `users_friend_link_hash_unique`     | `unique (friend_link_hash)`                                     |
 | `users`           | `users_username_lower_idx`          | `index (lower("username"))`                                     |
 | `users`           | `users_staff_role_valid`            | `check ("staff_role" in ('moderator', 'admin'))`                |
 
@@ -243,15 +234,15 @@ Every index, unique constraint and check. Indexes match real queries.
 
 ## Invariants
 
-| Invariant                                                                        | Enforced by                                                  |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| A user's sessions never overlap (beyond 2 s edge tolerance)                      | `ingestSessions` under a per-user advisory lock              |
-| `ended_at > started_at`, `duration_seconds > 0`                                  | Check constraints                                            |
-| A session id is stored at most once                                              | Primary key + `ON CONFLICT DO NOTHING`                       |
-| One user per GitHub id; usernames unique                                         | Unique constraints + `upsertGithubUser`                      |
-| No plaintext secrets at rest                                                     | Only hashes kept: session tokens, API keys, old friend links |
-| `daily_stats` equals the sum of `coding_sessions` per user, UTC day and language | `ingestSessions` (same transaction); `rebuildDailyStats`     |
-| One `friendships` row per pair, whoever asked                                    | `user_a < user_b` check + primary key + pair lock            |
+| Invariant                                                                        | Enforced by                                              |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| A user's sessions never overlap (beyond 2 s edge tolerance)                      | `ingestSessions` under a per-user advisory lock          |
+| `ended_at > started_at`, `duration_seconds > 0`                                  | Check constraints                                        |
+| A session id is stored at most once                                              | Primary key + `ON CONFLICT DO NOTHING`                   |
+| One user per GitHub id; usernames unique                                         | Unique constraints + `upsertGithubUser`                  |
+| No plaintext secrets at rest                                                     | Only hashes kept: session tokens and API keys            |
+| `daily_stats` equals the sum of `coding_sessions` per user, UTC day and language | `ingestSessions` (same transaction); `rebuildDailyStats` |
+| One `friendships` row per pair, whoever asked                                    | `user_a < user_b` check + primary key + pair lock        |
 
 Because sessions never overlap, a user's total time over any window can't exceed the wall-clock
 length of that window. That's the core anti-cheat property.

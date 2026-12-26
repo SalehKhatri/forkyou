@@ -1,9 +1,7 @@
 import { accountExportSchema, friendsResponseSchema } from "@forkyou/shared";
-import { eq, getTableColumns, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { friendBlocks, friendships, users } from "../src/db/schema.js";
-import { sha256 } from "../src/lib/crypto.js";
-import { oldFriendLinkCreatedAt } from "../src/services/account.js";
 import {
   createUser,
   createUserWithKey,
@@ -34,13 +32,6 @@ async function friendsOf(cookie: Headers) {
   return friendsResponseSchema.parse(await res.json());
 }
 
-/** The old link columns, by SQL: the schema no longer names them, and a migration drops them. */
-const setOldLink = (id: string, hash: string, createdAt: Date | null = null) =>
-  db.execute(
-    sql`update users set friend_link_hash = ${hash},
-      friend_link_created_at = ${createdAt?.toISOString() ?? null}::timestamptz where id = ${id}`,
-  );
-
 const setUser = (id: string, values: Partial<typeof users.$inferInsert>) =>
   db.update(users).set(values).where(eq(users.id, id));
 
@@ -62,17 +53,9 @@ describe("friend links are gone (ADR 0030)", () => {
     expect(statuses).toEqual([404, 404, 404]);
   });
 
-  it("lists no link, even for someone who made one before links went", async () => {
-    const ada = await createUserWithSession(db, "ada");
-    await setOldLink(ada.user.id, sha256("x".repeat(43)), NOW);
-
-    expect((await friendsOf(ada.cookie)).link).toBeNull();
-  });
-
   it("refuses with 400 a request that brings a link's token instead of a username", async () => {
-    const ada = await createUserWithSession(db, "ada");
+    await createUserWithSession(db, "ada");
     const linus = await createUserWithSession(db, "linus");
-    await setOldLink(ada.user.id, sha256("x".repeat(43)));
 
     const res = await app().request(
       "/v1/friends/requests",
@@ -337,36 +320,17 @@ describe("blocks need a browser session", () => {
 });
 
 describe("blocks and the account", () => {
-  it("still puts when you made your old friend link in your data export, never its hash", async () => {
+  it("drops the old link columns, and the export's link date is always null", async () => {
     const ada = await createUserWithSession(db, "ada");
-    const hash = sha256("x".repeat(43));
-    await setOldLink(ada.user.id, hash, NOW);
+    const columns = await db.execute<{ name: string }>(
+      sql`select column_name as name from information_schema.columns
+        where table_name = 'users' and column_name like 'friend_link%'`,
+    );
 
     const res = await app().request("/v1/me/export", { headers: ada.cookie });
-    const text = await res.text();
 
-    expect(accountExportSchema.parse(JSON.parse(text)).user.friendLinkCreatedAt).toBe(
-      NOW.toISOString(),
-    );
-    expect(text).not.toContain(hash);
-  });
-
-  it("reads the old link's date as null once the column is dropped", async () => {
-    const ada = await createUserWithSession(db, "ada");
-    // Inside a transaction that's rolled back, so the drop leaves nothing in the test database.
-    const rollback = new Error("rollback");
-    await expect(
-      db.transaction(async (tx) => {
-        await tx.execute(sql`alter table users drop column friend_link_created_at`);
-        expect(await oldFriendLinkCreatedAt(tx, ada.user.id)).toBeNull();
-        throw rollback;
-      }),
-    ).rejects.toBe(rollback);
-  });
-
-  it("names the old link columns nowhere in the schema, so the next release can drop them", () => {
-    expect(Object.keys(getTableColumns(users))).not.toContain("friendLinkHash");
-    expect(Object.keys(getTableColumns(users))).not.toContain("friendLinkCreatedAt");
+    expect(columns).toHaveLength(0);
+    expect(accountExportSchema.parse(await res.json()).user.friendLinkCreatedAt).toBeNull();
   });
 
   it("puts the people you've blocked in your data export", async () => {
