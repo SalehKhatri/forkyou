@@ -6,6 +6,9 @@ import { SectionNav } from "./section-nav";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  // Set per test below; removing it brings back jsdom's own.
+  delete (document.documentElement as { scrollHeight?: number }).scrollHeight;
+  delete (document.documentElement as { clientHeight?: number }).clientHeight;
 });
 
 /** A stand-in IntersectionObserver whose `report` says which sections are in the reading band. */
@@ -98,5 +101,69 @@ describe("SectionNav", () => {
     report("privacy", true);
 
     expect(screen.getByRole("link", { current: true }).textContent).toBe("Account");
+  });
+
+  describe("at the end of the page", () => {
+    const page = (scrollHeight: number, scrollY: number) => {
+      for (const [key, value] of [
+        ["scrollHeight", scrollHeight],
+        ["clientHeight", 800],
+      ] as const) {
+        Object.defineProperty(document.documentElement, key, { configurable: true, value });
+      }
+      vi.stubGlobal("scrollY", scrollY);
+    };
+
+    it("marks the last section once you scroll to the end", () => {
+      stubObserver();
+      page(2000, 0);
+      render(<SectionNav label="Settings sections" sections={SECTIONS} />);
+
+      page(2000, 1200);
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+
+      expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("aria-current")).toBe(
+        "true",
+      );
+    });
+
+    it("keeps a clicked section marked at the end until you scroll yourself", () => {
+      stubObserver();
+      page(2000, 0);
+      render(<SectionNav label="Settings sections" sections={SECTIONS} />);
+
+      fireEvent.click(screen.getByRole("link", { name: "Account" }));
+      page(2000, 1200);
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+      expect(screen.getByRole("link", { name: "Account" }).getAttribute("aria-current")).toBe(
+        "true",
+      );
+
+      act(() => {
+        window.dispatchEvent(new Event("wheel"));
+        window.dispatchEvent(new Event("scroll"));
+      });
+      expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("aria-current")).toBe(
+        "true",
+      );
+    });
+
+    it("doesn't on a page too short to scroll", () => {
+      stubObserver();
+      page(700, 0);
+      render(<SectionNav label="Settings sections" sections={SECTIONS} />);
+
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+      });
+
+      expect(screen.getByRole("link", { name: "Account" }).getAttribute("aria-current")).toBe(
+        "true",
+      );
+    });
   });
 });
