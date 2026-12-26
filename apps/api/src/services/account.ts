@@ -1,6 +1,6 @@
 import type { AccountExport, MeResponse } from "@forkyou/shared";
 import { asc, eq, sql } from "drizzle-orm";
-import type { Db } from "../db/client.js";
+import type { Db, Tx } from "../db/client.js";
 import { apiKeys, codingSessions, type User, userBadges, users } from "../db/schema.js";
 import { listFriends } from "./friends.js";
 
@@ -33,7 +33,7 @@ export async function exportAccount(
   me: MeResponse,
   now: Date,
 ): Promise<AccountExport> {
-  const [keys, sessions, badges, friends] = await Promise.all([
+  const [keys, sessions, badges, friends, oldLink] = await Promise.all([
     db
       .select({
         id: apiKeys.id,
@@ -57,6 +57,7 @@ export async function exportAccount(
       .where(eq(userBadges.userId, user.id))
       .orderBy(asc(userBadges.earnedAt), asc(userBadges.badge), asc(userBadges.tier)),
     listFriends(db, user),
+    oldFriendLinkCreatedAt(db, user.id),
   ]);
   const iso = (d: Date | null) => d?.toISOString() ?? null;
 
@@ -70,7 +71,7 @@ export async function exportAccount(
       presenceLanguage: user.presenceLanguage,
       presenceEditor: user.presenceEditor,
       timeZone: user.timeZone,
-      friendLinkCreatedAt: iso(user.friendLinkCreatedAt),
+      friendLinkCreatedAt: oldLink,
     },
     badges: badges.map((b) => ({
       badge: b.badge,
@@ -115,4 +116,16 @@ export async function exportAccount(
     ],
     blocked: friends.blocked.map((b) => ({ username: b.username, since: b.since })),
   };
+}
+
+/**
+ * When the user made a friend link, before those were removed. Read through `to_jsonb`, which
+ * gives null once a migration drops the column, so this release keeps working on either schema.
+ */
+export async function oldFriendLinkCreatedAt(db: Db | Tx, userId: string): Promise<string | null> {
+  const rows = await db.execute<{ at: string | null }>(
+    sql`select to_jsonb(u) ->> 'friend_link_created_at' as at from users u where u.id = ${userId}`,
+  );
+  const at = rows[0]?.at;
+  return at ? new Date(at).toISOString() : null;
 }

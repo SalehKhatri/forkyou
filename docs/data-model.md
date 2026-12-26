@@ -143,8 +143,11 @@ day, for the daily limit (`FRIEND_REQUESTS_PER_DAY`, [ADR 0030](adr/0030-profile
 counter rather than a count of `friendships` rows, because cancelling or declining a request deletes
 its row, and the limit has to hold anyway. `friend_link_hash` and `friend_link_created_at` are left from
 friend links, which [ADR 0030](adr/0030-profiles-and-friends.md) removed: the SHA-256 of an old link's
-token and when it was made. Nothing writes them now; the export still shows the date, and a later
-migration drops both.
+token and when it was made. Nothing writes them, and `schema.ts` no longer names them, so the
+running API works once they're gone. The export still shows the date, read through `to_jsonb` so it
+gives null after the drop. The next `pnpm db:generate` drops both: ship that migration only once the
+release without them is deployed, since migrations run as the API starts and the older API must
+work on the newer schema.
 
 **`friendships`**: friendships and friend requests (ADR 0030), one row per pair. `user_a` is always
 the smaller id (a check constraint), so a pair can't be stored twice in either order. `requested_by`
