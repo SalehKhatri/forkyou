@@ -39,7 +39,7 @@ description.
 | [0024](0024-moderation-and-staff.md)      | Moderation and staff roles                                        | staff        | accepted |
 | [0026](0026-badges-rows-and-time-zone.md) | Badges, row styles and the saved time zone                        | badges       | accepted |
 | [0030](0030-profiles-and-friends.md)      | Profiles and friends: who sees what                               | profiles     | accepted |
-| [0031](0031-display-names.md)             | Display names, and a welcome step after the first sign-in         | profiles     | accepted |
+| [0032](0032-display-names.md)             | Display names, and a welcome step after the first sign-in         | profiles     | accepted |
 
 <!-- generated:adr-index end -->
 
@@ -72,3 +72,4 @@ Merged into a later ADR and deleted (git has the history). This table says where
 | 0027 | Profiles and friends (a friend hidden by staff answered friends with a 404, friends lived in a dialog) | [0030](0030-profiles-and-friends.md)      |
 | 0028 | Profiles and friends (friend links, and Settings kept the link and blocks)                             | [0030](0030-profiles-and-friends.md)      |
 | 0029 | Profiles and friends (Settings kept a Friends line pointing to the page)                               | [0030](0030-profiles-and-friends.md)      |
+| 0031 | Display names (the welcome step came only after sign-in, the tally promised too much)                  | [0032](0032-display-names.md)             |

@@ -25,6 +25,10 @@ export const users = pgTable(
     githubId: bigint("github_id", { mode: "number" }).notNull().unique(),
     username: text("username").notNull().unique(),
     name: text("name"),
+    // The name the user chose to show beside their username. GitHub's `name` above is
+    // private and overwritten at every login; this one only the user or staff change.
+    displayName: text("display_name"),
+    welcomedAt: timestamp("welcomed_at", { withTimezone: true }),
     avatarUrl: text("avatar_url"),
 
     showPresence: boolean("show_presence").notNull().default(true),
@@ -273,3 +277,17 @@ export const friendBlocks = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type CodingSession = typeof codingSessions.$inferSelect;
+
+/**
+ * Where people heard about ForkYou, as a count per month and source and nothing else (ADR 0032):
+ * no user id, so no one's answer can be read back, and deleting an account leaves it.
+ */
+export const signupSources = pgTable(
+  "signup_sources",
+  {
+    month: date("month", { mode: "string" }).notNull(),
+    source: text("source").notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.month, t.source] })],
+);

@@ -6,6 +6,7 @@ import {
   type MeResponse,
   rowUpdateSchema,
   settingsUpdateSchema,
+  welcomeSchema,
 } from "@forkyou/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -17,7 +18,7 @@ import { AppError, notFound } from "../../lib/errors.js";
 import { staffRoleOf } from "../../lib/staff.js";
 import { validate } from "../../lib/validate.js";
 import { requireAuth, sessionCookieName } from "../../middleware/auth.js";
-import { deleteAccount, exportAccount } from "../../services/account.js";
+import { deleteAccount, exportAccount, finishWelcome } from "../../services/account.js";
 import { saveRow } from "../../services/row.js";
 
 /** Your row as you chose it; ids the catalogues no longer know read as the defaults. */
@@ -31,6 +32,8 @@ const toMe = (u: AppEnv["Variables"]["user"], env: Env): MeResponse => ({
   id: u.id,
   username: u.username,
   name: u.name,
+  displayName: u.displayName,
+  welcomed: u.welcomedAt !== null,
   avatarUrl: u.avatarUrl,
   showPresence: u.showPresence,
   showLanguage: u.showLanguage,
@@ -92,6 +95,11 @@ export const meRoutes = new Hono<AppEnv>()
       return c.json(toMe(updated, c.var.deps.env));
     },
   )
+  .post("/me/welcome", requireAuth("session"), validate("json", welcomeSchema), async (c) => {
+    const { db, now, signupTally } = c.var.deps;
+    await finishWelcome(db, signupTally, c.var.user, c.req.valid("json").heardFrom, now());
+    return c.body(null, 204);
+  })
   .patch("/me/row", requireAuth("session"), validate("json", rowUpdateSchema), async (c) => {
     const updated = await saveRow(c.var.deps.db, c.var.user, c.req.valid("json"));
     c.var.deps.leaderboardCache.clear();

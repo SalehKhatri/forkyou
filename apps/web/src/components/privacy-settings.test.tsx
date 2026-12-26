@@ -11,6 +11,8 @@ const ME: MeResponse = {
   id: "00000000-0000-4000-8000-000000000001",
   username: "ada",
   name: "Ada",
+  displayName: null,
+  welcomed: true,
   avatarUrl: null,
   showPresence: true,
   showLanguage: true,

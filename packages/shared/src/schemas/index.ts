@@ -10,3 +10,4 @@ export * from "./ingest.js";
 export * from "./me.js";
 export * from "./staff.js";
 export * from "./stats.js";
+export * from "./welcome.js";

@@ -42,6 +42,8 @@ describe("ApiClient.me", () => {
       ok: true,
       data: {
         ...ME,
+        displayName: null,
+        welcomed: true,
         leaderboardHidden: false,
         leaderboardHiddenReason: null,
         staffRole: null,
