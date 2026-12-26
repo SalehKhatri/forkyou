@@ -6,6 +6,8 @@ const ME = {
   id: "8f9a3c1e-2b4d-4e6f-8a1b-3c5d7e9f0a2b",
   username: "ada",
   name: null,
+  displayName: null,
+  welcomed: true,
   avatarUrl: null,
   showPresence: true,
   showLanguage: true,

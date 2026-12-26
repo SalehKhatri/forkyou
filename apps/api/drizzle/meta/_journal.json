@@ -92,6 +92,13 @@
       "when": 1798246146785,
       "tag": "0012_drop_friend_link_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798248057420,
+      "tag": "0013_display_names_and_welcome",
+      "breakpoints": true
     }
   ]
 }

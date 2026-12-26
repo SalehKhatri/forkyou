@@ -6,6 +6,7 @@ import type { Env } from "./env.js";
 import type { TtlCache } from "./lib/cache.js";
 import type { EventHub } from "./lib/events.js";
 import type { Logger } from "./lib/log.js";
+import type { SignupTally } from "./lib/signup-tally.js";
 import type { GithubOAuth } from "./services/github.js";
 import type { RankStandings } from "./services/rank-badges.js";
 
@@ -38,6 +39,8 @@ export type Deps = {
    * again, so a signed-out tab doesn't keep getting events forever.
    */
   eventMaxLifetimeMs: number;
+  /** "Where you heard" answers waiting to be written in a batch. */
+  signupTally: SignupTally;
   log: Logger;
   now: () => Date;
 };

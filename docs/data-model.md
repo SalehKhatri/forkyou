@@ -75,6 +75,11 @@ erDiagram
     timestamptz accepted_at "null"
     timestamptz accept_seen_at "null"
   }
+  signup_sources {
+    date month PK
+    text source PK
+    integer count "default 0"
+  }
   user_badges {
     uuid user_id PK, FK
     text badge PK
@@ -87,6 +92,8 @@ erDiagram
     bigint github_id UK
     text username UK
     text name "null"
+    text display_name "null"
+    timestamptz welcomed_at "null"
     text avatar_url "null"
     boolean show_presence "default true"
     boolean show_language "default true"

@@ -1,6 +1,8 @@
-# 0031: Display names, and a welcome step after the first sign-in
+# 0032: Display names, and a welcome step after the first sign-in
 
-**Status:** accepted · **Date:** 2026-12-26 · **Area:** profiles
+**Status:** accepted · **Date:** 2026-12-26 · **Area:** profiles · Replaces ADR 0031: the welcome
+step comes back on any page until it's done (decision 2), and the "where you heard" count promises
+only what it can keep (decision 7).
 
 ## Context
 
@@ -18,9 +20,10 @@ editor and ask how people found ForkYou, each optional and each saying who sees 
 1. **A display name is opt-in and stored apart from GitHub's name.** A new nullable
    `users.display_name`, null until you save one. GitHub's `name` stays private and keeps being
    overwritten at login. Clearing your display name sets it back to null.
-2. **A welcome step, once per account.** After signing in, an account whose new
-   `users.welcomed_at` is null goes to `/welcome` instead of where it was headed: new accounts, and
-   existing ones once, at their next sign-in. Every question is optional and says who sees its
+2. **A welcome step, until it's done.** While an account's new `users.welcomed_at` is null, any
+   signed-in page sends it to `/welcome` and back afterwards: new accounts, and existing ones once.
+   Pages that need no account (the landing page, boards, profiles), signing in and out, and
+   `/welcome` itself don't. Every question is optional and says who sees its
    answer. Save and Skip both set `welcomed_at`; Skip saves nothing. Then it goes on to connecting
    your editor if you have no API key, otherwise to where you were headed. It holds:
    - your **display name**, prefilled with GitHub's name or else the username;
@@ -53,8 +56,11 @@ editor and ask how people found ForkYou, each optional and each saying who sees 
    Privacy and the landing page's "Who sees what" table get a row for it.
 7. **Where you heard about ForkYou is an anonymous tally.** Tap-only presets, no free text. The
    answer adds one to a count per month and source in a new `signup_sources` table that holds no
-   user id, so nobody, staff included, can see one person's answer; it isn't in the data export
-   (nothing in it is yours) and outlives account deletion. It counts once, only when the request
+   user id. Answers wait in the API's memory and are written only five at a time, in one statement,
+   so someone reading the database sees a batch, never one answer beside the account it came from
+   (unless all five chose the same source); no page or staff tool shows any answer. Answers still
+   waiting when the API stops are lost. It isn't in the data export (nothing in it is yours) and
+   outlives account deletion. It counts once, only when the request
    that sets `welcomed_at` from null succeeds. Staff with `review` see the monthly totals, with any
    count under 5 shown as "fewer than 5", so a quiet month can't point to one account. No referrer
    URLs, campaign tags or third-party tools. `docs/extensions.md` → Privacy says what it counts.
@@ -64,8 +70,10 @@ editor and ask how people found ForkYou, each optional and each saying who sees 
 - **Opt-in, apart from GitHub's name:** showing GitHub's name publicly by default would publish
   something people never chose to share here. Keeping the columns apart also means a login never
   undoes what you typed.
-- **Once for existing accounts:** everyone gets the same moment to choose, and a single timestamp
-  costs one nullable column. The cost is one extra page at the next sign-in for current users.
+- **Until it's done, for existing accounts too:** everyone gets the same moment to choose, and a
+  single timestamp costs one nullable column. Coming back on any page means a closed tab doesn't
+  skip it for a month of sessions; Skip keeps it from being a wall. ADR 0031 asked only right after
+  signing in, and this replaces that.
 - **Profiles and rows, not cards:** a name on the board is where people look for each other, and the
   username beside it keeps identity clear. Share cards leave the site, so they keep the one name
   that can't be changed to anything.
@@ -74,7 +82,12 @@ editor and ask how people found ForkYou, each optional and each saying who sees 
   and emoji-only names aren't allowed.
 - **A tally, not an answer per person:** knowing which places bring people helps the project grow,
   but no feature needs to know where any one person came from. A count with no user id gives the
-  first without the second. The cost is that it can't be broken down any further later.
+  first without the second. A count written at the moment of each answer can still be lined up
+  with the account written just before it, so answers are written in batches. The costs: it can't
+  be broken down further later, a few answers are lost at each restart, and each batch's mix of
+  sources stays visible to someone reading the database, so a batch where all five agree shows all
+  five. ADR 0031 wrote each answer at once and promised nobody could ever see it; this says what a
+  batch can keep.
 - **Time zone shown, not edited:** the latest browser wins under ADR 0026, so an edit here would be
   overwritten at the next profile visit. The cost is that someone whose device reports the wrong
   zone fixes it there, not here.

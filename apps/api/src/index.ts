@@ -11,6 +11,7 @@ import { loadEnv } from "./env.js";
 import { TtlCache } from "./lib/cache.js";
 import { EventHub } from "./lib/events.js";
 import { createLogger } from "./lib/log.js";
+import { SignupTally } from "./lib/signup-tally.js";
 import { deleteExpiredAuthSessions } from "./services/auth.js";
 import { createGithubOAuth } from "./services/github.js";
 import { getLeaderboard } from "./services/leaderboard.js";
@@ -49,6 +50,7 @@ const rankCache = new TtlCache<RankStandings>(RANK_CACHE.ttlMs, {
 });
 // One listening connection per server feeds every live-event stream it holds (ADR 0030).
 const events = new EventHub();
+const signupTally = new SignupTally(log);
 void events.listenTo(listen, log);
 
 const app = createApp({
@@ -63,6 +65,7 @@ const app = createApp({
   events,
   eventKeepAliveMs: 25_000,
   eventMaxLifetimeMs: 60 * 60_000,
+  signupTally,
   log,
   now: () => new Date(),
 });

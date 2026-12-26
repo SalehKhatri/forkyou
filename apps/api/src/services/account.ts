@@ -1,7 +1,13 @@
-import type { AccountExport, MeResponse } from "@forkyou/shared";
-import { asc, eq, sql } from "drizzle-orm";
+import {
+  type AccountExport,
+  HEARD_FROM_WINDOW_MS,
+  type HeardFrom,
+  type MeResponse,
+} from "@forkyou/shared";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { apiKeys, codingSessions, type User, userBadges, users } from "../db/schema.js";
+import type { SignupTally } from "../lib/signup-tally.js";
 import { listFriends } from "./friends.js";
 
 /**
@@ -24,6 +30,26 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
 export async function saveTimeZone(db: Db, user: User, timeZone: string): Promise<void> {
   if (user.timeZone === timeZone) return;
   await db.update(users).set({ timeZone }).where(eq(users.id, user.id));
+}
+
+/**
+ * Marks the welcome step done. Only the request that sets `welcomed_at` from null counts where
+ * they heard, and only for a new account, so a second tab or an old account adds nothing.
+ */
+export async function finishWelcome(
+  db: Db,
+  tally: SignupTally,
+  user: User,
+  heardFrom: HeardFrom | undefined,
+  now: Date,
+): Promise<void> {
+  const [first] = await db
+    .update(users)
+    .set({ welcomedAt: now })
+    .where(and(eq(users.id, user.id), isNull(users.welcomedAt)))
+    .returning({ createdAt: users.createdAt });
+  const isNew = first && now.getTime() - first.createdAt.getTime() < HEARD_FROM_WINDOW_MS;
+  if (heardFrom && isNew) await tally.add(db, heardFrom, now);
 }
 
 /** Everything stored about a user except secrets: API key and session token hashes. */
@@ -71,6 +97,7 @@ export async function exportAccount(
       presenceEditor: user.presenceEditor,
       timeZone: user.timeZone,
       friendLinkCreatedAt: null,
+      welcomedAt: iso(user.welcomedAt),
     },
     badges: badges.map((b) => ({
       badge: b.badge,

@@ -136,6 +136,7 @@ Every route the API serves, read from `apps/api/src/routes/`. The sections below
 | DELETE | `/v1/me`                                       | cookie               | json: [`accountDeleteSchema`](#accountdeleteschema)                     |
 | GET    | `/v1/me/export`                                | cookie               | —                                                                       |
 | PATCH  | `/v1/me/settings`                              | cookie               | json: [`settingsUpdateSchema`](#settingsupdateschema)                   |
+| POST   | `/v1/me/welcome`                               | cookie               | json: [`welcomeSchema`](#welcomeschema)                                 |
 | PATCH  | `/v1/me/row`                                   | cookie               | json: [`rowUpdateSchema`](#rowupdateschema)                             |
 | GET    | `/v1/me/today`                                 | API key or cookie    | query: [`todayQuerySchema`](#todayqueryschema)                          |
 | GET    | `/v1/me/stats`                                 | API key or cookie    | query: [`statsQuerySchema`](#statsqueryschema)                          |
@@ -350,6 +351,8 @@ the first 2.0 release may be missing from older servers; read a missing one as t
 | `presenceLanguage`        | The language your editor last sent to `POST /v1/presence`, or `null`. "Coding right now" shows it next to your name while `showLanguage` is on                                                                          | `null`        |
 | `row`                     | Your row on the board as you chose it ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)). Others may see less of it (see `GET /v1/leaderboard`)                                                                        | the plain row |
 | `profilePublic`           | Your public profile is on (default; [ADR 0030](adr/0030-profiles-and-friends.md)). Off, friends still get it from `GET /v1/users/:username`; everyone else gets `404` there and your page from `…/private`              | `true`        |
+| `displayName`             | The name you chose to show beside your username, or `null` ([ADR 0032](adr/0032-display-names.md)). Apart from `name`, which is GitHub's, private, and replaced at every sign-in                                        | `null`        |
+| `welcomed`                | You've finished the welcome step, saved or skipped (`POST /v1/me/welcome`)                                                                                                                                              | `true`        |
 | `timeZone`                | The zone saved for your badges: the last `tz` a `GET /v1/me/stats` request sent, or `null` until one has. The profile uses it to draw your first week on the server ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)) | `null`        |
 
 ### `PATCH /v1/me/row` (cookie)
@@ -368,7 +371,19 @@ Either the whole patch is saved or none of it:
 ### `PATCH /v1/me/settings` (cookie)
 
 Body: [`settingsUpdateSchema`](#settingsupdateschema) → the updated user. Changes show on the
-board and on profiles at once.
+board and on profiles at once. `displayName` is tidied (trimmed, runs of spaces made one) and must
+be 1 to 40 letters, marks, numbers, punctuation and spaces, with nothing that reads as a link
+(`DISPLAY_NAME_MAX` and `displayNameSchema` in `packages/shared`); anything else is
+`400 invalid_request` and saves nothing. `null` clears it.
+
+### `POST /v1/me/welcome` (cookie)
+
+Marks the welcome step done, saved or skipped ([ADR 0032](adr/0032-display-names.md)) → `204`.
+Body: [`welcomeSchema`](#welcomeschema), `{}` or `{ "heardFrom": "github" }` with one of
+`HEARD_FROM`. Where you heard adds one to a count per month and source, stored with no user id and
+written five answers at a time (answers still waiting when the API stops are lost), and only from the request that first finishes the step for an account made in the last
+24 hours (`HEARD_FROM_WINDOW_MS`): a second tab or an older account adds nothing. Not in the export,
+since nothing in it is yours.
 
 ### `GET /v1/me/today?tz=<IANA zone>` (API key or cookie)
 
@@ -490,7 +505,10 @@ Everything ForkYou stores about you, as a JSON download
 | `badges`             | Every tier you've earned, oldest first                                                                                                                                                                                                                                                                                                                                                   |
 | `friends`, `blocked` | Your friends and requests either way (`friends`, `incoming`, `outgoing`) with when, and the people you've blocked ([ADR 0030](adr/0030-profiles-and-friends.md)). Added later: read missing as `[]`.                                                                                                                                                                                     |
 
-Never included: API key and login token hashes.
+`user.welcomedAt` is when you finished the welcome step, or `null`.
+
+Never included: API key and login token hashes, or where you heard about ForkYou (only an
+anonymous count is kept).
 
 ### Friends (cookie)
 
@@ -755,12 +773,13 @@ Used by `POST /v1/sessions`.
 
 Used by `PATCH /v1/me/settings`.
 
-| Field              | Type    | Required | Rules |
-| ------------------ | ------- | -------- | ----- |
-| `showPresence`     | boolean | no       |       |
-| `showLanguage`     | boolean | no       |       |
-| `showMomentBadges` | boolean | no       |       |
-| `profilePublic`    | boolean | no       |       |
+| Field              | Type           | Required | Rules |
+| ------------------ | -------------- | -------- | ----- |
+| `showPresence`     | boolean        | no       |       |
+| `showLanguage`     | boolean        | no       |       |
+| `showMomentBadges` | boolean        | no       |       |
+| `profilePublic`    | boolean        | no       |       |
+| `displayName`      | string \| null | no       |       |
 
 ### `staffAppointSchema`
 
@@ -807,6 +826,14 @@ Used by `GET /v1/me/today`.
 | Field | Type   | Required | Rules                        |
 | ----- | ------ | -------- | ---------------------------- |
 | `tz`  | string | no       | max length 64, default "UTC" |
+
+### `welcomeSchema`
+
+Used by `POST /v1/me/welcome`.
+
+| Field       | Type                    | Required | Rules |
+| ----------- | ----------------------- | -------- | ----- |
+| `heardFrom` | string, one of 8 values | no       |       |
 
 <!-- generated:api-requests end -->
 

@@ -102,6 +102,13 @@ friends only that it isn't available right now, never why; to everyone else it's
 no account. Your data export lists your
 friends, your requests and the people you've blocked.
 
+You can choose a display name ([ADR 0032](adr/0032-display-names.md)). It's stored apart from the
+name GitHub gives us, which stays private, and it's in your data export. If you say where you heard
+about ForkYou, that adds one to a count per month and source, with no link to your account. Answers
+are written five at a time, so even someone reading the database sees each batch's mix of sources,
+not which answer was yours, unless all five chose the same one. It isn't in your export, and it
+stays when you delete your account.
+
 The website remembers the last account signed in on a browser, in that browser's own storage, to
 name it on the sign-in page ("Last signed in"). It never reaches ForkYou, and anyone using
 the same browser can see it.

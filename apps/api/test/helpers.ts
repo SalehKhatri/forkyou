@@ -9,6 +9,7 @@ import { loadEnv } from "../src/env.js";
 import { TtlCache } from "../src/lib/cache.js";
 import { EventHub } from "../src/lib/events.js";
 import { memoryLogger } from "../src/lib/log.js";
+import { SignupTally } from "../src/lib/signup-tally.js";
 import {
   createApiKey,
   createAuthSession,
@@ -36,13 +37,13 @@ export async function expectSameAnswer(actual: Response, expected: Response) {
  * Asks Postgres rather than guessing a delay, so a race test can release its held transaction once
  * the other side waits on it. Throws after 10 s, so a broken test fails instead of hanging.
  */
-export async function untilSomeoneWaitsOnALock(db: Deps["db"]) {
+export async function untilSomeoneWaitsOnALock(db: Deps["db"], waiting = 1) {
   const giveUpAt = Date.now() + 10_000;
   while (Date.now() < giveUpAt) {
     const [row] = await db.execute<{ n: number }>(sql`
       select count(*)::int as n from pg_stat_activity
       where datname = current_database() and wait_event_type = 'Lock'`);
-    if ((row?.n ?? 0) > 0) return;
+    if ((row?.n ?? 0) >= waiting) return;
   }
   throw new Error("nothing ever waited on a lock");
 }
@@ -54,7 +55,7 @@ export function setupTestDb() {
   const { db, close } = createDb(url);
   beforeEach(async () => {
     await db.execute(
-      sql`truncate table admin_actions, daily_stats, coding_sessions, api_keys, auth_sessions, users restart identity cascade`,
+      sql`truncate table admin_actions, daily_stats, coding_sessions, api_keys, auth_sessions, signup_sources, users restart identity cascade`,
     );
   });
   afterAll(close);
@@ -88,6 +89,7 @@ export function makeApp(db: Deps["db"], overrides: Partial<Deps> = {}) {
     events: new EventHub(),
     eventKeepAliveMs: 25_000,
     eventMaxLifetimeMs: 60 * 60_000,
+    signupTally: new SignupTally(memoryLogger()),
     // Quiet by default; pass `log: memoryLogger()` to assert on what's logged.
     log: memoryLogger(),
     now: () => NOW,

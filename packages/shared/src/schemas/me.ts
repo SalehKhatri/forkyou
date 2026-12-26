@@ -2,6 +2,7 @@ import { z } from "zod";
 import { EDITORS, STAFF_ROLES } from "../constants.js";
 import { MAX_PINNED_BADGES } from "../row-styles.js";
 import { badgeId, rowStyle, titleId } from "./common.js";
+import { displayNameSchema } from "./welcome.js";
 
 // ---------------------------------------------------------------- me
 
@@ -9,6 +10,10 @@ export const meResponseSchema = z.object({
   id: z.uuid(),
   username: z.string(),
   name: z.string().nullable(),
+  /** The name you chose to show beside your username, or null. */
+  displayName: z.string().nullable().default(null),
+  /** You've seen the welcome step. Missing, from an older server, means yes. */
+  welcomed: z.boolean().default(true),
   avatarUrl: z.string().nullable(),
   showPresence: z.boolean(),
   showLanguage: z.boolean(),
@@ -52,6 +57,8 @@ export const settingsUpdateSchema = z.object({
   showLanguage: z.boolean().optional(),
   showMomentBadges: z.boolean().optional(),
   profilePublic: z.boolean().optional(),
+  /** Your display name; null clears it. */
+  displayName: displayNameSchema.nullable().optional(),
 });
 export type SettingsUpdate = z.input<typeof settingsUpdateSchema>;
 
@@ -153,6 +160,8 @@ export const accountExportSchema = z.object({
     timeZone: z.string().nullable(),
     /** Always null: friend links are gone (ADR 0030). Kept for clients that still read it. */
     friendLinkCreatedAt: z.iso.datetime().nullable().default(null),
+    /** When you finished the welcome step, saved or skipped, or null. */
+    welcomedAt: z.iso.datetime().nullable().default(null),
   }),
   /** Every badge tier you've earned, oldest first. */
   badges: z.array(
