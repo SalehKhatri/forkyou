@@ -20,6 +20,14 @@ export function SectionNav({ sections, label }: { sections: Section[]; label: st
   useEffect(() => {
     if (typeof IntersectionObserver !== "function") return;
     const order = sections.map((s) => s.id);
+    const pick = () => {
+      if (clicked.current) return;
+      // Only a page that scrolls has an end to reach; a short one starts there.
+      const { scrollHeight, clientHeight } = document.documentElement;
+      const atEnd =
+        scrollHeight > clientHeight + 2 && clientHeight + window.scrollY >= scrollHeight - 2;
+      setActive((previous) => pickActive(order, visible.current, previous, { atEnd }));
+    };
     // A band across the upper middle of the screen: a section is "current" while it's there.
     const observer = new IntersectionObserver(
       (entries) => {
@@ -27,7 +35,7 @@ export function SectionNav({ sections, label }: { sections: Section[]; label: st
           if (entry.isIntersecting) visible.current.add(entry.target.id);
           else visible.current.delete(entry.target.id);
         }
-        if (!clicked.current) setActive((previous) => pickActive(order, visible.current, previous));
+        pick();
       },
       { rootMargin: "-20% 0px -55% 0px" },
     );
@@ -35,7 +43,12 @@ export function SectionNav({ sections, label }: { sections: Section[]; label: st
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     }
-    return () => observer.disconnect();
+    // Reaching the end can happen with no section crossing the band, so scrolling checks too.
+    window.addEventListener("scroll", pick, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", pick);
+    };
   }, [sections]);
 
   useEffect(() => {
@@ -53,7 +66,8 @@ export function SectionNav({ sections, label }: { sections: Section[]; label: st
   return (
     <nav
       aria-label={label}
-      className="flex max-w-56 flex-1 basis-48 flex-col gap-1 md:sticky md:top-6"
+      // Sticky only from 840 px, where it sits beside the cards: below that it wraps above them.
+      className="flex max-w-56 flex-1 basis-48 flex-col gap-1 min-[840px]:sticky min-[840px]:top-6"
     >
       {sections.map((s) => (
         <a

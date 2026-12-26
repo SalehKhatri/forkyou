@@ -12,6 +12,10 @@ describe("pickActive", () => {
     expect(pickActive(ORDER, new Set(), "privacy")).toBe("privacy");
   });
 
+  it("marks the last section at the end of the page, where a short one never reaches the band", () => {
+    expect(pickActive(ORDER, new Set(["privacy"]), "privacy", { atEnd: true })).toBe("data");
+  });
+
   it("ignores ids that aren't in the menu", () => {
     expect(pickActive(ORDER, new Set(["somewhere-else"]), "account")).toBe("account");
   });
