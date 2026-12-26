@@ -39,6 +39,7 @@ description.
 | [0024](0024-moderation-and-staff.md)      | Moderation and staff roles                                        | staff        | accepted |
 | [0026](0026-badges-rows-and-time-zone.md) | Badges, row styles and the saved time zone                        | badges       | accepted |
 | [0030](0030-profiles-and-friends.md)      | Profiles and friends: who sees what                               | profiles     | accepted |
+| [0031](0031-display-names.md)             | Display names, and a welcome step after the first sign-in         | profiles     | accepted |
 
 <!-- generated:adr-index end -->
 
