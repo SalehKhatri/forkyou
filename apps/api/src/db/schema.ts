@@ -68,8 +68,6 @@ export const users = pgTable(
     // than a count of rows, because a cancelled or declined request deletes its row.
     friendRequestsDay: date("friend_requests_day", { mode: "string" }),
     friendRequestsSent: integer("friend_requests_sent").notNull().default(0),
-    // TODO(#277): friend_link_hash and friend_link_created_at are still in the database but left
-    // out here, so the next `pnpm db:generate` drops them. Don't merge that before #277.
 
     // Staff: appointed by a super admin. Super admins aren't stored; they come from
     // SUPER_ADMIN_GITHUB_IDS, which overrides this column.
