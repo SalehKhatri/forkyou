@@ -59,9 +59,13 @@ export const leaderboardQuerySchema = z.object({
   range: z.enum(LEADERBOARD_RANGES).default("week"),
 });
 
+/** The name someone chose to show beside their username; never shown without it. Missing: none. */
+const displayName = z.string().nullable().optional();
+
 export const leaderboardEntrySchema = z.object({
   rank: z.number().int(),
   username: z.string(),
+  displayName,
   avatarUrl: z.string().nullable(),
   totalSeconds: z.number().int(),
   topLanguage: z.string().nullable(),
@@ -108,6 +112,8 @@ export type FriendsBoardResponse = z.infer<typeof friendsBoardResponseSchema>;
  */
 export const privateProfileSchema = z.object({
   username: z.string(),
+  /** Missing on the "not available" page, which shows nothing but who they are. */
+  displayName: z.string().nullable().optional(),
   avatarUrl: z.string().nullable(),
   blockedYou: z.boolean().optional(),
   /**
@@ -124,6 +130,7 @@ export type PrivateProfile = z.infer<typeof privateProfileSchema>;
  */
 export const publicProfileSchema = z.object({
   username: z.string(),
+  displayName,
   avatarUrl: z.string().nullable(),
   /** Each board they're in the top 100 of, exactly as that board has them. */
   boards: z.array(

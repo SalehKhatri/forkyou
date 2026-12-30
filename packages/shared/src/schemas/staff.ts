@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { APPOINTABLE_STAFF_ROLES, STAFF_ROLES } from "../constants.js";
 import { publicProfileSchema, statsQuerySchema, statsResponseSchema } from "./stats.js";
+import { HEARD_FROM } from "./welcome.js";
 
 /** PUT /v1/staff/members/:username: appoint someone, or change their role. */
 export const staffAppointSchema = z.object({ role: z.enum(APPOINTABLE_STAFF_ROLES) });
@@ -83,6 +84,7 @@ export const staffUserQuerySchema = statsQuerySchema.pick({ range: true, tz: tru
 export const staffUserSchema = z.object({
   username: z.string(),
   name: z.string().nullable(),
+  displayName: z.string().nullable().optional(),
   avatarUrl: z.string().nullable(),
   createdAt: z.iso.datetime(),
   lastSeenAt: z.iso.datetime().nullable(),
@@ -173,3 +175,21 @@ export type ReviewQueueEntry = z.infer<typeof reviewQueueEntrySchema>;
 /** POST /v1/staff/users/:username/review-dismiss: "looked at it, it's fine". */
 export const reviewDismissSchema = z.object({ note: z.string().trim().max(500).optional() });
 export type ReviewDismiss = z.infer<typeof reviewDismissSchema>;
+
+/** `DELETE /v1/staff/users/:username/display-name`: clear someone's display name, saying why. */
+export const displayNameResetSchema = z.object({ reason: z.string().trim().min(1).max(500) });
+export type DisplayNameReset = z.infer<typeof displayNameResetSchema>;
+
+/**
+ * `GET /v1/staff/signup-sources`: where people heard about ForkYou, per finished month, newest
+ * first. Counts are rounded down to a multiple of 5, and one under 5 is null (ADR 0032).
+ */
+export const signupSourcesSchema = z.object({
+  months: z.array(
+    z.object({
+      month: z.string().regex(/^\d{4}-\d{2}$/),
+      counts: z.partialRecord(z.enum(HEARD_FROM), z.number().int().nullable()),
+    }),
+  ),
+});
+export type SignupSources = z.infer<typeof signupSourcesSchema>;

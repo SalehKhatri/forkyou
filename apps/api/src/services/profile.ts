@@ -37,6 +37,7 @@ export async function getPrivateProfile(
     .select({
       id: users.id,
       username: users.username,
+      displayName: users.displayName,
       avatarUrl: users.avatarUrl,
       profilePublic: users.profilePublic,
       leaderboardHiddenAt: users.leaderboardHiddenAt,
@@ -49,9 +50,15 @@ export async function getPrivateProfile(
     if (!viewer || !(await areFriends(db, viewer.id, user.id))) return null;
     return { username: user.username, avatarUrl: user.avatarUrl, unavailable: true };
   }
-  if (blockedYou) return { username: user.username, avatarUrl: user.avatarUrl, blockedYou: true };
+  // What the board already shows of them: their name, as on their row.
+  const shown = {
+    username: user.username,
+    displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+  };
+  if (blockedYou) return { ...shown, blockedYou: true };
   if (user.profilePublic) return null;
-  return { username: user.username, avatarUrl: user.avatarUrl };
+  return shown;
 }
 
 /**
@@ -108,6 +115,7 @@ async function buildProfile(
 
   return {
     username: user.username,
+    displayName: user.displayName,
     avatarUrl: user.avatarUrl,
     boards: onBoard.map(({ range, entry }) => ({
       range,

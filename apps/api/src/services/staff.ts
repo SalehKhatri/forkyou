@@ -1,8 +1,11 @@
 import {
   type AppointableStaffRole,
   type AuditPage,
+  HEARD_FROM,
+  type HeardFrom,
   type HiddenAccount,
   type LeaderboardHide,
+  type SignupSources,
   STAFF_ROLES,
   type StaffMember,
   type StaffRole,
@@ -11,10 +14,10 @@ import {
   type StaffUserSearch,
   type StatsQuery,
 } from "@forkyou/shared";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db, Tx } from "../db/client.js";
-import { adminActions, apiKeys, type User, users } from "../db/schema.js";
+import { adminActions, apiKeys, signupSources, type User, users } from "../db/schema.js";
 import { likeEscape, usernameIs } from "../db/username.js";
 import type { Env } from "../env.js";
 import { outranks, seesStaff, staffRoleOf } from "../lib/staff.js";
@@ -32,7 +35,7 @@ import { getUserStats } from "./stats.js";
 
 export type Actor = { id: string; role: StaffRole };
 
-export type Refusal = "not_found" | "outranked" | "not_staff" | "not_hidden";
+export type Refusal = "not_found" | "outranked" | "not_staff" | "not_hidden" | "no_display_name";
 
 type Outcome = { ok: true } | { ok: false; refusal: Refusal };
 
@@ -210,6 +213,58 @@ export async function showAccount(
   });
 }
 
+/** Clears a display name. The reason is recorded; the name itself isn't kept. */
+export async function resetDisplayName(
+  db: Db,
+  env: Env,
+  actor: Actor,
+  username: string,
+  reason: string,
+  now: Date,
+): Promise<Outcome> {
+  return db.transaction(async (tx) => {
+    const locked = await lockTargetIfOutranked(tx, env, actor, username);
+    if (!locked.ok) return locked;
+    if (locked.target.displayName === null) return { ok: false, refusal: "no_display_name" };
+    await tx.update(users).set({ displayName: null }).where(eq(users.id, locked.target.id));
+    await tx.insert(adminActions).values({
+      createdAt: now,
+      actorId: actor.id,
+      targetId: locked.target.id,
+      action: "display_name.reset",
+      details: { reason },
+    });
+    return { ok: true };
+  });
+}
+
+/**
+ * Finished months only, so watching can't show a batch arrive; counts rounded down to a multiple of
+ * 5, since batches of five would let a hidden count be worked out from the others.
+ */
+export async function signupSourceTotals(db: Db, now: Date): Promise<SignupSources> {
+  const thisMonth = `${now.toISOString().slice(0, 7)}-01`;
+  const rows = await db
+    .select()
+    .from(signupSources)
+    .where(lt(signupSources.month, thisMonth))
+    .orderBy(desc(signupSources.month), asc(signupSources.source));
+  const months: SignupSources["months"] = [];
+  for (const r of rows) {
+    // A source no longer offered stays in the table but isn't one the contract knows.
+    if (!(HEARD_FROM as readonly string[]).includes(r.source)) continue;
+    const month = r.month.slice(0, 7);
+    let last = months.at(-1);
+    if (last?.month !== month) {
+      last = { month, counts: {} };
+      months.push(last);
+    }
+    const rounded = r.count - (r.count % 5);
+    last.counts[r.source as HeardFrom] = rounded === 0 ? null : rounded;
+  }
+  return { months };
+}
+
 export async function listHiddenAccounts(db: Db): Promise<HiddenAccount[]> {
   const rows = await listHiddenFromLeaderboard(db);
   return rows.map((r) => ({
@@ -305,6 +360,7 @@ export async function lookupUser(
   return {
     username: user.username,
     name: user.name,
+    displayName: user.displayName,
     avatarUrl: user.avatarUrl,
     createdAt: user.createdAt.toISOString(),
     lastSeenAt: iso(user.lastSeenAt),

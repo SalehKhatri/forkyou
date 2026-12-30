@@ -122,6 +122,8 @@ Every route the API serves, read from `apps/api/src/routes/`. The sections below
 | GET    | `/v1/staff/leaderboard-hidden`                 | staff: `review`      | —                                                                       |
 | PUT    | `/v1/staff/users/:username/leaderboard-hidden` | staff: `moderate`    | json: [`leaderboardHideSchema`](#leaderboardhideschema)                 |
 | DELETE | `/v1/staff/users/:username/leaderboard-hidden` | staff: `moderate`    | —                                                                       |
+| DELETE | `/v1/staff/users/:username/display-name`       | staff: `moderate`    | json: [`displayNameResetSchema`](#displaynameresetschema)               |
+| GET    | `/v1/staff/signup-sources`                     | staff: `review`      | —                                                                       |
 | GET    | `/v1/staff/overview`                           | staff: `review`      | —                                                                       |
 | GET    | `/v1/staff/review-queue`                       | staff: `review`      | —                                                                       |
 | POST   | `/v1/staff/users/:username/review-dismiss`     | staff: `moderate`    | json: [`reviewDismissSchema`](#reviewdismissschema)                     |
@@ -247,6 +249,7 @@ by staff ([ADR 0024](adr/0024-moderation-and-staff.md)) are left out.
 
 | Field                      | Meaning                                                                                                                                                                                                                                                                                                                                                         | Missing (older server) |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `displayName`              | The name the user chose, shown beside the username, never alone ([ADR 0032](adr/0032-display-names.md)); `null` if they haven't set one                                                                                                                                                                                                                         | `null`                 |
 | `style`, `title`, `badges` | The row the user chose ([ADR 0026](adr/0026-badges-rows-and-time-zone.md)): an id from `ROW_STYLES`, one from `TITLES` or `null`, and up to three pinned badges at their best tier. Never changes the ranking. Anything from a moment badge is left out while the user doesn't show those, so the row falls back to `plain`, no title and their other pins.     | `plain`, `null`, `[]`  |
 | `previousRank`             | Rank on the same board at its comparison point, `RANK_CHANGE_HOURS` ago ([ADR 0023](adr/0023-data-and-speed.md)). Recomputed from the stored sessions, by the same rules, among everyone visible, so it can be above 100 for someone who climbed onto the board, and a late upload can change it after the fact. `null`: no time in that window, so show "new". | unknown: no movement   |
 | `hasProfile`               | The row can link to `/u/<username>` ([ADR 0030](adr/0030-profiles-and-friends.md)). Always `true` on the public board: the link leads to a public profile or a switched-off profile's private page.                                                                                                                                                             | `false`: no link       |
@@ -262,6 +265,7 @@ everyone, its friends included.
 ```json
 {
   "username": "ada",
+  "displayName": "Ada Lovelace",
   "avatarUrl": null,
   "boards": [
     { "range": "day", "rank": 3, "totalSeconds": 7200, "previousRank": 5 },
@@ -279,14 +283,15 @@ everyone, its friends included.
 }
 ```
 
-| Field       | Meaning                                                                                                   |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| `boards`    | Each board they're in the top 100 of, exactly as `GET /v1/leaderboard` has them                           |
-| `week`      | The last 7 days, the week board's window, whether they're on it or not                                    |
-| `codingNow` | `null` unless they're online and show their presence; `language` is `null` while they hide it             |
-| `streak`    | Consecutive days with any coding in their saved time zone (UTC until known), so the same for every viewer |
-| `badges`    | Every badge earned, at its highest tier, in catalogue order; moment badges only while they show them      |
-| `row`       | Their row as the board draws it                                                                           |
+| Field         | Meaning                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| `displayName` | The name they chose to show beside their username, or `null` ([ADR 0032](adr/0032-display-names.md))      |
+| `boards`      | Each board they're in the top 100 of, exactly as `GET /v1/leaderboard` has them                           |
+| `week`        | The last 7 days, the week board's window, whether they're on it or not                                    |
+| `codingNow`   | `null` unless they're online and show their presence; `language` is `null` while they hide it             |
+| `streak`      | Consecutive days with any coding in their saved time zone (UTC until known), so the same for every viewer |
+| `badges`      | Every badge earned, at its highest tier, in catalogue order; moment badges only while they show them      |
+| `row`         | Their row as the board draws it                                                                           |
 
 Never included: projects, days and hours, lines changed, editors, the name or email from GitHub,
 or the time zone itself. `404 not_found` for no such account, a switched-off profile (unless you're
@@ -305,10 +310,11 @@ answers `404`. Sent with `X-Robots-Tag: noindex`.
 ```
 
 Someone the owner blocked gets it for any profile, public or not, with `"blockedYou": true` (added
-later: read missing as `false`).
+later: read missing as `false`). `displayName` is the name the board shows beside theirs, or `null`
+(added later: read missing as `null`).
 
 An account hidden by staff answers its accepted friends (not a pending request) with
-`{ username, avatarUrl, "unavailable": true }` and nothing about why
+`{ username, avatarUrl, "unavailable": true }`, without a display name, and nothing about why
 ([ADR 0030](adr/0030-profiles-and-friends.md), decision 13; added later: read missing as `false`).
 A signed-in answer is sent `private, no-store`.
 
@@ -610,11 +616,13 @@ account or on staff ranked at or above them: `403 outranked`. Super admins are s
 | `GET /v1/staff/leaderboard-hidden`                    | moderator   | `[{ username, hiddenAt, reason, reasonVisible }]`, oldest first                                                                                                                                                                                                                                                                                                                                                                                         |
 | `PUT /v1/staff/users/:username/leaderboard-hidden`    | moderator   | `204`. Hiding again replaces the reason. Takes effect on the public board at once, takes the account off the review queue, and follows the CLI's rules ([ADR 0024](adr/0024-moderation-and-staff.md)).                                                                                                                                                                                                                                                  |
 | `DELETE /v1/staff/users/:username/leaderboard-hidden` | moderator   | `204` (takes effect at once), or `404` if the account isn't hidden                                                                                                                                                                                                                                                                                                                                                                                      |
+| `DELETE /v1/staff/users/:username/display-name`       | moderator   | `204`. Body `{ reason }`. Clears their display name ([ADR 0032](adr/0032-display-names.md)), recording `display_name.reset` with the reason but not the name; `404` if they have none. They may set a new one.                                                                                                                                                                                                                                          |
+| `GET /v1/staff/signup-sources`                        | moderator   | `{ months: [{ month: "2026-10", counts: { github: 10, reddit: null } }] }`: where people heard about ForkYou, finished months only, newest first. Each count is rounded down to a multiple of 5; under 5 is `null`.                                                                                                                                                                                                                                     |
 | `GET /v1/staff/overview`                              | moderator   | `{ generatedAt, users: { total, staff, hiddenFromLeaderboard }, activeUsers: { today, week, month }, onlineNow, days: [{ day, signups, activeUsers, seconds }], languages, editors }`. Refreshed after a minute, so up to about 6 minutes old. UTC days from the `daily_stats` rollup: `days` is the last 30, zero-filled; `languages` the top 10 over 30 days; `editors` the last 7 days. `onlineNow` counts only people who allow being shown online. |
 | `GET /v1/staff/review-queue`                          | moderator   | `[{ username, avatarUrl, weekSeconds, flags }]`, most time this week first. Refreshed after a minute, so up to about 6 minutes old.                                                                                                                                                                                                                                                                                                                     |
 | `POST /v1/staff/users/:username/review-dismiss`       | moderator   | `204`. Records `review.dismiss` and hides the flags whose evidence began before it. A new unbroken stretch after it brings the account back; a jump only if still there once the 7-day window starts after it.                                                                                                                                                                                                                                          |
 | `GET /v1/staff/users`                                 | moderator   | `[{ username, avatarUrl, staffRole, hidden, lastSeenAt }]`. Names starting with `q` first, then names containing it, each most recently seen first; without `q`, the most recently seen accounts.                                                                                                                                                                                                                                                       |
-| `GET /v1/staff/users/:username`                       | moderator   | Profile, `staffRole`, `leaderboard` (hidden, reason, visibility), `apiKeys` (active count, last use), `recent` seconds (24 h / 7 d / 30 d), `stats` as in `/v1/me/stats` with `projects` always `[]`, and `streak`, `badges` and `row` as their public profile shows them. Never project names, their time zone, API keys or token hashes. Any staff member can look up any account: looking isn't acting.                                              |
+| `GET /v1/staff/users/:username`                       | moderator   | Profile (with `displayName`), `staffRole`, `leaderboard` (hidden, reason, visibility), `apiKeys` (active count, last use), `recent` seconds (24 h / 7 d / 30 d), `stats` as in `/v1/me/stats` with `projects` always `[]`, and `streak`, `badges` and `row` as their public profile shows them. Never project names, their time zone, API keys or token hashes. Any staff member can look up any account: looking isn't acting.                         |
 | `POST /v1/staff/users/:username/revoke-keys`          | admin       | `{ "revoked": 2 }`. Revokes every active key at once; the user makes a new one in Settings. `0` changes and records nothing.                                                                                                                                                                                                                                                                                                                            |
 | `GET /v1/staff/audit`                                 | admin       | `{ entries: [{ id, action, actor, target, details, createdAt }], next }`, newest first: every staff write. `actor` and `target` are usernames, or `null` once deleted. Pass `next` back as `before` for older entries; it's `null` on the last page. A `before` the API didn't make is a `400`.                                                                                                                                                         |
 
@@ -683,6 +691,14 @@ Used by `POST /v1/me/badges/seen`.
 | `tiers`         | object[]                 | yes      | min items 1, max items 100, see fields below |
 | `tiers[].badge` | string, one of 20 values | yes      |                                              |
 | `tiers[].tier`  | integer                  | yes      | > 0                                          |
+
+### `displayNameResetSchema`
+
+Used by `DELETE /v1/staff/users/:username/display-name`.
+
+| Field    | Type   | Required | Rules                        |
+| -------- | ------ | -------- | ---------------------------- |
+| `reason` | string | yes      | min length 1, max length 500 |
 
 ### `friendBlockSchema`
 

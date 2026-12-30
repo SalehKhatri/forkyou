@@ -36,6 +36,16 @@ describe("describeAudit", () => {
     ).toBe("Reason, not shown to them: “x”");
   });
 
+  it("says whose display name was cleared and why, never the name", () => {
+    expect(describeAudit(entry("display_name.reset", { reason: "Impersonation" }))).toEqual({
+      actor: "ada",
+      verb: "cleared the display name of",
+      target: "rook",
+      after: "",
+      detail: "Reason: “Impersonation”",
+    });
+  });
+
   it("describes putting someone back, with the old reason", () => {
     expect(describeAudit(entry("leaderboard.show", { previousReason: "Odd week" }))).toMatchObject({
       verb: "put",

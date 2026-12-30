@@ -39,6 +39,10 @@ export function describeAudit(entry: AuditEntry): {
       const reason = text(d.previousReason);
       return say("put", "back on the board", reason ? `The reason was: “${reason}”` : null);
     }
+    case "display_name.reset": {
+      const reason = text(d.reason);
+      return say("cleared the display name of", "", reason ? `Reason: “${reason}”` : null);
+    }
     case "review.dismiss": {
       const note = text(d.note);
       return say("dismissed the review of", "", note ? `“${note}”` : null);

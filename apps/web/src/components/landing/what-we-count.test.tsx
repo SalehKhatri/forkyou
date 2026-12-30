@@ -48,6 +48,12 @@ describe("WhatWeCount", () => {
     ]);
   });
 
+  it("shows a display name to everyone, beside your username", () => {
+    render(<WhatWeCount />);
+
+    expect(row("Display name, beside your username")).toEqual(["Yes", "Yes", "Yes", "Yes"]);
+  });
+
   it("keeps your time zone to you alone", () => {
     render(<WhatWeCount />);
 

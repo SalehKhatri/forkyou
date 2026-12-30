@@ -28,6 +28,7 @@ const RANGE_DAYS: Record<LeaderboardRange, number> = { day: 1, week: 7, month: 3
 type Row = {
   id: string;
   username: string;
+  display_name: string | null;
   avatar_url: string | null;
   total: number;
   top_language: string | null;
@@ -180,7 +181,7 @@ async function rankedRows(
       group by pl.user_id, u.username
       having sum(pl.earlier) > 0`
     })
-    select u.id, u.username, u.avatar_url, t.total, l.language as top_language,
+    select u.id, u.username, u.display_name, u.avatar_url, t.total, l.language as top_language,
            u.show_presence, u.last_seen_at, u.offline_at,
            u.row_style, u.title, u.pinned_badges, u.show_moment_badges,
            u.leaderboard_hidden_at, e.rank as previous_rank
@@ -195,6 +196,7 @@ function toEntry(r: Row, i: number, tiers: Map<string, Map<BadgeId, number>>, no
   return {
     rank: i + 1,
     username: r.username,
+    displayName: r.display_name,
     avatarUrl: r.avatar_url,
     totalSeconds: r.total,
     topLanguage: r.top_language,
