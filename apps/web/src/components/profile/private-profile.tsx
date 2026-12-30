@@ -9,6 +9,7 @@ import { privateProfileLine } from "@/lib/friends";
 import { Ember } from "../ember";
 import { FriendButton } from "../friends/friend-button";
 import { Avatar, Card, Pill } from "../ui";
+import { ProfileName } from "./profile-name";
 
 type Status = FriendStatus["status"] | "signed-out";
 
@@ -61,9 +62,11 @@ export function PrivateProfileCard({
     <Card className="flex w-full flex-col items-center gap-4 p-7 text-center">
       <Avatar src={profile.avatarUrl} name={profile.username} size={80} />
       <div className="flex flex-col items-center gap-2">
-        <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">
-          {profile.username}
-        </h1>
+        <ProfileName
+          username={profile.username}
+          displayName={profile.displayName}
+          className="font-display text-3xl font-extrabold tracking-[-0.03em] [overflow-wrap:anywhere]"
+        />
         {status !== "blocked_you" && <Pill>Private profile</Pill>}
       </div>
       {status !== null && status !== "self" && (

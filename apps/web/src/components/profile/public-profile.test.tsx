@@ -51,6 +51,13 @@ describe("PublicProfile", () => {
     expect(within(header).getByText("Rust")).toBeDefined();
   });
 
+  it("heads with their display name and username, and puts the name on their rows", () => {
+    render(<PublicProfile profile={{ ...ADA, displayName: "Ada Lovelace" }} />);
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Ada Lovelace, @ada");
+    expect(screen.getAllByText("Ada Lovelace", { selector: "li bdi" }).length).toBeGreaterThan(0);
+  });
+
   it("says each fact once: the rank and time are only on the board panel", () => {
     render(<PublicProfile profile={ADA} />);
 

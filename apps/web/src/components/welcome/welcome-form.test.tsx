@@ -66,7 +66,7 @@ describe("WelcomeForm", () => {
 
     expect((nameField() as HTMLInputElement).value).toBe("Ada Lovelace");
     const shown = screen.getByText("Ada Lovelace", { selector: "bdi" });
-    expect(shown.nextElementSibling?.textContent).toBe("@ada");
+    expect(shown.parentElement?.textContent).toBe("Ada Lovelace, @ada");
   });
 
   it("starts from the username when GitHub's name breaks the rules, so it never opens on an error", () => {

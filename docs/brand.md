@@ -100,6 +100,9 @@ gimmick on a white card. Columns of times use `tabular-nums` so digits line up.
   Ember peeking over the corner. Every other style must stay distinguishable from it.
 - **A row is one link**: the name's link covers it, so the focus ring goes round the row and nothing
   else in it is a control. Copies (previews, profiles) never link.
+- **A display name never shows alone**: rows put a small muted `@username` after it, profiles put
+  it under the heading. When a row is tight the name shortens before the username, and `<bdi>`
+  keeps a right-to-left name from swapping places with it.
 - **Columns follow the board's width** (container queries): a narrow row drops badges and language
   before squeezing the name. The time never wraps.
 - **Movement is never red.** After the name, in the pixel font: amber "▲2", muted "▼1" (dropping

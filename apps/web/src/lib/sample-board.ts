@@ -33,6 +33,14 @@ const ROWS: Record<string, Row> = {
 };
 const PLAIN: Row = { style: "plain", title: null, badges: [] };
 
+/** A few chose a display name: short, long enough to wrap, and right-to-left. */
+const DISPLAY_NAMES: Record<string, string> = {
+  ada: "Ada Lovelace",
+  grace: "Grace Brewster Murray Hopper",
+  noor: "نور الهدى",
+  tove: "Tove",
+};
+
 /** Where a few of them were at the comparison point, so every kind of movement shows. */
 const PREVIOUS: Record<string, number | null> = {
   linus: 3,
@@ -70,6 +78,7 @@ export const SAMPLE_BOARD: LeaderboardEntry[] = PEOPLE.map(
   ([username, topLanguage, minutes, online], k) => ({
     rank: k + 1,
     username,
+    displayName: DISPLAY_NAMES[username] ?? null,
     avatarUrl: null,
     totalSeconds: minutes * 60,
     topLanguage,

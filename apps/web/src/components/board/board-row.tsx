@@ -24,7 +24,7 @@ export const BOARD_COLUMNS =
 const UNRANKED_COLUMNS =
   "grid grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-2.5 @2xs:grid-cols-[30px_minmax(0,1fr)_88px] @2xs:gap-3 @md:grid-cols-[30px_minmax(0,1fr)_92px_24px_88px] @md:gap-2.5 @2xl:grid-cols-[34px_minmax(0,1fr)_96px_140px_104px] @2xl:gap-3.5";
 
-const NAME = "truncate font-bold";
+const NAME = "flex min-w-0 flex-wrap items-baseline gap-x-1.5 font-bold";
 
 /**
  * Matched to the time column's width in BOARD_COLUMNS. Below @2xs that column fits its text, so a
@@ -166,10 +166,12 @@ export function BoardRow({
                   "underline-offset-3 outline-none after:absolute after:inset-0 after:rounded-[14px] hover:underline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-led-accent",
                 )}
               >
-                {entry.username}
+                <RowName entry={entry} styled={styled} />
               </Link>
             ) : (
-              <span className={cx(NAME, nameStyle)}>{entry.username}</span>
+              <span className={cx(NAME, nameStyle)}>
+                <RowName entry={entry} styled={styled} />
+              </span>
             )}
             {style === "ember" && (
               // biome-ignore lint/performance/noImgElement: a small SVG sticker
@@ -247,6 +249,28 @@ export function BoardRow({
         </span>
       </div>
     </div>
+  );
+}
+
+/**
+ * The display name, then the username beside it: never one without the other. When both don't
+ * fit, the username drops under the name; `<bdi>` keeps a right-to-left name from swapping places.
+ */
+function RowName({ entry, styled }: { entry: BoardRowEntry; styled: boolean }) {
+  if (!entry.displayName) return <span className="max-w-full truncate">{entry.username}</span>;
+  return (
+    <>
+      <bdi className="max-w-full truncate">{entry.displayName}</bdi>
+      <span className="sr-only">, </span>
+      <span
+        className={cx(
+          "max-w-full truncate font-mono text-xs font-normal",
+          styled ? "text-(--row-title)" : "text-led-muted",
+        )}
+      >
+        @{entry.username}
+      </span>
+    </>
   );
 }
 

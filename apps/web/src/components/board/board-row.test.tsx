@@ -30,4 +30,20 @@ describe("BoardRow", () => {
     expect(container.querySelector("[data-style]")?.children).toHaveLength(6);
     expect(container.querySelector("[data-cell='avatar']")?.className).toBe("hidden @2xs:flex");
   });
+
+  it("shows a display name only with the username beside it, both inside the profile link", () => {
+    render(<BoardRow entry={{ ...ENTRY, displayName: "Ada Lovelace", hasProfile: true }} />);
+
+    const link = screen.getByRole("link");
+    // The comma is for screen readers only, so the two parts aren't read as one word.
+    expect(link.textContent).toBe("Ada Lovelace, @ada");
+    expect(link.querySelector("bdi")?.textContent).toBe("Ada Lovelace");
+  });
+
+  it("shows the username alone when there's no display name", () => {
+    render(<BoardRow entry={{ ...ENTRY, displayName: null }} link={false} />);
+
+    expect(screen.getByText("ada")).toBeDefined();
+    expect(screen.queryByText("@ada")).toBeNull();
+  });
 });

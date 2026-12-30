@@ -51,6 +51,13 @@ const online = () => screen.getByRole("switch", { name: "Show when I'm online" }
 const language = () => screen.getByRole("switch", { name: "Show what I'm coding in" });
 
 describe("PrivacySettings", () => {
+  it("previews your row with your display name beside your username", () => {
+    render(<PrivacySettings me={{ ...ME, displayName: "Ada Lovelace" }} entry={ENTRY} />);
+
+    expect(screen.getByText("Ada Lovelace", { selector: "bdi" })).toBeDefined();
+    expect(screen.getByText("@ada")).toBeDefined();
+  });
+
   it("saves a switch as soon as it's flipped", async () => {
     api.mockResolvedValueOnce(undefined);
     render(<PrivacySettings me={ME} entry={ENTRY} />);

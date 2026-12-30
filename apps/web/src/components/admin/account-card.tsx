@@ -10,6 +10,7 @@ import { actOn } from "@/lib/review";
 import { BoardRow } from "../board/board-row";
 import { Avatar, Button, Card, LedPanel, Notice, Pill } from "../ui";
 import { HideForm } from "./hide-form";
+import { NameResetForm } from "./name-reset-form";
 import { RolePill } from "./role-pill";
 
 type AccountCardProps = {
@@ -25,7 +26,7 @@ const tileValue = "font-display text-[26px] font-bold tracking-[-0.03em] tabular
 /** Staff never see project names, API keys or tokens here: the API leaves them out. */
 export function AccountCard({ user, me, now }: AccountCardProps) {
   const router = useRouter();
-  const [form, setForm] = useState<"hide" | "revoke" | null>(null);
+  const [form, setForm] = useState<"hide" | "revoke" | "name" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -64,6 +65,11 @@ export function AccountCard({ user, me, now }: AccountCardProps) {
             {user.username}
             {user.staffRole && <RolePill staffRole={user.staffRole} />}
           </h2>
+          {user.displayName && (
+            <span className="text-[15px] [overflow-wrap:anywhere]">
+              Display name: <bdi className="font-semibold">{user.displayName}</bdi>
+            </span>
+          )}
           <span className="text-[13px] text-muted">
             {user.name ? `${user.name} · ` : ""}joined {formatDate(user.createdAt)} · last seen{" "}
             {user.lastSeenAt ? formatAgo(user.lastSeenAt, at) : "never"}
@@ -139,6 +145,7 @@ export function AccountCard({ user, me, now }: AccountCardProps) {
             <BoardRow
               entry={{
                 username: user.username,
+                displayName: user.displayName,
                 avatarUrl: user.avatarUrl,
                 topLanguage: null,
                 online: false,
@@ -206,6 +213,11 @@ export function AccountCard({ user, me, now }: AccountCardProps) {
                 Hide from board
               </Button>
             )}
+            {user.displayName && form !== "name" && (
+              <Button variant="danger-soft" onClick={() => setForm("name")}>
+                Clear display name
+              </Button>
+            )}
             {can(me.role, "revokeKeys") ? (
               <Button
                 variant="danger-soft"
@@ -224,6 +236,17 @@ export function AccountCard({ user, me, now }: AccountCardProps) {
               onDone={() => {
                 setForm(null);
                 setStatus(`${user.username} was hidden from the board.`);
+                router.refresh();
+              }}
+              onCancel={() => setForm(null)}
+            />
+          )}
+          {form === "name" && (
+            <NameResetForm
+              username={user.username}
+              onDone={() => {
+                setForm(null);
+                setStatus(`${user.username}'s display name was cleared.`);
                 router.refresh();
               }}
               onCancel={() => setForm(null)}
