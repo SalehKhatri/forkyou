@@ -61,7 +61,7 @@ export const userRoutes = new Hono<AppEnv>()
       // Only a switched-off profile has one (a public one answers 404 too), someone the owner
       // blocked gets it for any profile, and a hidden account's friends get "not available".
       if (!page) throw notFound("User");
-      // Only a username and avatar: a signed-out answer is the same for everyone and cached like a
+      // Only what the board shows (username, display name, avatar): a signed-out answer is the same for everyone and cached like a
       // public profile (not in the server's own cache, so switching the profile off shows at
       // once); a signed-in one depends on blocks and friendship.
       c.header("Cache-Control", viewer ? "private, no-store" : "public, max-age=30");

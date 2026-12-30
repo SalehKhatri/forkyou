@@ -37,6 +37,13 @@ type Cell = boolean | string;
 const VISIBILITY: Array<{ what: string; everyone: Cell; friends: Cell; you: Cell; staff: Cell }> = [
   { what: "Username and avatar", everyone: true, friends: true, you: true, staff: true },
   {
+    what: "Display name, beside your username",
+    everyone: true,
+    friends: true,
+    you: true,
+    staff: true,
+  },
+  {
     what: "Time and top language this week",
     everyone: true,
     friends: true,

@@ -78,6 +78,7 @@ describe("GET /v1/users/:username", () => {
     expect(status).toBe(200);
     expect(body).toEqual({
       username: "ada",
+      displayName: null,
       avatarUrl: "https://example.com/ada.png",
       boards: [
         { range: "day", rank: 1, totalSeconds: 1800, previousRank: 1 },
@@ -155,11 +156,11 @@ describe("GET /v1/users/:username", () => {
       expect([pub.status, pub.headers.get("cache-control"), await pub.json()]).toEqual([
         200,
         "private, no-store",
-        { username: "ada", avatarUrl: null, blockedYou: true },
+        { username: "ada", displayName: null, avatarUrl: null, blockedYou: true },
       ]);
       expect([off.status, await off.json()]).toEqual([
         200,
-        { username: "grace", avatarUrl: null, blockedYou: true },
+        { username: "grace", displayName: null, avatarUrl: null, blockedYou: true },
       ]);
     });
 
@@ -254,6 +255,7 @@ describe("GET /v1/users/:username", () => {
       "badges",
       "boards",
       "codingNow",
+      "displayName",
       "row",
       "streak",
       "username",
@@ -433,6 +435,7 @@ describe("GET /v1/users/:username/private", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       username: "ada",
+      displayName: null,
       avatarUrl: "https://avatars.githubusercontent.com/u/1",
     });
     expect(res.headers.get("cache-control")).toBe("public, max-age=30");

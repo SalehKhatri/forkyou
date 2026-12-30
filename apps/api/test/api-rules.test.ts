@@ -133,6 +133,13 @@ describe("every staff change is audited (ADR 0024)", () => {
       await hide(t.id);
       return [`/v1/staff/users/${t.username}/leaderboard-hidden`, { method: "DELETE" }];
     },
+    "DELETE /v1/staff/users/:username/display-name": async (t) => {
+      await db.update(users).set({ displayName: "Somebody" }).where(eq(users.id, t.id));
+      return [
+        `/v1/staff/users/${t.username}/display-name`,
+        { ...json({ reason: "impersonation" }), method: "DELETE" },
+      ];
+    },
     "POST /v1/staff/users/:username/review-dismiss": async (t) => [
       `/v1/staff/users/${t.username}/review-dismiss`,
       json({}),

@@ -1,5 +1,6 @@
 import {
   auditQuerySchema,
+  displayNameResetSchema,
   leaderboardHideSchema,
   reviewDismissSchema,
   staffAppointSchema,
@@ -26,9 +27,11 @@ import {
   type Refusal,
   readAudit,
   removeStaff,
+  resetDisplayName,
   revokeUserKeys,
   searchUsers,
   showAccount,
+  signupSourceTotals,
 } from "../services/staff.js";
 
 const actor = (c: Context<AppEnv>) => ({ id: c.var.user.id, role: c.var.staffRole });
@@ -41,6 +44,8 @@ function refused(refusal: Refusal): never {
       throw notFound("Staff member");
     case "not_hidden":
       throw notFound("Hidden account");
+    case "no_display_name":
+      throw notFound("Display name");
     case "outranked":
       throw new AppError(
         403,
@@ -112,6 +117,31 @@ export const staffRoutes = new Hono<AppEnv>()
     c.var.deps.profileCache.clear();
     return c.body(null, 204);
   })
+
+  .delete(
+    "/users/:username/display-name",
+    requireStaff("moderate"),
+    validate("json", displayNameResetSchema),
+    async (c) => {
+      const { db, env, now, leaderboardCache, profileCache } = c.var.deps;
+      const { reason } = c.req.valid("json");
+      const result = await resetDisplayName(
+        db,
+        env,
+        actor(c),
+        c.req.param("username"),
+        reason,
+        now(),
+      );
+      if (!result.ok) refused(result.refusal);
+      leaderboardCache.clear();
+      profileCache.clear();
+      return c.body(null, 204);
+    },
+  )
+  .get("/signup-sources", requireStaff("review"), async (c) =>
+    c.json(await signupSourceTotals(c.var.deps.db, c.var.deps.now())),
+  )
 
   .get("/overview", requireStaff("review"), async (c) => {
     const { db, env, now, overviewCache } = c.var.deps;

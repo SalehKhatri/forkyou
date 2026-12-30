@@ -59,6 +59,7 @@ describe("GET /v1/staff/users/:username", () => {
     expect({ ...body, stats: undefined }).toEqual({
       username: "ada",
       name: null,
+      displayName: null,
       avatarUrl: null,
       createdAt: ada.createdAt.toISOString(),
       lastSeenAt: null,
