@@ -12,6 +12,7 @@ import { BoardRow } from "../board/board-row";
 import { PublicStreak } from "../charts/streak-track";
 import { Ember } from "../ember";
 import { Avatar, Card, LanguageLogo, LedPanel, OnlineDot } from "../ui";
+import { nameSize, ProfileName } from "./profile-name";
 
 /** Each sticker leans a little, never two neighbours the same way (docs/brand.md → Badges). */
 const TILTS = ["-rotate-[5deg]", "rotate-[4deg]", "rotate-[5deg]", "-rotate-[4deg]"];
@@ -33,6 +34,7 @@ export function PublicProfile({
   const badges = earnedShelf(profile.badges);
   const row = {
     username,
+    displayName: profile.displayName,
     avatarUrl: profile.avatarUrl,
     // The header names the week's top language. The rows leave it out: the API sends only the
     // week's, which could differ on the other boards, and a language on one row in three looks
@@ -62,18 +64,15 @@ export function PublicProfile({
             <Avatar src={profile.avatarUrl} name={username} size={80} />
           </span>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1
+            <ProfileName
               id="profile-name"
+              username={username}
+              displayName={profile.displayName}
               className={cx(
-                "font-display leading-tight font-extrabold tracking-[-0.03em] [overflow-wrap:anywhere] sm:truncate sm:text-[clamp(34px,5vw,48px)] sm:leading-none",
-                // On a phone a long name gets a smaller size, so it wraps onto two lines, not three.
-                username.length > 12
-                  ? "text-[clamp(20px,6vw,34px)]"
-                  : "text-[clamp(26px,7.5vw,34px)]",
+                "font-display max-sm:line-clamp-3 sm:line-clamp-2 leading-tight font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:leading-[1.05]",
+                nameSize(profile.displayName ?? username),
               )}
-            >
-              {username}
-            </h1>
+            />
             <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
               {/* Board rows under 448 px hide the language, so the header always says it. */}
               {week.topLanguage && (

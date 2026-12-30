@@ -15,6 +15,7 @@ import type {
   PrivateProfile,
   PublicProfile,
   ReviewQueueEntry,
+  SignupSources,
   StaffMember,
   StaffOverview,
   StaffUser,
@@ -160,6 +161,16 @@ export async function getStaffOverview(): Promise<StaffOverview> {
   const res = await apiFetch("/v1/staff/overview");
   if (!res.ok) throw new Error(`staff overview: ${res.status}`);
   return (await res.json()) as StaffOverview;
+}
+
+/** Where people heard about ForkYou, by finished month, newest first; null if it didn't load. */
+export async function getSignupSources(): Promise<SignupSources | null> {
+  try {
+    const res = await apiFetch("/v1/staff/signup-sources");
+    return res.ok ? ((await res.json()) as SignupSources) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Flagged accounts, most time this week first. Cached for a minute by the API. */

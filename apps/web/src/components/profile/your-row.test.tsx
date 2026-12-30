@@ -14,6 +14,7 @@ afterEach(() => {
 
 const ME = {
   username: "demo",
+  displayName: null,
   avatarUrl: null,
   showMomentBadges: false,
   presenceLanguage: null,
@@ -68,6 +69,15 @@ describe("YourRow", () => {
     expect(
       screen.getByText("This is how everyone sees you on the leaderboard: the plain row, for now."),
     ).toBeDefined();
+  });
+
+  it("shows your display name on your row off the board, beside your username", () => {
+    render(
+      <YourRow me={{ ...ME, displayName: "Demo D" }} entry={null} board={BOARD} tiers={TIERS} />,
+    );
+
+    expect(screen.getByText("Demo D", { selector: "bdi" })).toBeDefined();
+    expect(screen.getAllByText("@demo").length).toBeGreaterThan(0);
   });
 
   it("waits for your badges before you can customise", () => {

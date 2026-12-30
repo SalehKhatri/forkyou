@@ -109,6 +109,35 @@ describe("AccountCard", () => {
     expect(screen.getByRole("status").textContent).toBe("rook's API keys were revoked.");
   });
 
+  it("shows the display name, and clears it with a reason after asking", async () => {
+    api.mockResolvedValueOnce(undefined);
+    render(<AccountCard user={user({ displayName: "Rook R" })} me={ADMIN} now={NOW} />);
+    expect(screen.getByText("Rook R", { selector: "bdi" })).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear display name" }));
+    const clear = screen.getByRole("button", { name: "Clear display name" }) as HTMLButtonElement;
+    expect(clear.disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Reason" }), {
+      target: { value: "Pretends to be staff" },
+    });
+    await act(async () => {
+      fireEvent.click(clear);
+    });
+
+    expect(api).toHaveBeenCalledWith("/v1/staff/users/rook/display-name", {
+      method: "DELETE",
+      body: JSON.stringify({ reason: "Pretends to be staff" }),
+    });
+    expect(refresh).toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("rook's display name was cleared.");
+  });
+
+  it("offers no clearing when there's no display name", () => {
+    render(<AccountCard user={user()} me={ADMIN} now={NOW} />);
+
+    expect(screen.queryByRole("button", { name: "Clear display name" })).toBeNull();
+  });
+
   it("tells moderators that revoking keys needs an admin", () => {
     render(<AccountCard user={user()} me={{ username: "linus", role: "moderator" }} now={NOW} />);
 

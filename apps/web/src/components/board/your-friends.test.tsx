@@ -28,8 +28,24 @@ describe("YourFriends", () => {
 
     expect(within(first as HTMLElement).getByText("ada")).toBeDefined();
     expect(within(first as HTMLElement).getByText("5h 0m")).toBeDefined();
-    expect(within(second as HTMLElement).getByText("(you)")).toBeDefined();
+    expect(second?.textContent).toContain("demo (you)");
     expect(within(second as HTMLElement).getByText("3h 42m")).toBeDefined();
+  });
+
+  it("shows a friend's display name with their username, never alone", () => {
+    render(
+      <YourFriends
+        entries={[{ ...row(1, "ada", 300), displayName: "Ada Lovelace" }, row(2, "demo", 222)]}
+        count={1}
+        {...props}
+      />,
+    );
+    const [first] = screen.getAllByRole("listitem") as HTMLElement[];
+
+    expect(
+      within(first as HTMLElement).getByText("Ada Lovelace", { selector: "bdi" }),
+    ).toBeDefined();
+    expect(within(first as HTMLElement).getByText("@ada")).toBeDefined();
   });
 
   it("shows the first five and links the rest to the Friends tab", () => {

@@ -130,7 +130,7 @@ describe("Board", () => {
   });
 
   it("links the row of someone with a public profile to it, as one link named for them", () => {
-    const ada = { ...(SAMPLE_BOARD[0] as LeaderboardEntry), hasProfile: true };
+    const ada = { ...(SAMPLE_BOARD[0] as LeaderboardEntry), displayName: null, hasProfile: true };
     const grace = { ...(SAMPLE_BOARD[1] as LeaderboardEntry), hasProfile: false };
     render(<Board entries={[ada, grace]} label="Leaderboard" />);
     const [first, second] = screen.getAllByRole("listitem") as HTMLElement[];

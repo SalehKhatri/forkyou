@@ -13,8 +13,9 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api.client";
 import { cx } from "@/lib/cx";
 import { afterWelcome, type EditorPick, HEARD_FROM_LABELS } from "@/lib/welcome";
+import { RowPreview } from "../board/row-preview";
 import { PRIVACY_COPY } from "../privacy-settings";
-import { Avatar, Button, Checkbox, choiceChosen, choiceClass, Notice, TextField } from "../ui";
+import { Button, Checkbox, choiceChosen, choiceClass, Notice, TextField } from "../ui";
 
 type Privacy = Pick<
   MeResponse,
@@ -66,7 +67,6 @@ export function WelcomeForm({
   const parsed = name.trim() === "" ? null : displayNameSchema.safeParse(name);
   const nameError = parsed && !parsed.success ? parsed.error.issues[0]?.message : undefined;
   const shownName = parsed?.success ? parsed.data : null;
-  const previewName = shownName ?? (nameError ? name.trim() : null);
   const describedBy = useId();
 
   async function finish(save: boolean) {
@@ -116,27 +116,17 @@ export function WelcomeForm({
           <span className="text-xs font-semibold tracking-[0.04em] text-muted uppercase">
             Preview
           </span>
-          <span className="flex min-w-0 items-center gap-2.5">
-            <Avatar src={me.avatarUrl} name={me.username} size={32} />
-            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-              {/* What you typed even while the rules refuse it, so the preview doesn't look empty. */}
-              {previewName && (
-                <bdi
-                  className={cx(
-                    "truncate text-[15px] font-semibold",
-                    nameError && "text-muted line-through",
-                  )}
-                >
-                  {previewName}
-                </bdi>
-              )}
-              <span
-                className={cx("font-mono", previewName ? "text-sm text-muted" : "font-semibold")}
-              >
-                @{me.username}
-              </span>
-            </span>
-          </span>
+          <RowPreview
+            entry={{
+              rank: null,
+              username: me.username,
+              displayName: shownName,
+              avatarUrl: me.avatarUrl,
+              topLanguage: null,
+              online: false,
+              totalSeconds: null,
+            }}
+          />
         </div>
       </Section>
 

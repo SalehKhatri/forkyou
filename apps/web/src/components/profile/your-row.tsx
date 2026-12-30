@@ -39,7 +39,10 @@ import {
 type Row = MeResponse["row"];
 
 type YourRowProps = {
-  me: Pick<MeResponse, "username" | "avatarUrl" | "row" | "showMomentBadges" | "presenceLanguage">;
+  me: Pick<
+    MeResponse,
+    "username" | "displayName" | "avatarUrl" | "row" | "showMomentBadges" | "presenceLanguage"
+  >;
   /** Your entry on this week's board, or null when you're not on it. */
   entry: LeaderboardEntry | null;
   /** This week's board, for the preview around you. */
@@ -61,6 +64,7 @@ export function YourRow({ me, entry, board, tiers }: YourRowProps) {
       rank: null,
       totalSeconds: null,
       username: me.username,
+      displayName: me.displayName,
       avatarUrl: me.avatarUrl,
       // Off this week's board: the language your editor last reported, as your row will show.
       topLanguage: me.presenceLanguage,

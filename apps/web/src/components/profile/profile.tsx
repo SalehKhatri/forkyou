@@ -44,6 +44,7 @@ import {
 } from "../ui";
 import { BadgesCard, EarnedToast } from "./badges-card";
 import { EditorsAndLines, Languages, Projects } from "./breakdowns";
+import { nameSize, ProfileName } from "./profile-name";
 import { useMyBadges } from "./use-my-badges";
 import { YourRow } from "./your-row";
 
@@ -52,6 +53,7 @@ type ProfileProps = {
     MeResponse,
     | "username"
     | "name"
+    | "displayName"
     | "avatarUrl"
     | "createdAt"
     | "leaderboardHidden"
@@ -182,18 +184,15 @@ export function Profile({ me, rank, entry, board, friends, firstWeek = null }: P
           </span>
           <div className="flex min-w-0 flex-col gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-              <h1
+              <ProfileName
                 id="profile-name"
+                username={me.username}
+                displayName={me.displayName}
                 className={cx(
-                  "font-display leading-tight font-extrabold tracking-[-0.03em] [overflow-wrap:anywhere] sm:truncate sm:text-[clamp(34px,5vw,48px)] sm:leading-none",
-                  // On a phone a long name gets a smaller size, so it wraps onto two lines, not three.
-                  me.username.length > 12
-                    ? "text-[clamp(20px,6vw,34px)]"
-                    : "text-[clamp(26px,7.5vw,34px)]",
+                  "font-display max-sm:line-clamp-3 sm:line-clamp-2 leading-tight font-extrabold tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:leading-[1.05]",
+                  nameSize(me.displayName ?? me.username),
                 )}
-              >
-                {me.username}
-              </h1>
+              />
               <ShareDialog
                 trigger={
                   <Button size="sm" aria-label="Share your stats">

@@ -9,6 +9,7 @@ import { HiddenList } from "@/components/admin/hidden-list";
 import { Overview } from "@/components/admin/overview";
 import { ReviewQueue } from "@/components/admin/review-queue";
 import { RolePill } from "@/components/admin/role-pill";
+import { SignupSources } from "@/components/admin/signup-sources";
 import { StaffMembers } from "@/components/admin/staff-members";
 import { Card } from "@/components/ui";
 import {
@@ -17,6 +18,7 @@ import {
   getMe,
   getRecentStaffUsers,
   getReviewQueue,
+  getSignupSources,
   getStaffMembers,
   getStaffOverview,
   getStaffUser,
@@ -99,7 +101,7 @@ export default async function StaffPage({
         ))}
       </nav>
 
-      {tab.id === "overview" && <Overview data={await getStaffOverview()} />}
+      {tab.id === "overview" && <OverviewTab />}
       {tab.id === "review" && <ReviewQueue entries={queue} />}
       {tab.id === "hidden" && <HiddenList accounts={await getHiddenAccounts()} />}
       {tab.id === "audit" && <AuditLog first={await getAuditPage()} now={now} />}
@@ -129,5 +131,15 @@ export default async function StaffPage({
         </div>
       )}
     </div>
+  );
+}
+
+async function OverviewTab() {
+  const [overview, sources] = await Promise.all([getStaffOverview(), getSignupSources()]);
+  return (
+    <>
+      <Overview data={overview} />
+      <SignupSources data={sources} />
+    </>
   );
 }

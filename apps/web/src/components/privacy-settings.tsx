@@ -134,6 +134,7 @@ export function PrivacySettings({
           entry={{
             rank: entry?.rank ?? null,
             username: me.username,
+            displayName: me.displayName,
             avatarUrl: me.avatarUrl,
             totalSeconds: entry?.totalSeconds ?? null,
             // Off this week's board there's no top language yet; show the one your editor last

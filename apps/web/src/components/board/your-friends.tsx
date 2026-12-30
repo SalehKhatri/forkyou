@@ -116,14 +116,29 @@ function TopRowsCard({
                 {e.rank}
               </span>
               <Avatar src={e.avatarUrl} name={e.username} size={26} />
-              <span className="truncate text-[15px] font-semibold">
-                {e.username === you ? (
+              {/* As on board rows: a display name always with the username, which wraps under it
+                  when both don't fit. */}
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[15px] font-semibold">
+                {e.displayName && (
                   <>
-                    {e.username} <span className="font-normal text-muted">(you)</span>
+                    <bdi className="max-w-full truncate">{e.displayName}</bdi>
+                    <span className="sr-only">, </span>
                   </>
-                ) : (
-                  e.username
                 )}
+                {/* "(you)" stays with the username, so a wrapped row is two lines, not three. */}
+                <span className="flex min-w-0 max-w-full items-baseline gap-1">
+                  <span
+                    className={cx(
+                      "min-w-0 truncate",
+                      e.displayName && "font-mono text-xs font-normal text-muted",
+                    )}
+                  >
+                    {e.displayName ? `@${e.username}` : e.username}
+                  </span>
+                  {e.username === you && (
+                    <span className="shrink-0 font-normal text-muted"> (you)</span>
+                  )}
+                </span>
               </span>
               <span className="font-display text-[15px] font-semibold text-accent tabular-nums">
                 {formatDuration(e.totalSeconds)}
