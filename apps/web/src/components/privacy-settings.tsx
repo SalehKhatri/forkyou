@@ -21,6 +21,27 @@ import { CodingNowRow } from "./board/coding-now";
 import { RowPreview } from "./board/row-preview";
 import { Card, Notice, Pill, Switch } from "./ui";
 
+/** What each switch says, here and on the welcome step, so both promise the same thing. */
+export const PRIVACY_COPY = {
+  showPresence: {
+    label: "Show when I'm online",
+    description: "A green dot next to your name while you're coding.",
+  },
+  showLanguage: {
+    label: "Show what I'm coding in",
+    description: "Your language next to your name in “Coding right now”. Needs the setting above.",
+  },
+  showMomentBadges: {
+    label: "Show my moment badges",
+    description:
+      "Night owl, Early bird, Weekend warrior and Marathon say when and how long you code. Off, only you see them.",
+  },
+  profilePublic: {
+    label: "Public profile",
+    description: "A page with your boards, streak and badges, linked from your row on the board.",
+  },
+} as const;
+
 /**
  * Each switch saves at once and undoes itself on error. `entry` (your row on this week's board)
  * gives the preview your real rank and time; null when you're not on it, and it shows neither.
@@ -72,16 +93,14 @@ export function PrivacySettings({
 
       <div className="border-t border-border py-4">
         <Switch
-          label="Show when I'm online"
-          description="A green dot next to your name while you're coding."
+          {...PRIVACY_COPY.showPresence}
           checked={showPresence}
           onCheckedChange={(v) => update({ showPresence: v })}
         />
       </div>
       <div className="border-t border-border py-4">
         <Switch
-          label="Show what I'm coding in"
-          description="Your language next to your name in “Coding right now”. Needs the setting above."
+          {...PRIVACY_COPY.showLanguage}
           checked={showPresence && showLanguage}
           disabled={!showPresence}
           onCheckedChange={(v) => update({ showLanguage: v })}
@@ -90,8 +109,7 @@ export function PrivacySettings({
 
       <div className="border-t border-border py-4">
         <Switch
-          label="Show my moment badges"
-          description="Night owl, Early bird, Weekend warrior and Marathon say when and how long you code. Off, only you see them."
+          {...PRIVACY_COPY.showMomentBadges}
           checked={showMomentBadges}
           onCheckedChange={(v) => update({ showMomentBadges: v })}
         />
@@ -99,8 +117,7 @@ export function PrivacySettings({
 
       <div className="border-t border-border py-4">
         <Switch
-          label="Public profile"
-          description="A page with your boards, streak and badges, linked from your row on the board."
+          {...PRIVACY_COPY.profilePublic}
           checked={profilePublic}
           onCheckedChange={(v) => update({ profilePublic: v })}
         />

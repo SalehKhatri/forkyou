@@ -37,6 +37,12 @@ describe("/friends", () => {
     await expect(FriendsPage()).rejects.toThrow("NEXT_REDIRECT /login?next=/friends");
   });
 
+  it("sends an account that hasn't done the welcome step there first", async () => {
+    server.getMe.mockResolvedValue({ ...ME, welcomed: false });
+
+    await expect(FriendsPage()).rejects.toThrow("NEXT_REDIRECT /welcome?next=%2Ffriends");
+  });
+
   it("shows requests for you on top, your count and link, then friends, sent and blocked", async () => {
     server.getMe.mockResolvedValue(ME);
     server.getFriends.mockResolvedValue(

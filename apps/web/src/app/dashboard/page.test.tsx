@@ -46,6 +46,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("/dashboard", () => {
+  it("sends an account that hasn't done the welcome step there first, and back here after", async () => {
+    server.getMe.mockResolvedValue({ ...ME, welcomed: false });
+
+    await expect(ProfilePage({ searchParams: Promise.resolve({}) })).rejects.toThrow(
+      "NEXT_REDIRECT /welcome?next=%2Fdashboard",
+    );
+  });
+
   it("draws your first week on the server, in the zone saved for your badges", async () => {
     render(await ProfilePage({ searchParams: Promise.resolve({}) }));
 

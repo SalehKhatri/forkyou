@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { FriendsPanel } from "@/components/friends/friends-panel";
 import { Notice } from "@/components/ui";
-import { getFriends, getMe } from "@/lib/api.server";
+import { getFriends } from "@/lib/api.server";
+import { requireMe } from "@/lib/require-me";
 
 export const metadata: Metadata = { title: "Friends" };
 
 /** Your friends, requests, blocks and profile link (ADR 0030, decision 16). */
 export default async function FriendsPage() {
-  const me = await getMe();
-  if (!me) redirect("/login?next=/friends");
+  const me = await requireMe("/friends");
   const friends = await getFriends().catch(() => null);
 
   return (

@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { HiddenNotice } from "@/components/hidden-notice";
 import { Profile } from "@/components/profile/profile";
 import { ButtonLink, Notice } from "@/components/ui";
-import { getApiKeys, getFriends, getLeaderboard, getMe, getMyStats } from "@/lib/api.server";
+import { getApiKeys, getFriends, getLeaderboard, getMyStats } from "@/lib/api.server";
 import { findRank } from "@/lib/profile";
+import { requireMe } from "@/lib/require-me";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -25,8 +26,7 @@ export default async function ProfilePage({
 }) {
   // Friends had a dialog here, opened by `?friends`: old links lead to their page now.
   if ((await searchParams).friends !== undefined) redirect("/friends");
-  const me = await getMe();
-  if (!me) redirect("/login?next=/dashboard");
+  const me = await requireMe("/dashboard");
   const [keys, board, friends, week] = await Promise.all([
     getApiKeys(),
     weekBoard(),

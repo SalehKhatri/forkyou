@@ -52,7 +52,30 @@ describe("GitHub login", () => {
     expect(anythingElse.headers.get("location")).not.toContain("prompt=");
   });
 
+  /** Signs in once and finishes the welcome step, so later logins go straight where they're sent. */
+  async function welcomed() {
+    await login();
+    await db.update(users).set({ welcomedAt: NOW });
+  }
+
+  it("sends a new account to the welcome step first, then on to where it was headed", async () => {
+    const fromProfile = await login(app, "/u/ada");
+    const fromFriends = await login(app, "/leaderboard?range=week&board=friends");
+    const fromNowhere = await login();
+
+    expect(fromProfile.headers.get("location")).toBe(
+      "http://localhost:3000/welcome?next=%2Fu%2Fada",
+    );
+    expect(fromFriends.headers.get("location")).toBe(
+      "http://localhost:3000/welcome?next=%2Fleaderboard%3Frange%3Dweek%26board%3Dfriends",
+    );
+    expect(fromNowhere.headers.get("location")).toBe(
+      "http://localhost:3000/welcome?next=%2Fleaderboard",
+    );
+  });
+
   it("sends you back to the profile you signed in from", async () => {
+    await welcomed();
     const fromProfile = await login(app, "/u/ada");
 
     expect(fromProfile.headers.get("location")).toBe("http://localhost:3000/u/ada");
@@ -69,6 +92,7 @@ describe("GitHub login", () => {
       "/settings/keys",
     ];
 
+    await welcomed();
     const locations = [];
     for (const next of tries) locations.push((await login(app, next)).headers.get("location"));
 
@@ -93,7 +117,7 @@ describe("GitHub login", () => {
 
   it("creates the user, sets a session cookie, and the cookie authenticates", async () => {
     const res = await login();
-    expect(res.headers.get("location")).toBe("http://localhost:3000/leaderboard");
+    expect(res.headers.get("location")).toBe("http://localhost:3000/welcome?next=%2Fleaderboard");
     const token = cookiesOf(res).fy_session;
     expect(token).toBeTruthy();
     const me = await app.request("/v1/me", { headers: { Cookie: `fy_session=${token}` } });

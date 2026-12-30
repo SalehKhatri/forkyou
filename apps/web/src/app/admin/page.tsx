@@ -1,7 +1,7 @@
 import { can } from "@forkyou/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AccountCard } from "@/components/admin/account-card";
 import { AccountSearch } from "@/components/admin/account-search";
 import { AuditLog } from "@/components/admin/audit-log";
@@ -40,6 +40,7 @@ export default async function StaffPage({
   const role = me?.staffRole ?? null;
   const tab = pickTab(role, params.tab);
   if (!me || !role || !tab) notFound();
+  if (me.welcomed === false) redirect("/welcome");
   // The queue's length goes on its tab, so it's read on every staff page (cached for a minute).
   const queue = await getReviewQueue();
   const lookup = tab.id === "accounts" ? (params.user ?? "").trim() : "";
