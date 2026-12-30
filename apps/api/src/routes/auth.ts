@@ -63,7 +63,9 @@ export const authRoutes = new Hono<AppEnv>()
       session.token,
       sessionCookieOptions(env, session.expiresAt),
     );
-    return c.redirect(`${env.WEB_URL}${next.success ? next.data : SIGN_IN_HOME}`);
+    const back = next.success ? next.data : SIGN_IN_HOME;
+    const to = user.welcomedAt ? back : `/welcome?next=${encodeURIComponent(back)}`;
+    return c.redirect(`${env.WEB_URL}${to}`);
   })
 
   .post("/logout", async (c) => {

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { ApiKeys } from "@/components/api-keys";
+import { DisplayNameField } from "@/components/display-name-field";
 import { PrivacySettings } from "@/components/privacy-settings";
 import { SectionNav } from "@/components/section-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Avatar, ButtonLink, Card, Notice } from "@/components/ui";
 import { YourData } from "@/components/your-data";
-import { getApiKeys, getLeaderboard, getMe, getMyBadges } from "@/lib/api.server";
+import { getApiKeys, getLeaderboard, getMyBadges } from "@/lib/api.server";
 import { formatMonthYear } from "@/lib/format";
+import { requireMe } from "@/lib/require-me";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -19,8 +20,7 @@ const SECTIONS = [
 ];
 
 export default async function SettingsPage() {
-  const me = await getMe();
-  if (!me) redirect("/login?next=/settings");
+  const me = await requireMe("/settings");
   const [keys, board, badges] = await Promise.all([
     getApiKeys(),
     getLeaderboard("week").catch(() => ({ range: "week" as const, entries: [] })),
@@ -63,7 +63,7 @@ export default async function SettingsPage() {
               id="account-title"
               className="font-display text-2xl font-extrabold tracking-[-0.02em]"
             >
-              {me.name ?? me.username}
+              <bdi>{me.displayName ?? me.username}</bdi>
             </h2>
             <p className="text-[15px] text-muted">
               @{me.username} · signed in with GitHub · joined {formatMonthYear(me.createdAt)}
@@ -75,8 +75,11 @@ export default async function SettingsPage() {
             </ButtonLink>
             <SignOutButton />
           </div>
-          <p className="basis-full border-t border-border pt-4 text-sm text-muted">
-            Your name and picture come from GitHub and update each time you sign in.
+          <div className="basis-full border-t border-border pt-4">
+            <DisplayNameField initial={me.displayName} username={me.username} />
+          </div>
+          <p className="basis-full text-sm text-muted">
+            Your picture comes from GitHub and updates each time you sign in.
           </p>
         </Card>
 

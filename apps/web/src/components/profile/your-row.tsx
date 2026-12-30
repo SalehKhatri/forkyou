@@ -26,7 +26,15 @@ import {
 } from "@/lib/row-editor";
 import { BoardRow, type BoardRowEntry, STYLE_CLASS } from "../board/board-row";
 import { RowPreview } from "../board/row-preview";
-import { Button, Dialog, DialogClose, LedPanel, Notice } from "../ui";
+import {
+  Button,
+  choiceClass,
+  choiceChosen as chosen,
+  Dialog,
+  DialogClose,
+  LedPanel,
+  Notice,
+} from "../ui";
 
 type Row = MeResponse["row"];
 
@@ -275,10 +283,6 @@ function RowEditor({ initial, showMoments, tiers, you, board, onSaved }: EditorP
     </div>
   );
 }
-
-const choiceClass =
-  "cursor-pointer border border-border bg-surface text-fg transition-colors hover:border-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border motion-reduce:transition-none";
-const chosen = "border-accent ring-2 ring-accent";
 
 function Note({ option }: { option: Option<string> }) {
   return (

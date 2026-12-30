@@ -1,5 +1,6 @@
 // Pages import from "@/components/ui", never the files.
 export { Button, ButtonLink, buttonClass } from "./button";
+export { choiceChosen, choiceClass } from "./choice";
 export { Dialog, DialogClose } from "./dialog";
 export { Checkbox, Select, Switch, TextArea, TextField } from "./form";
 export { LanguageLogo, LanguageLogos } from "./language";
